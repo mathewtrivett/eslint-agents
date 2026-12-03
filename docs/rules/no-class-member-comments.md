@@ -33,6 +33,12 @@ export class PostgresStore implements Store {
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
+### `exported`
+
+`true` reports only members of classes the module exports; `false` only members of classes it does not. Exported means declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`. Leave it out to report both.
+
+A member of a class expression belongs to the variable the class is assigned to; a class expression anywhere else counts as not exported.
+
 ### `implements`
 
 `true` reports only members of classes with an `implements` clause; `false` only members of classes without one.

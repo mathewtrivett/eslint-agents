@@ -24,6 +24,10 @@ ruleTester.run("no-class-member-comments", noClassMemberComments, {
   valid: [
     "class Store {\n  read() {}\n}",
     {
+      code: "class Store {\n  /** Reads. */\n  read() {}\n}\nexport default Store;",
+      options: [{ exported: false }],
+    },
+    {
       code: "export class Store {\n  /** Reads. */\n  read() {}\n}",
       options: [{ implements: true }],
     },
@@ -58,6 +62,16 @@ ruleTester.run("no-class-member-comments", noClassMemberComments, {
     {
       code: "export const store = class implements Store {\n  // Reads.\n  read() {}\n};",
       options: [{ implements: true }],
+      errors: [{ messageId: "comment", line: 2 }],
+    },
+    {
+      code: "class Store {\n  /** Reads. */\n  read() {}\n}\nexport class Cache {\n  /** Gets. */\n  get() {}\n}",
+      options: [{ exported: false }],
+      errors: [{ messageId: "comment", line: 2 }],
+    },
+    {
+      code: "export const Store = class {\n  /** Reads. */\n  read() {}\n};\nconst Cache = class {\n  /** Gets. */\n  get() {}\n};",
+      options: [{ exported: true }],
       errors: [{ messageId: "comment", line: 2 }],
     },
     {

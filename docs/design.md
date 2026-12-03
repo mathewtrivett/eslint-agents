@@ -12,14 +12,14 @@ The plugin only bans. Requiring JSDoc, and checking what it says, is `eslint-plu
 
 Every comment has exactly one target:
 
-- a **declaration** it sits directly above: a function, module-level variable, class, class member, enum, enum member, interface, type alias, type member or namespace;
+- a **declaration** it sits directly above: a function, module-level variable, class, class member, enum, enum member, type (interface or type alias), type member or namespace;
 - otherwise a **position**: trailing (on a line with code), file header (before the first statement), or statement (anything else).
 
-Each target has one rule, `no-<target>-comments`. `no-comments` bans every comment in a file, or the comments on and in the nodes its `contexts` selectors match.
+Each target has one rule, `no-<target>-comments`. Declarations that hold members come in pairs, one rule for the declaration and one for its members: classes, enums and types. Interfaces and type aliases share the type rules, because both declare a shape and are largely interchangeable; `kind` tells them apart. `no-comments` bans every comment in a file, or the comments on and in the nodes its `contexts` selectors match.
 
 ## Filters
 
-A declaration rule's options narrow it to some of its declarations: `exported`, `implements`, `accessibility`, `static` and `kind`. A rule accepts only the filters that make sense for its target. Filters combine with AND, and a filter left out matches everything.
+A declaration rule's options narrow it to some of its declarations: `exported`, `implements`, `accessibility`, `static` and `kind`. `kind` always describes the declaration the comment is on. A member takes `exported` and `implements` from the declaration it belongs to. A rule accepts only the filters that make sense for its target. Filters combine with AND, and a filter left out matches everything.
 
 Earlier drafts had rules for ideas that cut across declarations, such as "not exported" and "implements an interface". Those are now filters, so each idea has one name, and every declaration kind can be targeted on its own.
 

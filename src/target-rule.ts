@@ -40,7 +40,7 @@ const schemaFor = (filters: TargetFilters): JSONSchema4 => {
   const properties: Record<string, JSONSchema4> = { commentTypes: commentTypesSchema };
   if (filters.exported) {
     properties.exported = booleanFilter(
-      "Only declarations that are (true) or are not (false) exported.",
+      "Only declarations that are (true) or are not (false) exported. For a member, the declaration it belongs to.",
     );
   }
   if (filters.implements) {

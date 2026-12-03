@@ -5,13 +5,13 @@ import type { CommentType } from "./comment-types.js";
 export interface TargetRuleOptions {
   /** The comment types to report: `line` (`//`), `block` (`/* *\/`) and `jsdoc` (`/** *\/`). Defaults to all three. */
   commentTypes?: CommentType[];
-  /** Only declarations that are (`true`) or are not (`false`) exported. Leave it out to report both. */
+  /** Only declarations that are (`true`) or are not (`false`) exported; for a member, whether the class, enum, interface or type alias it belongs to is. Leave it out to report both. */
   exported?: boolean;
   /** Only classes, or members of classes, that have (`true`) or lack (`false`) an `implements` clause. */
   implements?: boolean;
   /** Only class members that are (`true`) or are not (`false`) `static`. */
   static?: boolean;
-  /** Only variables (`const`, `let`, `var`) or class members (`constructor`, `method`, `get`, `set`, `property`) of these kinds. */
+  /** Only declarations of these kinds: variables (`const`, `let`, `var`), types (`interface`, `typeAlias`), class members (`constructor`, `method`, `get`, `set`, `property`) or type members (`property`, `method`, `get`, `set`, `call`, `construct`, `index`). */
   kind?: string[];
   /** Only class members with one of these accessibilities. A member with no modifier is `public`; a `#private` member is `private`. */
   accessibility?: Accessibility[];

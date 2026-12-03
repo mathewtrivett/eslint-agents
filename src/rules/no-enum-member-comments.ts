@@ -6,4 +6,5 @@ export const noEnumMemberComments = createTargetRule({
   target: Targets.EnumMember,
   description: "Disallow comments on enum members",
   message: "Remove this comment on an enum member. Make its name say it.",
+  filters: { exported: true },
 });

@@ -14,7 +14,6 @@ export const Targets = {
   ClassMember: "class-member",
   Enum: "enum",
   EnumMember: "enum-member",
-  Interface: "interface",
   Type: "type",
   TypeMember: "type-member",
   Namespace: "namespace",
@@ -98,6 +97,49 @@ const memberKind = (member: ClassMember): string =>
     ? member.kind
     : "property";
 
+const typeMemberKind = (member: TypeMember): string => {
+  switch (member.type) {
+    case AST_NODE_TYPES.TSPropertySignature:
+      return "property";
+    case AST_NODE_TYPES.TSMethodSignature:
+      return member.kind;
+    case AST_NODE_TYPES.TSCallSignatureDeclaration:
+      return "call";
+    case AST_NODE_TYPES.TSConstructSignatureDeclaration:
+      return "construct";
+    case AST_NODE_TYPES.TSIndexSignature:
+      return "index";
+  }
+};
+
+interface Owner {
+  exported: boolean;
+  name: string | undefined;
+}
+
+const ownerOfClass = (node: ClassNode): Owner => {
+  if (node.parent.type !== AST_NODE_TYPES.VariableDeclarator) {
+    return { exported: isExportWrapper(node.parent), name: node.id?.name };
+  }
+  const declarator = node.parent;
+  return {
+    exported: isExportWrapper(declarator.parent.parent),
+    name: declarator.id.type === AST_NODE_TYPES.Identifier ? declarator.id.name : undefined,
+  };
+};
+
+const ownerOfTypeMember = (member: TypeMember): Owner | undefined => {
+  for (let node: TSESTree.Node | undefined = member.parent; node; node = node.parent) {
+    if (
+      node.type === AST_NODE_TYPES.TSInterfaceDeclaration ||
+      node.type === AST_NODE_TYPES.TSTypeAliasDeclaration
+    ) {
+      return { exported: isExportWrapper(node.parent), name: node.id.name };
+    }
+  }
+  return undefined;
+};
+
 const isInlineWithCode = (lines: readonly string[], comment: TSESTree.Comment): boolean => {
   const before = (lines[comment.loc.start.line - 1] ?? "").slice(0, comment.loc.start.column);
   const after = (lines[comment.loc.end.line - 1] ?? "").slice(comment.loc.end.column);
@@ -147,22 +189,35 @@ export function createCommentClassifier(
   };
 
   const visitClassMember = (member: ClassMember): void => {
-    const owner = member.parent.parent;
-    claim(member, {
-      target: Targets.ClassMember,
-      kind: memberKind(member),
-      implements: implementsInterface(owner),
-      accessibility: accessibilityOf(member),
-      static: member.static,
-    });
+    const owningClass = member.parent.parent;
+    const owner = ownerOfClass(owningClass);
+    claim(
+      member,
+      {
+        target: Targets.ClassMember,
+        exported: owner.exported,
+        kind: memberKind(member),
+        implements: implementsInterface(owningClass),
+        accessibility: accessibilityOf(member),
+        static: member.static,
+      },
+      owner.name,
+    );
   };
 
   const visitTypeMember = (member: TypeMember): void => {
     if (
-      member.parent.type === AST_NODE_TYPES.TSInterfaceBody ||
-      member.parent.type === AST_NODE_TYPES.TSTypeLiteral
+      member.parent.type !== AST_NODE_TYPES.TSInterfaceBody &&
+      member.parent.type !== AST_NODE_TYPES.TSTypeLiteral
     ) {
-      claim(member, { target: Targets.TypeMember });
+      return;
+    }
+    const owner = ownerOfTypeMember(member);
+    const kind = typeMemberKind(member);
+    if (owner) {
+      claim(member, { target: Targets.TypeMember, exported: owner.exported, kind }, owner.name);
+    } else {
+      claim(member, { target: Targets.TypeMember, kind });
     }
   };
 
@@ -219,13 +274,18 @@ export function createCommentClassifier(
         claimExportable(node, Targets.Enum, node.id.name);
       },
       TSEnumMember(node) {
-        claim(node, { target: Targets.EnumMember });
+        const enumDeclaration = node.parent.parent;
+        claim(
+          node,
+          { target: Targets.EnumMember, exported: isExportWrapper(enumDeclaration.parent) },
+          enumDeclaration.id.name,
+        );
       },
       TSInterfaceDeclaration(node) {
-        claimExportable(node, Targets.Interface, node.id.name);
+        claimExportable(node, Targets.Type, node.id.name, { kind: "interface" });
       },
       TSTypeAliasDeclaration(node) {
-        claimExportable(node, Targets.Type, node.id.name);
+        claimExportable(node, Targets.Type, node.id.name, { kind: "typeAlias" });
       },
       TSPropertySignature: visitTypeMember,
       TSMethodSignature: visitTypeMember,

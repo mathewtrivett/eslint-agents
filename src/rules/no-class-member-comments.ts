@@ -8,6 +8,7 @@ export const noClassMemberComments = createTargetRule({
   message:
     "Remove this comment on a class member. Make its name say it, or document the interface the class implements.",
   filters: {
+    exported: true,
     implements: true,
     static: true,
     accessibility: true,

@@ -59,11 +59,10 @@ export default defineConfig(
 | [no-enum-member-comments](docs/rules/no-enum-member-comments.md)   | Disallow comments on enum members                                                          |
 | [no-file-header-comments](docs/rules/no-file-header-comments.md)   | Disallow a comment before the file's first statement that is not attached to a declaration |
 | [no-function-comments](docs/rules/no-function-comments.md)         | Disallow comments on functions                                                             |
-| [no-interface-comments](docs/rules/no-interface-comments.md)       | Disallow comments on interfaces                                                            |
 | [no-namespace-comments](docs/rules/no-namespace-comments.md)       | Disallow comments on namespaces and module declarations                                    |
 | [no-statement-comments](docs/rules/no-statement-comments.md)       | Disallow a comment inside a body or on code that is not a declaration                      |
 | [no-trailing-comments](docs/rules/no-trailing-comments.md)         | Disallow a comment on the same line as code                                                |
-| [no-type-comments](docs/rules/no-type-comments.md)                 | Disallow comments on type aliases                                                          |
+| [no-type-comments](docs/rules/no-type-comments.md)                 | Disallow comments on interfaces and type aliases                                           |
 | [no-type-member-comments](docs/rules/no-type-member-comments.md)   | Disallow comments on members of interfaces and type literals                               |
 | [no-variable-comments](docs/rules/no-variable-comments.md)         | Disallow comments on module-level variables                                                |
 
@@ -88,14 +87,20 @@ Every rule takes `commentTypes`: any of `"line"` (`//`), `"block"` (`/* */`) and
 
 The declaration rules take filters that narrow what they report. A filter you leave out matches everything, and filters combine: a comment is reported only when every filter matches.
 
-| Filter          | Values                                                      | Rules                                                                                                                                                         |
-| --------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `exported`      | `true` or `false`                                           | `no-function-comments`, `no-variable-comments`, `no-class-comments`, `no-enum-comments`, `no-interface-comments`, `no-type-comments`, `no-namespace-comments` |
-| `implements`    | `true` or `false`                                           | `no-class-comments`, `no-class-member-comments`                                                                                                               |
-| `accessibility` | `"public"`, `"protected"`, `"private"`                      | `no-class-member-comments`                                                                                                                                    |
-| `static`        | `true` or `false`                                           | `no-class-member-comments`                                                                                                                                    |
-| `kind`          | `"const"`, `"let"`, `"var"`                                 | `no-variable-comments`                                                                                                                                        |
-| `kind`          | `"constructor"`, `"method"`, `"get"`, `"set"`, `"property"` | `no-class-member-comments`                                                                                                                                    |
+| Filter          | Values                                                                         | Rules                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `exported`      | `true` or `false`                                                              | every declaration rule; for the member rules, whether the class, enum, interface or type alias the member belongs to is exported |
+| `implements`    | `true` or `false`                                                              | `no-class-comments`, `no-class-member-comments`                                                                                  |
+| `accessibility` | `"public"`, `"protected"`, `"private"`                                         | `no-class-member-comments`                                                                                                       |
+| `static`        | `true` or `false`                                                              | `no-class-member-comments`                                                                                                       |
+| `kind`          | `"const"`, `"let"`, `"var"`                                                    | `no-variable-comments`                                                                                                           |
+| `kind`          | `"interface"`, `"typeAlias"`                                                   | `no-type-comments`                                                                                                               |
+| `kind`          | `"constructor"`, `"method"`, `"get"`, `"set"`, `"property"`                    | `no-class-member-comments`                                                                                                       |
+| `kind`          | `"property"`, `"method"`, `"get"`, `"set"`, `"call"`, `"construct"`, `"index"` | `no-type-member-comments`                                                                                                        |
+
+`kind` always describes the declaration the comment is on. `no-enum-member-comments` takes only `exported`.
+
+Each kind of declaration has one rule, and members have their own: classes and class members, enums and enum members, types (interfaces and type aliases) and type members. To ban every comment on types, turn on both `no-type-comments` and `no-type-member-comments`.
 
 Because a rule is configured once per file, filters cannot express "either": for example, classes that are not exported _or_ that implement an interface. Use `no-comments` with `contexts` for that.
 

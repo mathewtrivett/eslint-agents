@@ -1,0 +1,42 @@
+# agent-comments/no-enum-comments
+
+📝 Disallow comments on enums.
+
+<!-- end auto-generated rule header -->
+
+Reports comments on enums, including `const enum` and `declare enum`. Comments on their members are covered by `no-enum-member-comments`.
+
+A comment is on a declaration when it sits directly above it (or above its decorators or `export`), on its own line, with no blank line in between. Several comments stacked that way are all on it. This is how `eslint-plugin-jsdoc` attaches JSDoc, applied to every comment type.
+
+## Rule details
+
+Examples of **incorrect** code:
+
+```ts
+/** The colours a theme supports. */
+export enum Color {
+  Red,
+}
+```
+
+Examples of **correct** code:
+
+```ts
+export enum ThemeColor {
+  Red,
+}
+```
+
+## Options
+
+### `commentTypes`
+
+The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
+
+### `exported`
+
+`true` reports only declarations the module exports; `false` only those it does not. A declaration counts as exported when it is declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`. Leave it out to report both.
+
+```js
+"agent-comments/no-enum-comments": ["error", { exported: false }]
+```

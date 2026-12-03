@@ -1,0 +1,53 @@
+# agent-comments/no-file-header-comments
+
+📝 Disallow a comment before the file's first statement that is not attached to a declaration.
+
+<!-- end auto-generated rule header -->
+
+A comment before a file's first statement usually describes the whole module: what it is for, who wrote it, or notes that went stale. Say it in a README, or on the declaration it describes.
+
+A comment directly above the first declaration belongs to that declaration, and the declaration's own rule covers it. Directives, licence comments (`/*!`, `@license`, `@preserve`) and shebangs are never reported.
+
+## Rule details
+
+Examples of **incorrect** code:
+
+```ts
+// Helpers for formatting money.
+
+export function formatMoney(amount: number) {}
+```
+
+```ts
+/**
+ * @fileoverview Money helpers.
+ */
+
+import { round } from "./round";
+```
+
+Examples of **correct** code:
+
+```ts
+export function formatMoney(amount: number) {}
+```
+
+```ts
+#!/usr/bin/env node
+/* eslint-disable no-console */
+console.log("ready");
+```
+
+## Options
+
+### `commentTypes`
+
+The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
+
+```js
+"agent-comments/no-file-header-comments": ["error", { commentTypes: ["line", "block"] }]
+```
+
+## When not to use it
+
+When a project requires header comments, such as copyright notices that are not marked `@license`.

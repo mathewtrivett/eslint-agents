@@ -1,0 +1,44 @@
+import type { TSESLint } from "@typescript-eslint/utils";
+
+export const SETTINGS_KEY = "agent-comments";
+
+export const DEFAULT_DIRECTIVES: readonly string[] = [
+  "eslint-disable",
+  "eslint-enable",
+  "eslint-env\\b",
+  "eslint\\s",
+  "globals?\\s",
+  "exported\\s",
+  "@ts-(?:expect-error|ignore|nocheck|check)\\b",
+  "prettier-ignore\\b",
+  "dprint-ignore\\b",
+  "biome-ignore\\b",
+  "oxlint-(?:disable|enable)",
+  "deno-lint-ignore",
+  "(?:istanbul|c8|v8) ignore\\b",
+  "webpack[A-Z]",
+  "@vite-ignore\\b",
+  "[#@]__(?:PURE|NO_SIDE_EFFECTS)__",
+  "@jsx(?:ImportSource|Runtime|Frag)?\\b",
+  "/\\s*<(?:reference|amd-module|amd-dependency)\\b",
+  "@(?:license|preserve)\\b",
+  "!",
+];
+
+export interface ResolvedSettings {
+  directives: readonly RegExp[];
+}
+
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === "string");
+
+export function readSettings(settings: TSESLint.SharedConfigurationSettings): ResolvedSettings {
+  const raw: unknown = settings[SETTINGS_KEY];
+  const own: Record<string, unknown> = typeof raw === "object" && raw !== null ? { ...raw } : {};
+  const extraDirectives = isStringArray(own.directives) ? own.directives : [];
+  return {
+    directives: [...DEFAULT_DIRECTIVES, ...extraDirectives].map(
+      (source) => new RegExp(`^(?:${source})`),
+    ),
+  };
+}

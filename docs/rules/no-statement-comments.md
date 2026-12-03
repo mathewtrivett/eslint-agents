@@ -1,0 +1,51 @@
+# agent-comments/no-statement-comments
+
+📝 Disallow a comment inside a body or on code that is not a declaration.
+
+<!-- end auto-generated rule header -->
+
+Reports the comments that are not on a declaration, not a file header and not trailing: narration inside function bodies, divider lines between statements, and comments on variables declared inside functions.
+
+## Rule details
+
+Examples of **incorrect** code:
+
+```ts
+function total(items: Item[]) {
+  // add up the prices
+  return items.reduce((sum, item) => sum + item.price, 0);
+}
+```
+
+```ts
+const rate = 0.2;
+
+// ---- helpers ----
+
+const round = (value: number) => Math.round(value);
+```
+
+Examples of **correct** code:
+
+```ts
+function total(items: Item[]) {
+  return items.reduce((sum, item) => sum + item.price, 0);
+}
+```
+
+```ts
+function total(items: Item[]) {
+  // eslint-disable-next-line no-restricted-syntax
+  return items.reduce((sum, item) => sum + item.price, 0);
+}
+```
+
+## Options
+
+### `commentTypes`
+
+The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
+
+```js
+"agent-comments/no-statement-comments": ["error", { commentTypes: ["line", "block"] }]
+```

@@ -23,18 +23,18 @@ place rules report the same comment. A comment that belongs to none of them,
 such as a doc comment on an interface or an exported function, is never
 reported by a place rule.
 
-| Rule                         | Reports                                                                                                    |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `no-file-header-comments`    | A comment before the file's first statement that is not the doc comment for that statement                 |
-| `no-trailing-comments`       | A comment on the same line as code                                                                         |
-| `no-statement-comments`      | Narration, divider lines, and comments inside function bodies or on plain statements                       |
-| `no-internal-comments`       | A doc comment on a function, class or const that is not exported                                           |
+| Rule                         | Reports                                                                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `no-file-header-comments`    | A comment before the file's first statement that is not the doc comment for that statement                           |
+| `no-trailing-comments`       | A comment on the same line as code                                                                                   |
+| `no-statement-comments`      | Narration, divider lines, and comments inside function bodies or on plain statements                                 |
+| `no-internal-comments`       | A doc comment on a function, class or const that is not exported                                                     |
 | `no-implementation-comments` | A doc comment on a class that `implements` an interface, or on one of its public methods: the interface owns the doc |
 
 ### Selector rule
 
-| Rule          | Reports                                                                                                    |
-| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| Rule          | Reports                                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `no-comments` | With no options, every comment in the file, for tests, fixtures, stories or generated code. Given selectors, only comments on the matching nodes |
 
 `no-comments` covers any place the place rules do not, written as
@@ -87,7 +87,7 @@ scripts but allow `//` notes:
    list, and what makes a declaration "exported" or a method "public" have
    defaults that a project can change.
 7. **Plugin and presets are separate.** The plugin exports `{ meta, rules,
-   configs }`. Presets only set severities and file globs.
+configs }`. Presets only set severities and file globs.
 8. **Messages explain where the information belongs instead**, such as the
    interface, an issue, or a clearer name. `no-comments` takes a message per
    selector; the other rules may take custom messages later.
@@ -147,12 +147,12 @@ export default [
 
 ## Approaches considered
 
-| Approach                                    | Severity per place | Config blocks combine | Project-defined places |
-| ------------------------------------------- | ------------------ | --------------------- | ---------------------- |
-| One fixed rule per place                    | Yes                | Yes                   | No                     |
-| One rule with a list of places as an option | No                 | No: a later block replaces the options | Yes   |
-| A factory that creates rules per place      | Yes                | Yes                   | Yes, but rule names depend on config, so docs and editor types cannot list them |
-| **Fixed rules plus a selector rule (chosen)** | Yes, for fixed places | Yes, for fixed places | Yes                |
+| Approach                                      | Severity per place    | Config blocks combine                  | Project-defined places                                                          |
+| --------------------------------------------- | --------------------- | -------------------------------------- | ------------------------------------------------------------------------------- |
+| One fixed rule per place                      | Yes                   | Yes                                    | No                                                                              |
+| One rule with a list of places as an option   | No                    | No: a later block replaces the options | Yes                                                                             |
+| A factory that creates rules per place        | Yes                   | Yes                                    | Yes, but rule names depend on config, so docs and editor types cannot list them |
+| **Fixed rules plus a selector rule (chosen)** | Yes, for fixed places | Yes, for fixed places                  | Yes                                                                             |
 
 ## Out of scope
 

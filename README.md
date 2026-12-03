@@ -8,7 +8,7 @@ project chooses which places to ban in which files, with ESLint's usual
 
 Rules use the `agent-comments/` prefix. Not yet released.
 
-Draft. The rules and principles are in [docs/rules.md](docs/rules.md).
+Draft. The rules and principles are in [docs/design.md](docs/design.md).
 
 ## Licence
 

@@ -13,7 +13,6 @@ import { noTypeComments } from "./no-type-comments.js";
 import { noTypeMemberComments } from "./no-type-member-comments.js";
 import { noVariableComments } from "./no-variable-comments.js";
 
-/** Every rule in the plugin, by name. */
 export const rules = {
   "no-class-comments": noClassComments,
   "no-class-member-comments": noClassMemberComments,

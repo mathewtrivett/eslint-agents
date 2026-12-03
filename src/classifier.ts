@@ -4,7 +4,6 @@ import { attachedComments } from "./attachment.js";
 import { isDirective } from "./directives.js";
 import { readSettings } from "./settings.js";
 
-/** What a comment is on: a position in the code, or the declaration it is attached to. */
 export const Targets = {
   FileHeader: "file-header",
   Trailing: "trailing",
@@ -21,40 +20,27 @@ export const Targets = {
   Namespace: "namespace",
 } as const;
 
-/** What a comment is on. */
 export type Target = (typeof Targets)[keyof typeof Targets];
 
-/** A class member's accessibility, as typescript-eslint names it. */
 export const Accessibilities = {
   Public: "public",
   Protected: "protected",
   Private: "private",
 } as const;
 
-/** A class member's accessibility. */
 export type Accessibility = (typeof Accessibilities)[keyof typeof Accessibilities];
 
-/** What a comment is on, and the facts the rules' filters match against. */
 export interface Classification {
-  /** What the comment is on. */
   target: Target;
-  /** Whether the declaration is exported from its module. */
   exported?: boolean;
-  /** A variable's `const`, `let` or `var`, or a class member's `constructor`, `method`, `get`, `set` or `property`. */
   kind?: string;
-  /** Whether the class, or the class a member belongs to, has an `implements` clause. */
   implements?: boolean;
-  /** A class member's accessibility; `public` when it has no modifier, `private` for `#private` names. */
   accessibility?: Accessibility;
-  /** Whether a class member is `static`. */
   static?: boolean;
 }
 
-/** The listeners a rule spreads into its own, and the result they build. */
 export interface CommentClassifier {
-  /** Listeners that collect declarations while ESLint walks the file. */
   visitors: TSESLint.RuleListener;
-  /** Classifies every comment once the walk is done. Directives are left out. */
   classify(): Map<TSESTree.Comment, Classification>;
 }
 
@@ -118,7 +104,6 @@ const isInlineWithCode = (lines: readonly string[], comment: TSESTree.Comment): 
   return before.trim() !== "" || after.trim() !== "";
 };
 
-/** Creates a classifier for the file a rule is linting. Every target rule uses one. */
 export function createCommentClassifier(
   sourceCode: Readonly<TSESLint.SourceCode>,
   sharedSettings: TSESLint.SharedConfigurationSettings,

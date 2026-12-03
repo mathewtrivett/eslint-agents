@@ -1,7 +1,6 @@
 import { Targets } from "../classifier.js";
 import { createTargetRule } from "../target-rule.js";
 
-/** The `no-statement-comments` rule: disallows a comment inside a body or on code that is not a declaration. */
 export const noStatementComments = createTargetRule({
   name: "no-statement-comments",
   target: Targets.Statement,

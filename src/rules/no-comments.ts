@@ -1,25 +1,10 @@
 import { AST_NODE_TYPES, type TSESTree } from "@typescript-eslint/utils";
 
-import {
-  ALL_COMMENT_TYPES,
-  commentTypeOf,
-  commentTypesSchema,
-  type CommentType,
-} from "../comment-types.js";
+import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "../comment-types.js";
 import { createRule } from "../create-rule.js";
 import { isDirective } from "../directives.js";
+import type { NoCommentsOptions } from "../options.js";
 import { readSettings } from "../settings.js";
-
-/** A place `no-comments` bans comments in: a selector, with an optional message. */
-export type NoCommentsContext = string | { context: string; message?: string };
-
-/** The options of `no-comments`. */
-export interface NoCommentsOptions {
-  /** Selectors for the nodes whose comments are banned. With none, every comment is banned. */
-  contexts?: NoCommentsContext[];
-  /** The comment types the rule reports. */
-  commentTypes?: CommentType[];
-}
 
 interface Match {
   node: TSESTree.Node;
@@ -40,7 +25,6 @@ const outermost = (node: TSESTree.Node): TSESTree.Node => {
 const within = (node: TSESTree.Node, comment: TSESTree.Comment): boolean =>
   comment.range[0] >= node.range[0] && comment.range[1] <= node.range[1];
 
-/** The `no-comments` rule: disallows every comment in a file, or the comments on and in the nodes that `contexts` selects. */
 export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">({
   name: "no-comments",
   meta: {

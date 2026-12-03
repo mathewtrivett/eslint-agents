@@ -1,7 +1,6 @@
 import { Targets } from "../classifier.js";
 import { createTargetRule } from "../target-rule.js";
 
-/** The `no-function-comments` rule: disallows comments on functions. */
 export const noFunctionComments = createTargetRule({
   name: "no-function-comments",
   target: Targets.Function,

@@ -1,12 +1,7 @@
 import type { TSESLint } from "@typescript-eslint/utils";
 
-/** The key the plugin reads in ESLint's shared `settings`. */
 export const SETTINGS_KEY = "agent-comments";
 
-/**
- * Comments that tools read rather than people, matched against the start of a comment's text
- * after leading `*` and whitespace. No rule reports them.
- */
 export const DEFAULT_DIRECTIVES: readonly string[] = [
   "eslint-disable",
   "eslint-enable",
@@ -30,22 +25,13 @@ export const DEFAULT_DIRECTIVES: readonly string[] = [
   "!",
 ];
 
-/** The plugin's shared settings, read from `settings["agent-comments"]`. */
-export interface AgentCommentsSettings {
-  /** Regular expression sources for further directive comments, added to the defaults. */
-  directives?: string[];
-}
-
-/** The settings every rule uses, with defaults applied. */
 export interface ResolvedSettings {
-  /** Patterns that mark a comment as a directive. */
   directives: readonly RegExp[];
 }
 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
 
-/** Reads the plugin's shared settings and applies their defaults. */
 export function readSettings(settings: TSESLint.SharedConfigurationSettings): ResolvedSettings {
   const raw: unknown = settings[SETTINGS_KEY];
   const own: Record<string, unknown> = typeof raw === "object" && raw !== null ? { ...raw } : {};

@@ -1,7 +1,6 @@
 import { Targets } from "../classifier.js";
 import { createTargetRule } from "../target-rule.js";
 
-/** The `no-variable-comments` rule: disallows comments on module-level variables. */
 export const noVariableComments = createTargetRule({
   name: "no-variable-comments",
   target: Targets.Variable,

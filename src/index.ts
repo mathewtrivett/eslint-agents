@@ -4,9 +4,12 @@ import { SETTINGS_KEY } from "./settings.js";
 
 export type { Accessibility } from "./classifier.js";
 export type { CommentType } from "./comment-types.js";
-export type { NoCommentsContext, NoCommentsOptions } from "./rules/no-comments.js";
-export type { AgentCommentsSettings } from "./settings.js";
-export type { TargetRuleOptions } from "./target-rule.js";
+export type {
+  AgentCommentsSettings,
+  NoCommentsContext,
+  NoCommentsOptions,
+  TargetRuleOptions,
+} from "./options.js";
 
 const plugin = {
   meta: { name: packageJson.name, version: packageJson.version, namespace: SETTINGS_KEY },

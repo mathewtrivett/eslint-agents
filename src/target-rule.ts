@@ -3,59 +3,26 @@ import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 import {
   Accessibilities,
   createCommentClassifier,
-  type Accessibility,
   type Classification,
   type Target,
 } from "./classifier.js";
-import {
-  ALL_COMMENT_TYPES,
-  commentTypeOf,
-  commentTypesSchema,
-  type CommentType,
-} from "./comment-types.js";
+import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "./comment-types.js";
 import { createRule } from "./create-rule.js";
+import type { TargetRuleOptions } from "./options.js";
 
-/** The options a target rule takes. Each rule accepts only the filters its target has. */
-export interface TargetRuleOptions {
-  /** The comment types the rule reports. Defaults to every type. */
-  commentTypes?: CommentType[];
-  /** Only declarations that are (`true`) or are not (`false`) exported. */
-  exported?: boolean;
-  /** Only classes, or members of classes, that have (`true`) or lack (`false`) an `implements` clause. */
-  implements?: boolean;
-  /** Only class members that are (`true`) or are not (`false`) `static`. */
-  static?: boolean;
-  /** Only variables or class members of these kinds. */
-  kind?: string[];
-  /** Only class members with one of these accessibilities. */
-  accessibility?: Accessibility[];
-}
-
-/** The filters a target supports: `true` for a yes-or-no filter, the allowed values for `kind`. */
 export interface TargetFilters {
-  /** Supports the `exported` filter. */
   exported?: true;
-  /** Supports the `implements` filter. */
   implements?: true;
-  /** Supports the `static` filter. */
   static?: true;
-  /** Supports the `kind` filter, with these values. */
   kind?: readonly string[];
-  /** Supports the `accessibility` filter. */
   accessibility?: true;
 }
 
-/** Everything that makes one target rule different from another. */
 export interface TargetRuleDefinition {
-  /** The rule's name, without the plugin prefix. */
   name: string;
-  /** What the rule bans comments on. */
   target: Target;
-  /** The rule's one-line description. */
   description: string;
-  /** The message reported for each comment. */
   message: string;
-  /** The filters the rule's options accept. */
   filters?: TargetFilters;
 }
 
@@ -109,7 +76,6 @@ const matchesFilters = (classification: Classification, options: TargetRuleOptio
   matchesOneOf(options.kind, classification.kind) &&
   matchesOneOf(options.accessibility, classification.accessibility);
 
-/** Creates a rule that bans the comments on one target, narrowed by the target's filters. */
 export function createTargetRule(definition: TargetRuleDefinition) {
   return createRule<[TargetRuleOptions], "comment">({
     name: definition.name,

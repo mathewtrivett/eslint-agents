@@ -1,7 +1,6 @@
 import { Targets } from "../classifier.js";
 import { createTargetRule } from "../target-rule.js";
 
-/** The `no-type-comments` rule: disallows comments on type aliases. */
 export const noTypeComments = createTargetRule({
   name: "no-type-comments",
   target: Targets.Type,

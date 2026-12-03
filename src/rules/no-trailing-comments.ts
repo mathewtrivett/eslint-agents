@@ -1,7 +1,6 @@
 import { Targets } from "../classifier.js";
 import { createTargetRule } from "../target-rule.js";
 
-/** The `no-trailing-comments` rule: disallows a comment on the same line as code. */
 export const noTrailingComments = createTargetRule({
   name: "no-trailing-comments",
   target: Targets.Trailing,

@@ -1,7 +1,6 @@
 import { Targets } from "../classifier.js";
 import { createTargetRule } from "../target-rule.js";
 
-/** The `no-namespace-comments` rule: disallows comments on namespaces and module declarations. */
 export const noNamespaceComments = createTargetRule({
   name: "no-namespace-comments",
   target: Targets.Namespace,

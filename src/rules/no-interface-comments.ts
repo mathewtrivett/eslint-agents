@@ -1,7 +1,6 @@
 import { Targets } from "../classifier.js";
 import { createTargetRule } from "../target-rule.js";
 
-/** The `no-interface-comments` rule: disallows comments on interfaces. */
 export const noInterfaceComments = createTargetRule({
   name: "no-interface-comments",
   target: Targets.Interface,

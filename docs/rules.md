@@ -1,110 +1,123 @@
 # Rules and principles
 
-Status: draft. Names and scope only. Rule options, custom messages and
-implementation come later.
+Status: draft. Rule names, scope and principles. Implementation comes later.
 
-## What the package does
+## What the plugin does
 
-Agents, and people, write comments that repeat the code, narrate what it
-does, or get left behind. This plugin lets a project choose, for each kind of
-file, which comments are required and which are banned. Each rule covers one
-position a comment can be in. The project's ESLint config decides which files
-each rule runs on and how severe it is.
+It bans comments in the places where they tend to repeat the code, narrate
+it, or go stale. Agents, and people, write these comments readily. A project
+chooses which places to ban in which files, with ESLint's usual `files`,
+`ignores` and severities.
 
-## Positions
-
-Every comment in a file is in exactly one position. Each position belongs to
-one `no-` rule and, where requiring it makes sense, one `require-` rule.
-
-| Position         | What it covers                                                                                                    |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `file-header`    | A comment before the file's first statement that is not the doc comment for that statement                        |
-| `trailing`       | A comment on the same line as code                                                                                |
-| `statement`      | Anything else in a body: narration, divider lines, comments on plain variables or statements                      |
-| `contract`       | A doc comment on an interface, a type alias, or one of their members                                              |
-| `exported`       | A doc comment on an exported function, class, or const                                                            |
-| `internal`       | A doc comment on a function, class, or const that is not exported                                                 |
-| `implementation` | A doc comment on a class that `implements` an interface, or on one of its public methods (the interface owns the doc) |
+The plugin only bans. Requiring a doc comment, and checking what a doc
+comment says, is left to
+[`eslint-plugin-jsdoc`](https://github.com/gajus/eslint-plugin-jsdoc) (see
+[Using it with eslint-plugin-jsdoc](#using-it-with-eslint-plugin-jsdoc)).
 
 ## Rules
 
-### Position rules
+### Place rules
 
-| Position         | Ban                         | Require                       |
-| ---------------- | --------------------------- | ----------------------------- |
-| `file-header`    | `no-file-header-comments`   | `require-file-header-comments` |
-| `trailing`       | `no-trailing-comments`      | none                          |
-| `statement`      | `no-statement-comments`     | none                          |
-| `contract`       | `no-contract-comments`      | `require-contract-comments`   |
-| `exported`       | `no-exported-comments`      | `require-exported-comments`   |
-| `internal`       | `no-internal-comments`      | none                          |
-| `implementation` | `no-implementation-comments` | none                         |
+Every comment in a file belongs to at most one of these places, so no two
+place rules report the same comment. A comment that belongs to none of them,
+such as a doc comment on an interface or an exported function, is never
+reported by a place rule.
 
-A position has no `require-` rule when requiring a comment there would ask
-for the narration the plugin exists to stop.
+| Rule                         | Reports                                                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `no-file-header-comments`    | A comment before the file's first statement that is not the doc comment for that statement                 |
+| `no-trailing-comments`       | A comment on the same line as code                                                                         |
+| `no-statement-comments`      | Narration, divider lines, and comments inside function bodies or on plain statements                       |
+| `no-internal-comments`       | A doc comment on a function, class or const that is not exported                                           |
+| `no-implementation-comments` | A doc comment on a class that `implements` an interface, or on one of its public methods: the interface owns the doc |
 
-### Whole-file rule
+### Selector rule
 
-| Rule          | What it does                                                                                       |
-| ------------- | -------------------------------------------------------------------------------------------------- |
-| `no-comments` | Bans every comment in the files it runs on, such as tests, generated code, fixtures or stories. Directives stay allowed |
+| Rule          | Reports                                                                                                    |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `no-comments` | With no options, every comment in the file, for tests, fixtures, stories or generated code. Given selectors, only comments on the matching nodes |
 
-### Content rules
+`no-comments` covers any place the place rules do not, written as
+[ESLint selectors](https://eslint.org/docs/latest/extend/selectors), the
+same way `no-restricted-syntax` works:
 
-These check what a comment says, wherever it is.
+```js
+"agent-comments/no-comments": ["error", {
+  places: [
+    {
+      selector: "ExportNamedDeclaration > TSTypeAliasDeclaration",
+      message: "Name the type so it needs no comment.",
+    },
+  ],
+}],
+```
 
-| Rule                    | What it does                                                                  |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| `no-empty-comments`     | Bans a doc comment with no description, such as an empty `/** */` stub        |
-| `no-restating-comments` | Bans a description that only repeats the name it documents (`/** Reads. */` on `read()`) |
-| `no-unlinked-todo`      | Requires a `TODO` to reference an issue (`#123`) or a URL                     |
-| `no-commented-out-code` | Bans a comment that parses as code                                           |
+### Comment kinds
+
+Every rule takes a `kinds` option: `line` (`//`), `block` (`/* */`) and `doc`
+(`/** */`). The default is all three. For example, to ban doc comments in
+scripts but allow `//` notes:
+
+```js
+{
+  files: ["scripts/**"],
+  rules: { "agent-comments/no-comments": ["error", { kinds: ["doc"] }] },
+}
+```
 
 ## Principles
 
 1. **ESLint chooses the files.** Rules take no path or glob options. A
    project scopes a rule with flat config `files` and `ignores`, and sets
-   `"off"`, `"warn"` or `"error"` as usual. The same rule can be an error in
-   `src/**`, off in `scripts/**`, and replaced by `no-comments` in
-   `**/*.test.ts`.
-2. **One classifier, one owner per comment.** Every rule asks the same
-   classifier which position a comment is in, so the rules cannot disagree
-   about what "attached to" means, and one comment is never reported by two
-   position rules. `no-comments` and the content rules are the exceptions: they
-   report regardless of position.
-3. **Paired names.** `no-<position>-comments` and
-   `require-<position>-comments` use the same position names, so the rule
-   names show what the config allows.
+   `"off"`, `"warn"` or `"error"` as usual.
+2. **One classifier, one owner per comment.** Every place rule asks the same
+   classifier which place a comment is in, so the rules cannot disagree about
+   what "attached to" means, and a comment is reported by at most one place
+   rule. `no-comments` can overlap them, as `no-restricted-syntax` can overlap
+   other rules.
+3. **Common places are fixed rules; anything else is a selector.** Fixed
+   rules give each place its own severity and combine across config blocks.
+   Selectors cover the places a project defines itself.
 4. **Directives always pass.** `eslint-disable`, `@ts-expect-error`,
    `prettier-ignore`, coverage pragmas, bundler hints, triple-slash
-   references and shebangs are never reported by any rule.
-5. **Report only, no autofix.** Deleting a comment loses information, and
-   inserting a stub satisfies a `require-` rule while saying nothing. The
-   rules may later offer editor suggestions, never `--fix` changes.
-6. **Defaults are options, not constants.** What counts as a contract (the
-   AST node types), which comment kinds a rule considers (line, block, doc),
-   and the directive list come with defaults that a project can change.
+   references and shebangs are never reported.
+5. **Report only, no autofix.** Deleting a comment loses information. Rules
+   may later offer editor suggestions, never `--fix` changes.
+6. **Defaults are options, not constants.** Comment kinds, the directive
+   list, and what makes a declaration "exported" or a method "public" have
+   defaults that a project can change.
 7. **Plugin and presets are separate.** The plugin exports `{ meta, rules,
-   configs }`. Presets such as `recommended` and `strict` only set
-   severities and file globs, and a project can use the rules without them.
-8. **Messages explain the fix.** Each message says where the information
-   belongs instead, such as the interface, an issue, or a clearer name. Custom
-   messages, through one option shared by every rule, come later.
-9. **TypeScript and JavaScript.** Positions that only exist in TypeScript
-   (`contract`, `implementation`) do nothing in JavaScript files.
+   configs }`. Presets only set severities and file globs.
+8. **Messages explain where the information belongs instead**, such as the
+   interface, an issue, or a clearer name. `no-comments` takes a message per
+   selector; the other rules may take custom messages later.
+9. **TypeScript and JavaScript.** `no-implementation-comments` does nothing in
+   JavaScript files.
 
-## Prior art
+## Using it with eslint-plugin-jsdoc
 
-- ESLint core's `no-inline-comments` covers the `trailing` position. This
-  plugin has its own rule so that one classifier owns every position.
-- `eslint-plugin-jsdoc`'s `require-jsdoc`, `require-description` and
-  `informative-docs` check doc comments where they are required. The
-  `require-` and content rules here do the same job by position, so the
-  plugin does not depend on how a project configures `eslint-plugin-jsdoc`.
-- The `file-header`, `statement`, `internal` and `implementation` rules and
-  the classifier start from rules already in use in the author's own
-  projects. `no-unlinked-todo` comes from the author's earlier comments
-  plugin.
+The two plugins do different jobs and work together:
+
+- This plugin bans comments by place. `eslint-plugin-jsdoc` never reports a
+  comment for where it is, and ignores `//` and `/* */` comments.
+- `jsdoc/require-jsdoc` requires doc comments where a project wants them,
+  such as interfaces and exported functions. Turn off its `FunctionDeclaration`
+  default, which requires docs on functions `no-internal-comments` bans, and
+  its fixer, which inserts empty stubs:
+
+  ```js
+  "jsdoc/require-jsdoc": ["error", {
+    require: { FunctionDeclaration: false },
+    contexts: ["TSInterfaceDeclaration", "TSTypeAliasDeclaration", "TSPropertySignature", "TSMethodSignature"],
+    enableFixer: false,
+  }],
+  ```
+
+- `jsdoc/no-blank-blocks`, `jsdoc/require-description` and
+  `jsdoc/informative-docs` check the doc comments that remain.
+- This plugin finds a comment's node with `@es-joy/jsdoccomment`, the library
+  `eslint-plugin-jsdoc` uses, so both agree on which node a doc comment
+  belongs to. `eslint-plugin-jsdoc` itself is not a dependency.
 
 ## Example
 
@@ -122,9 +135,6 @@ export default [
       "agent-comments/no-statement-comments": "error",
       "agent-comments/no-internal-comments": "error",
       "agent-comments/no-implementation-comments": "error",
-      "agent-comments/require-contract-comments": "error",
-      "agent-comments/no-empty-comments": "error",
-      "agent-comments/no-unlinked-todo": "warn",
     },
   },
   {
@@ -135,12 +145,22 @@ export default [
 ];
 ```
 
+## Approaches considered
+
+| Approach                                    | Severity per place | Config blocks combine | Project-defined places |
+| ------------------------------------------- | ------------------ | --------------------- | ---------------------- |
+| One fixed rule per place                    | Yes                | Yes                   | No                     |
+| One rule with a list of places as an option | No                 | No: a later block replaces the options | Yes   |
+| A factory that creates rules per place      | Yes                | Yes                   | Yes, but rule names depend on config, so docs and editor types cannot list them |
+| **Fixed rules plus a selector rule (chosen)** | Yes, for fixed places | Yes, for fixed places | Yes                |
+
+## Out of scope
+
+- Requiring comments, and checking a doc comment's content or tags:
+  `eslint-plugin-jsdoc`.
+- Checking what a comment says, such as a `TODO` without an issue link or
+  commented-out code. These may suit a separate plugin.
+
 ## Open questions
 
 - Licence.
-- Whether `no-unlinked-todo` should be generalised to any marker
-  (`TODO`, `FIXME`, `HACK`) with a configurable list.
-- Whether `require-exported-comments` belongs in `recommended`, or only in
-  `strict`.
-- Whether `no-commented-out-code` is reliable enough without type
-  information, or should be left to existing plugins.

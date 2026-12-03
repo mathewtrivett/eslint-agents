@@ -93,20 +93,18 @@ These check what a comment says, wherever it is.
 9. **TypeScript and JavaScript.** Positions that only exist in TypeScript
    (`contract`, `implementation`) do nothing in JavaScript files.
 
-## Where the rules come from
+## Prior art
 
-| New rule                     | Source                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------- |
-| `no-file-header-comments`    | flows `local/no-file-header`                                              |
-| `no-trailing-comments`       | ESLint core `no-inline-comments`, as used in flows                        |
-| `no-statement-comments`      | flows `local/no-statement-comments`                                       |
-| `no-internal-comments`       | flows `local/no-non-exported-function-comments`, extended to classes and consts |
-| `no-implementation-comments` | flows `local/no-class-implementation-comments` and `local/no-class-implementation-method-comments`, merged |
-| `require-contract-comments`  | flows `jsdoc/require-jsdoc` and `jsdoc/require-description` scoped to `CONTRACT_CONTEXTS` |
-| `no-empty-comments`          | flows `jsdoc/require-description`                                         |
-| `no-restating-comments`      | flows `jsdoc/informative-docs`                                            |
-| `no-unlinked-todo`           | eslint-plugin-agents `@mathewtrivett/comments/no-unlinked-todo`            |
-| Classifier                   | flows `rules/comment-taxonomy.js`                                         |
+- ESLint core's `no-inline-comments` covers the `trailing` position. This
+  plugin has its own rule so that one classifier owns every position.
+- `eslint-plugin-jsdoc`'s `require-jsdoc`, `require-description` and
+  `informative-docs` check doc comments where they are required. The
+  `require-` and content rules here do the same job by position, so the
+  plugin does not depend on how a project configures `eslint-plugin-jsdoc`.
+- The `file-header`, `statement`, `internal` and `implementation` rules and
+  the classifier start from rules already in use in the author's own
+  projects. `no-unlinked-todo` comes from the author's earlier comments
+  plugin.
 
 ## Example
 
@@ -141,7 +139,9 @@ export default [
 
 - Package name: `eslint-plugin-agent-comments` follows ESLint's naming
   convention and gives the prefix `agent-comments/` automatically. A bare
-  `eslint-agent-comments` needs users to choose the prefix themselves.
+  `eslint-agent-comments` needs users to choose the prefix themselves. Both
+  names are free on npm (checked 2026-12-03).
+- Licence.
 - Whether `no-unlinked-todo` should be generalised to any marker
   (`TODO`, `FIXME`, `HACK`) with a configurable list.
 - Whether `require-exported-comments` belongs in `recommended`, or only in

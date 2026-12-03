@@ -1,6 +1,7 @@
 # Rules and principles
 
-Status: draft. Rule names, scope and principles. Implementation comes later.
+Status: the reasoning behind the rules. Each rule's own page in
+[docs/rules](rules) is the reference.
 
 ## What the plugin does
 
@@ -37,33 +38,45 @@ reported by a place rule.
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `no-comments` | With no options, every comment in the file, for tests, fixtures, stories or generated code. Given selectors, only comments on the matching nodes |
 
-`no-comments` covers any place the place rules do not, written as
-[ESLint selectors](https://eslint.org/docs/latest/extend/selectors), the
-same way `no-restricted-syntax` works:
+`no-comments` covers any place the place rules do not. Its `contexts`
+option takes [ESLint selectors](https://eslint.org/docs/latest/extend/selectors)
+in the shape `eslint-plugin-jsdoc` uses: a selector string, or an object with
+`context` and an optional `message`.
 
 ```js
 "agent-comments/no-comments": ["error", {
-  places: [
+  contexts: [
     {
-      selector: "ExportNamedDeclaration > TSTypeAliasDeclaration",
+      context: "ExportNamedDeclaration > TSTypeAliasDeclaration",
       message: "Name the type so it needs no comment.",
     },
   ],
 }],
 ```
 
-### Comment kinds
+### Comment types
 
-Every rule takes a `kinds` option: `line` (`//`), `block` (`/* */`) and `doc`
-(`/** */`). The default is all three. For example, to ban doc comments in
+Every rule takes a `commentTypes` option. `line` (`//`) and `block` (`/* */`)
+follow ESLint's `Line` and `Block` comment types; `jsdoc` (`/** */`) is a block
+comment that opens with exactly `/**`, as `eslint-plugin-jsdoc` defines it, and
+`block` excludes it. The default is all three. For example, to ban JSDoc in
 scripts but allow `//` notes:
 
 ```js
 {
   files: ["scripts/**"],
-  rules: { "agent-comments/no-comments": ["error", { kinds: ["doc"] }] },
+  rules: { "agent-comments/no-comments": ["error", { commentTypes: ["jsdoc"] }] },
 }
 ```
+
+### Settings
+
+Definitions every rule shares live in ESLint's shared `settings`, under
+`settings["agent-comments"]`, as `eslint-plugin-jsdoc` keeps its own under
+`settings.jsdoc`:
+
+- `contracts`: selectors for the nodes whose JSDoc documents a contract.
+- `directives`: patterns for further comments that tools read.
 
 ## Principles
 
@@ -83,16 +96,20 @@ scripts but allow `//` notes:
    references and shebangs are never reported.
 5. **Report only, no autofix.** Deleting a comment loses information. Rules
    may later offer editor suggestions, never `--fix` changes.
-6. **Defaults are options, not constants.** Comment kinds, the directive
-   list, and what makes a declaration "exported" or a method "public" have
-   defaults that a project can change.
+6. **Defaults are options, not constants.** Comment types, the directive
+   list and what counts as a contract have defaults that a project can
+   change.
 7. **Plugin and presets are separate.** The plugin exports `{ meta, rules,
-configs }`. Presets only set severities and file globs.
+configs }`. Presets only set severities; projects choose the files.
 8. **Messages explain where the information belongs instead**, such as the
    interface, an issue, or a clearer name. `no-comments` takes a message per
    selector; the other rules may take custom messages later.
-9. **TypeScript and JavaScript.** `no-implementation-comments` does nothing in
-   JavaScript files.
+9. **Standard ESLint concepts.** Files come from flat config, places from
+   selectors, comment types from ESLint's `Line` and `Block`, shared
+   definitions from `settings`, and option names from `eslint-plugin-jsdoc`
+   where it already has one.
+10. **TypeScript and JavaScript.** `no-implementation-comments` does nothing in
+    JavaScript files.
 
 ## Using it with eslint-plugin-jsdoc
 

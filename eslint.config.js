@@ -1,9 +1,8 @@
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
+import agentComments from "eslint-plugin-agent-comments";
 import eslintPlugin from "eslint-plugin-eslint-plugin";
 import tseslint from "typescript-eslint";
-
-import agentComments from "./dist/index.js";
 
 const banEverythingExceptTypes = {
   "agent-comments/no-file-header-comments": "error",
@@ -19,16 +18,16 @@ const banEverythingExceptTypes = {
 };
 
 export default defineConfig(
-  { ignores: ["dist/", "coverage/"] },
+  { ignores: ["**/dist/", "**/coverage/", "**/.turbo/"] },
   js.configs.recommended,
   tseslint.configs.recommended,
-  { files: ["src/**/*.ts"], extends: [eslintPlugin.configs.recommended] },
+  { files: ["packages/eslint-plugin-*/src/**/*.ts"], extends: [eslintPlugin.configs.recommended] },
   {
     plugins: { "agent-comments": agentComments },
     rules: { "agent-comments/no-comments": "error" },
   },
   {
-    files: ["src/options.ts"],
+    files: ["packages/*/src/options.ts"],
     rules: { "agent-comments/no-comments": "off", ...banEverythingExceptTypes },
   },
 );

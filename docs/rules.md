@@ -110,7 +110,7 @@ These check what a comment says, wherever it is.
 
 ```js
 // eslint.config.js
-import agentComments from "eslint-agent-comments";
+import agentComments from "eslint-plugin-agent-comments";
 
 export default [
   {
@@ -137,10 +137,6 @@ export default [
 
 ## Open questions
 
-- Package name: `eslint-plugin-agent-comments` follows ESLint's naming
-  convention and gives the prefix `agent-comments/` automatically. A bare
-  `eslint-agent-comments` needs users to choose the prefix themselves. Both
-  names are free on npm (checked 2026-12-03).
 - Licence.
 - Whether `no-unlinked-todo` should be generalised to any marker
   (`TODO`, `FIXME`, `HACK`) with a configurable list.

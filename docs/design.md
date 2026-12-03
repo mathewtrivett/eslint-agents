@@ -1,179 +1,50 @@
-# Rules and principles
+# Design
 
-Status: the reasoning behind the rules. Each rule's own page in
-[docs/rules](rules) is the reference.
+The reasoning behind the rules. Each rule's page in [docs/rules](rules) is the reference, and the [README](../README.md) shows how to configure them.
 
 ## What the plugin does
 
-It bans comments in the places where they tend to repeat the code, narrate
-it, or go stale. Agents, and people, write these comments readily. A project
-chooses which places to ban in which files, with ESLint's usual `files`,
-`ignores` and severities.
+It bans comments by what they are on. Agents, and people, write comments that repeat the code, narrate it, or go stale. A project decides which comments it allows, file set by file set, and bans the rest.
 
-The plugin only bans. Requiring a doc comment, and checking what a doc
-comment says, is left to
-[`eslint-plugin-jsdoc`](https://github.com/gajus/eslint-plugin-jsdoc) (see
-[Using it with eslint-plugin-jsdoc](#using-it-with-eslint-plugin-jsdoc)).
+The plugin only bans. Requiring JSDoc, and checking what it says, is `eslint-plugin-jsdoc`'s job.
 
-## Rules
+## Targets
 
-### Place rules
+Every comment has exactly one target:
 
-Every comment in a file belongs to at most one of these places, so no two
-place rules report the same comment. A comment that belongs to none of them,
-such as a doc comment on an interface or an exported function, is never
-reported by a place rule.
+- a **declaration** it sits directly above: a function, module-level variable, class, class member, enum, enum member, interface, type alias, type member or namespace;
+- otherwise a **position**: trailing (on a line with code), file header (before the first statement), or statement (anything else).
 
-| Rule                         | Reports                                                                                                              |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `no-file-header-comments`    | A comment before the file's first statement that is not the doc comment for that statement                           |
-| `no-trailing-comments`       | A comment on the same line as code                                                                                   |
-| `no-statement-comments`      | Narration, divider lines, and comments inside function bodies or on plain statements                                 |
-| `no-internal-comments`       | A doc comment on a function, class or const that is not exported                                                     |
-| `no-implementation-comments` | A doc comment on a class that `implements` an interface, or on one of its public methods: the interface owns the doc |
+Each target has one rule, `no-<target>-comments`. `no-comments` bans every comment in a file, or the comments on and in the nodes its `contexts` selectors match.
 
-### Selector rule
+## Filters
 
-| Rule          | Reports                                                                                                                                          |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `no-comments` | With no options, every comment in the file, for tests, fixtures, stories or generated code. Given selectors, only comments on the matching nodes |
+A declaration rule's options narrow it to some of its declarations: `exported`, `implements`, `accessibility`, `static` and `kind`. A rule accepts only the filters that make sense for its target. Filters combine with AND, and a filter left out matches everything.
 
-`no-comments` covers any place the place rules do not. Its `contexts`
-option takes [ESLint selectors](https://eslint.org/docs/latest/extend/selectors)
-in the shape `eslint-plugin-jsdoc` uses: a selector string, or an object with
-`context` and an optional `message`.
-
-```js
-"agent-comments/no-comments": ["error", {
-  contexts: [
-    {
-      context: "ExportNamedDeclaration > TSTypeAliasDeclaration",
-      message: "Name the type so it needs no comment.",
-    },
-  ],
-}],
-```
-
-### Comment types
-
-Every rule takes a `commentTypes` option. `line` (`//`) and `block` (`/* */`)
-follow ESLint's `Line` and `Block` comment types; `jsdoc` (`/** */`) is a block
-comment that opens with exactly `/**`, as `eslint-plugin-jsdoc` defines it, and
-`block` excludes it. The default is all three. For example, to ban JSDoc in
-scripts but allow `//` notes:
-
-```js
-{
-  files: ["scripts/**"],
-  rules: { "agent-comments/no-comments": ["error", { commentTypes: ["jsdoc"] }] },
-}
-```
-
-### Settings
-
-Definitions every rule shares live in ESLint's shared `settings`, under
-`settings["agent-comments"]`, as `eslint-plugin-jsdoc` keeps its own under
-`settings.jsdoc`:
-
-- `contracts`: selectors for the nodes whose JSDoc documents a contract.
-- `directives`: patterns for further comments that tools read.
+Earlier drafts had rules for ideas that cut across declarations, such as "not exported" and "implements an interface". Those are now filters, so each idea has one name, and every declaration kind can be targeted on its own.
 
 ## Principles
 
-1. **ESLint chooses the files.** Rules take no path or glob options. A
-   project scopes a rule with flat config `files` and `ignores`, and sets
-   `"off"`, `"warn"` or `"error"` as usual.
-2. **One classifier, one owner per comment.** Every place rule asks the same
-   classifier which place a comment is in, so the rules cannot disagree about
-   what "attached to" means, and a comment is reported by at most one place
-   rule. `no-comments` can overlap them, as `no-restricted-syntax` can overlap
-   other rules.
-3. **Common places are fixed rules; anything else is a selector.** Fixed
-   rules give each place its own severity and combine across config blocks.
-   Selectors cover the places a project defines itself.
-4. **Directives always pass.** `eslint-disable`, `@ts-expect-error`,
-   `prettier-ignore`, coverage pragmas, bundler hints, triple-slash
-   references and shebangs are never reported.
-5. **Report only, no autofix.** Deleting a comment loses information. Rules
-   may later offer editor suggestions, never `--fix` changes.
-6. **Defaults are options, not constants.** Comment types, the directive
-   list and what counts as a contract have defaults that a project can
-   change.
-7. **Plugin and presets are separate.** The plugin exports `{ meta, rules,
-configs }`. Presets only set severities; projects choose the files.
-8. **Messages explain where the information belongs instead**, such as the
-   interface, an issue, or a clearer name. `no-comments` takes a message per
-   selector; the other rules may take custom messages later.
-9. **Standard ESLint concepts.** Files come from flat config, places from
-   selectors, comment types from ESLint's `Line` and `Block`, shared
-   definitions from `settings`, and option names from `eslint-plugin-jsdoc`
-   where it already has one.
-10. **TypeScript and JavaScript.** `no-implementation-comments` does nothing in
-    JavaScript files.
-
-## Using it with eslint-plugin-jsdoc
-
-The two plugins do different jobs and work together:
-
-- This plugin bans comments by place. `eslint-plugin-jsdoc` never reports a
-  comment for where it is, and ignores `//` and `/* */` comments.
-- `jsdoc/require-jsdoc` requires doc comments where a project wants them,
-  such as interfaces and exported functions. Turn off its `FunctionDeclaration`
-  default, which requires docs on functions `no-internal-comments` bans, and
-  its fixer, which inserts empty stubs:
-
-  ```js
-  "jsdoc/require-jsdoc": ["error", {
-    require: { FunctionDeclaration: false },
-    contexts: ["TSInterfaceDeclaration", "TSTypeAliasDeclaration", "TSPropertySignature", "TSMethodSignature"],
-    enableFixer: false,
-  }],
-  ```
-
-- `jsdoc/no-blank-blocks`, `jsdoc/require-description` and
-  `jsdoc/informative-docs` check the doc comments that remain.
-- This plugin finds a comment's node with `@es-joy/jsdoccomment`, the library
-  `eslint-plugin-jsdoc` uses, so both agree on which node a doc comment
-  belongs to. `eslint-plugin-jsdoc` itself is not a dependency.
-
-## Example
-
-```js
-// eslint.config.js
-import agentComments from "eslint-plugin-agent-comments";
-
-export default [
-  {
-    files: ["src/**/*.ts"],
-    plugins: { "agent-comments": agentComments },
-    rules: {
-      "agent-comments/no-file-header-comments": "error",
-      "agent-comments/no-trailing-comments": "error",
-      "agent-comments/no-statement-comments": "error",
-      "agent-comments/no-internal-comments": "error",
-      "agent-comments/no-implementation-comments": "error",
-    },
-  },
-  {
-    files: ["**/*.test.ts", "**/*.stories.tsx"],
-    plugins: { "agent-comments": agentComments },
-    rules: { "agent-comments/no-comments": "error" },
-  },
-];
-```
+1. **ESLint chooses the files.** Rules take no path options. A project scopes them with flat config `files` and `ignores`, and sets `"off"`, `"warn"` or `"error"` as usual.
+2. **One target per comment.** One classifier decides every comment's target, so the target rules never disagree about what a comment is on, and never report the same comment twice.
+3. **Attachment follows `eslint-plugin-jsdoc`.** A comment is on a declaration when it sits directly above it, on its own line, with no blank line in between. The same test applies to `//`, `/* */` and `/** */` comments.
+4. **Directives always pass.** Comments that tools read are never reported. A project can add its own with the `directives` setting.
+5. **Report only, no autofix.** Deleting a comment loses what it says.
+6. **Standard ESLint concepts.** Places are AST node types and selectors; comment types follow ESLint's `Line` and `Block`, with `jsdoc` as `eslint-plugin-jsdoc` defines it; filters use the names ESTree and typescript-eslint use (`kind`, `accessibility`, `static`); shared definitions live in `settings`; `contexts` takes the shape `eslint-plugin-jsdoc` uses.
+7. **Presets come from usage.** The plugin ships rules only. A `recommended` set will be added once real configurations show which combinations projects use.
+8. **TypeScript and JavaScript.** Targets that only exist in TypeScript, such as interfaces and enums, never match in JavaScript.
 
 ## Approaches considered
 
-| Approach                                      | Severity per place    | Config blocks combine                  | Project-defined places                                                          |
-| --------------------------------------------- | --------------------- | -------------------------------------- | ------------------------------------------------------------------------------- |
-| One fixed rule per place                      | Yes                   | Yes                                    | No                                                                              |
-| One rule with a list of places as an option   | No                    | No: a later block replaces the options | Yes                                                                             |
-| A factory that creates rules per place        | Yes                   | Yes                                    | Yes, but rule names depend on config, so docs and editor types cannot list them |
-| **Fixed rules plus a selector rule (chosen)** | Yes, for fixed places | Yes, for fixed places                  | Yes                                                                             |
+| Approach                                     | Severity per target | Config blocks combine                  | Project-defined targets                                                         |
+| -------------------------------------------- | ------------------- | -------------------------------------- | ------------------------------------------------------------------------------- |
+| One rule with a list of targets as an option | No                  | No: a later block replaces the options | Yes                                                                             |
+| A factory that creates rules per target      | Yes                 | Yes                                    | Yes, but rule names depend on config, so docs and editor types cannot list them |
+| **A rule per target, with filters (chosen)** | Yes                 | Yes                                    | Through `no-comments` selectors                                                 |
+
+The limit of the chosen approach: because a rule is configured once per file and its filters combine with AND, it cannot ban comments on declarations that match one filter _or_ another. `no-comments` with `contexts` covers those cases.
 
 ## Out of scope
 
-- Requiring comments, and checking a doc comment's content or tags:
-  `eslint-plugin-jsdoc`.
-- Checking what a comment says, such as a `TODO` without an issue link or
-  commented-out code. These may suit a separate plugin.
+- Requiring comments, and checking a comment's content or tags: `eslint-plugin-jsdoc`.
+- Checking what a comment says, such as a `TODO` without an issue link, or commented-out code.

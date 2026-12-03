@@ -1,0 +1,38 @@
+# agent-comments/no-namespace-comments
+
+📝 Disallow comments on namespaces and module declarations.
+
+<!-- end auto-generated rule header -->
+
+Reports comments on TypeScript namespaces and `declare module` blocks.
+
+A comment is on a declaration when it sits directly above it (or above its decorators or `export`), on its own line, with no blank line in between. Several comments stacked that way are all on it. This is how `eslint-plugin-jsdoc` attaches JSDoc, applied to every comment type.
+
+## Rule details
+
+Examples of **incorrect** code:
+
+```ts
+/** Configuration helpers. */
+export namespace Config {}
+```
+
+Examples of **correct** code:
+
+```ts
+export namespace Config {}
+```
+
+## Options
+
+### `commentTypes`
+
+The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
+
+### `exported`
+
+`true` reports only declarations the module exports; `false` only those it does not. A declaration counts as exported when it is declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`. Leave it out to report both.
+
+```js
+"agent-comments/no-namespace-comments": ["error", { exported: false }]
+```

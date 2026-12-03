@@ -6,7 +6,6 @@ RuleTester.describe = describe;
 RuleTester.it = it;
 RuleTester.itOnly = it.only;
 
-/** A rule tester that parses TypeScript, runs under Vitest, and allows directives for rules not under test. */
 export const ruleTester = new RuleTester({
   linterOptions: { reportUnusedDisableDirectives: "off" },
 });

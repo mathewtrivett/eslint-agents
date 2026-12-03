@@ -1,86 +1,116 @@
-import { getJSDocComment } from "@es-joy/jsdoccomment";
 import { AST_NODE_TYPES, type TSESLint, type TSESTree } from "@typescript-eslint/utils";
-import type { SourceCode } from "eslint";
 
+import { attachedComments } from "./attachment.js";
 import { isDirective } from "./directives.js";
 import { readSettings } from "./settings.js";
 
-/** The places a comment can be in, one per place rule. */
-export const Places = {
+/** What a comment is on: a position in the code, or the declaration it is attached to. */
+export const Targets = {
   FileHeader: "file-header",
   Trailing: "trailing",
   Statement: "statement",
-  Internal: "internal",
-  Implementation: "implementation",
-} as const;
-
-/** A place a comment can be in. */
-export type Place = (typeof Places)[keyof typeof Places];
-
-/** What a JSDoc comment in the `internal` or `implementation` place is attached to. */
-export const Subjects = {
   Function: "function",
-  Class: "class",
   Variable: "variable",
-  Member: "member",
+  Class: "class",
+  ClassMember: "class-member",
+  Enum: "enum",
+  EnumMember: "enum-member",
+  Interface: "interface",
+  Type: "type",
+  TypeMember: "type-member",
+  Namespace: "namespace",
 } as const;
 
-/** What a classified JSDoc comment is attached to. */
-export type Subject = (typeof Subjects)[keyof typeof Subjects];
+/** What a comment is on. */
+export type Target = (typeof Targets)[keyof typeof Targets];
 
-/** The place a comment is in and, for an attached JSDoc comment, what it is attached to. */
+/** A class member's accessibility, as typescript-eslint names it. */
+export const Accessibilities = {
+  Public: "public",
+  Protected: "protected",
+  Private: "private",
+} as const;
+
+/** A class member's accessibility. */
+export type Accessibility = (typeof Accessibilities)[keyof typeof Accessibilities];
+
+/** What a comment is on, and the facts the rules' filters match against. */
 export interface Classification {
-  /** The place the comment is in. */
-  place: Place;
-  /** What the comment is attached to, for the `internal` and `implementation` places. */
-  subject?: Subject;
+  /** What the comment is on. */
+  target: Target;
+  /** Whether the declaration is exported from its module. */
+  exported?: boolean;
+  /** A variable's `const`, `let` or `var`, or a class member's `constructor`, `method`, `get`, `set` or `property`. */
+  kind?: string;
+  /** Whether the class, or the class a member belongs to, has an `implements` clause. */
+  implements?: boolean;
+  /** A class member's accessibility; `public` when it has no modifier, `private` for `#private` names. */
+  accessibility?: Accessibility;
+  /** Whether a class member is `static`. */
+  static?: boolean;
 }
 
 /** The listeners a rule spreads into its own, and the result they build. */
 export interface CommentClassifier {
-  /** Listeners that collect what the classifier needs while ESLint walks the file. */
+  /** Listeners that collect declarations while ESLint walks the file. */
   visitors: TSESLint.RuleListener;
-  /** Classifies every comment once the walk is done. A comment missing from the map is allowed. */
+  /** Classifies every comment once the walk is done. Directives are left out. */
   classify(): Map<TSESTree.Comment, Classification>;
 }
 
-interface PendingExport {
-  comment: TSESTree.Comment;
-  name: string | undefined;
+interface Claim {
   classification: Classification;
+  name: string | undefined;
 }
 
 type ClassNode = TSESTree.ClassDeclaration | TSESTree.ClassExpression;
-
-const ATTACHMENT_SETTINGS = { mode: "typescript", minLines: 0, maxLines: 1 } as const;
-
-const MEMBER_TYPES: ReadonlySet<string> = new Set([
-  AST_NODE_TYPES.MethodDefinition,
-  AST_NODE_TYPES.PropertyDefinition,
-  AST_NODE_TYPES.AccessorProperty,
-  AST_NODE_TYPES.TSAbstractMethodDefinition,
-  AST_NODE_TYPES.TSAbstractPropertyDefinition,
-  AST_NODE_TYPES.TSAbstractAccessorProperty,
-]);
-
-type Member = Extract<TSESTree.ClassElement, { key: unknown; static: boolean }>;
-
-const isESLintSourceCode = (value: object): value is SourceCode =>
-  "getLoc" in value && "getRange" in value && "traverse" in value && "isGlobalReference" in value;
-
-const isMember = (element: TSESTree.ClassElement): element is Member =>
-  MEMBER_TYPES.has(element.type);
-
-const isLocalMember = (member: Member): boolean =>
-  member.static ||
-  ("kind" in member && member.kind === "constructor") ||
-  member.accessibility === "private" ||
-  member.accessibility === "protected" ||
-  member.key.type === AST_NODE_TYPES.PrivateIdentifier;
+type ClassMember =
+  | TSESTree.MethodDefinition
+  | TSESTree.PropertyDefinition
+  | TSESTree.AccessorProperty
+  | TSESTree.TSAbstractMethodDefinition
+  | TSESTree.TSAbstractPropertyDefinition
+  | TSESTree.TSAbstractAccessorProperty;
+type TypeMember =
+  | TSESTree.TSPropertySignature
+  | TSESTree.TSMethodSignature
+  | TSESTree.TSCallSignatureDeclaration
+  | TSESTree.TSConstructSignatureDeclaration
+  | TSESTree.TSIndexSignature;
 
 const isExportWrapper = (node: TSESTree.Node | undefined): boolean =>
   node?.type === AST_NODE_TYPES.ExportNamedDeclaration ||
   node?.type === AST_NODE_TYPES.ExportDefaultDeclaration;
+
+const outermost = (node: TSESTree.Node): TSESTree.Node =>
+  isExportWrapper(node.parent) && node.parent ? node.parent : node;
+
+const isModuleLevel = (node: TSESTree.Node): boolean => {
+  const container = outermost(node).parent;
+  return (
+    container?.type === AST_NODE_TYPES.Program || container?.type === AST_NODE_TYPES.TSModuleBlock
+  );
+};
+
+const unwrapExpression = (node: TSESTree.Expression | null): TSESTree.Expression | null =>
+  node?.type === AST_NODE_TYPES.TSAsExpression ||
+  node?.type === AST_NODE_TYPES.TSSatisfiesExpression ||
+  node?.type === AST_NODE_TYPES.TSNonNullExpression
+    ? unwrapExpression(node.expression)
+    : node;
+
+const implementsInterface = (node: ClassNode): boolean => (node.implements?.length ?? 0) > 0;
+
+const accessibilityOf = (member: ClassMember): Accessibility => {
+  if (member.key.type === AST_NODE_TYPES.PrivateIdentifier) return Accessibilities.Private;
+  return member.accessibility ?? Accessibilities.Public;
+};
+
+const memberKind = (member: ClassMember): string =>
+  member.type === AST_NODE_TYPES.MethodDefinition ||
+  member.type === AST_NODE_TYPES.TSAbstractMethodDefinition
+    ? member.kind
+    : "property";
 
 const isInlineWithCode = (lines: readonly string[], comment: TSESTree.Comment): boolean => {
   const before = (lines[comment.loc.start.line - 1] ?? "").slice(0, comment.loc.start.column);
@@ -88,116 +118,138 @@ const isInlineWithCode = (lines: readonly string[], comment: TSESTree.Comment): 
   return before.trim() !== "" || after.trim() !== "";
 };
 
-const declaredName = (declaration: TSESTree.VariableDeclaration): string | undefined => {
-  const [first] = declaration.declarations;
-  return first?.id.type === AST_NODE_TYPES.Identifier ? first.id.name : undefined;
-};
-
-/** Creates a classifier for the file the rule is linting. Every place rule uses one. */
+/** Creates a classifier for the file a rule is linting. Every target rule uses one. */
 export function createCommentClassifier(
   sourceCode: Readonly<TSESLint.SourceCode>,
   sharedSettings: TSESLint.SharedConfigurationSettings,
 ): CommentClassifier {
-  const settings = readSettings(sharedSettings);
-  const comments = sourceCode.getAllComments();
-  const allowed = new Set<TSESTree.Comment>();
-  const claimed = new Map<TSESTree.Comment, Classification>();
-  const pending: PendingExport[] = [];
+  const { directives } = readSettings(sharedSettings);
+  const claims = new Map<TSESTree.Comment, Claim>();
   const exportedNames = new Set<string>();
   let firstStatement: TSESTree.Node | undefined;
 
-  const attachedJSDoc = (node: TSESTree.Node): TSESTree.Comment | undefined => {
-    if (!isESLintSourceCode(sourceCode)) return undefined;
-    const attached: unknown = getJSDocComment(sourceCode, node, ATTACHMENT_SETTINGS);
-    return comments.find((comment) => comment === attached);
+  const firstTokenOf = (node: TSESTree.Node): TSESTree.Token | null => {
+    const outer = outermost(node);
+    const decorator = "decorators" in node ? node.decorators[0] : undefined;
+    const start = decorator && decorator.range[0] < outer.range[0] ? decorator : outer;
+    return sourceCode.getFirstToken(start);
   };
 
-  const allow = (node: TSESTree.Node): void => {
-    const comment = attachedJSDoc(node);
-    if (comment) allowed.add(comment);
-  };
-
-  const claim = (node: TSESTree.Node, classification: Classification): void => {
-    const comment = attachedJSDoc(node);
-    if (comment && !claimed.has(comment)) claimed.set(comment, classification);
-  };
-
-  const allowIfExported = (
+  const claim = (
     node: TSESTree.Node,
-    exportedHere: boolean,
-    name: string | undefined,
-    subject: Subject,
+    classification: Classification,
+    name?: string | undefined,
   ): void => {
-    if (exportedHere) {
-      allow(node);
-      return;
+    const firstToken = firstTokenOf(node);
+    if (!firstToken) return;
+    for (const comment of attachedComments(sourceCode, firstToken)) {
+      if (!claims.has(comment)) claims.set(comment, { classification, name });
     }
-    const comment = attachedJSDoc(node);
-    if (comment) {
-      pending.push({ comment, name, classification: { place: Places.Internal, subject } });
-    }
+  };
+
+  const claimExportable = (
+    node: TSESTree.Node,
+    target: Target,
+    name: string | undefined,
+    facts: Omit<Classification, "target" | "exported"> = {},
+  ): void => {
+    claim(node, { target, exported: isExportWrapper(node.parent), ...facts }, name);
   };
 
   const visitClass = (node: ClassNode): void => {
-    const implementsInterface = (node.implements?.length ?? 0) > 0;
-    const isDeclaration = node.type === AST_NODE_TYPES.ClassDeclaration;
-    const exportedHere = isExportWrapper(node.parent);
-    const name = node.id?.name;
-    if (implementsInterface) {
-      claim(node, { place: Places.Implementation, subject: Subjects.Class });
-    } else if (isDeclaration) {
-      allowIfExported(node, exportedHere, name, Subjects.Class);
+    if (node.parent.type === AST_NODE_TYPES.VariableDeclarator) return;
+    claimExportable(node, Targets.Class, node.id?.name, { implements: implementsInterface(node) });
+  };
+
+  const visitClassMember = (member: ClassMember): void => {
+    const owner = member.parent.parent;
+    claim(member, {
+      target: Targets.ClassMember,
+      kind: memberKind(member),
+      implements: implementsInterface(owner),
+      accessibility: accessibilityOf(member),
+      static: member.static,
+    });
+  };
+
+  const visitTypeMember = (member: TypeMember): void => {
+    if (
+      member.parent.type === AST_NODE_TYPES.TSInterfaceBody ||
+      member.parent.type === AST_NODE_TYPES.TSTypeLiteral
+    ) {
+      claim(member, { target: Targets.TypeMember });
     }
-    for (const element of node.body.body) {
-      if (!isMember(element)) continue;
-      if (implementsInterface && !isLocalMember(element)) {
-        claim(element, { place: Places.Implementation, subject: Subjects.Member });
-      } else if (isDeclaration) {
-        allowIfExported(element, exportedHere, name, Subjects.Member);
-      } else {
-        allow(element);
-      }
+  };
+
+  const visitVariable = (node: TSESTree.VariableDeclaration): void => {
+    const [first] = node.declarations;
+    const name = first?.id.type === AST_NODE_TYPES.Identifier ? first.id.name : undefined;
+    const value = unwrapExpression(first?.init ?? null);
+    if (
+      value?.type === AST_NODE_TYPES.ArrowFunctionExpression ||
+      value?.type === AST_NODE_TYPES.FunctionExpression
+    ) {
+      claimExportable(node, Targets.Function, name);
+    } else if (value?.type === AST_NODE_TYPES.ClassExpression) {
+      claimExportable(node, Targets.Class, name, { implements: implementsInterface(value) });
+    } else if (isModuleLevel(node)) {
+      claimExportable(node, Targets.Variable, name, { kind: node.kind });
     }
   };
 
   const visitFunction = (node: TSESTree.FunctionDeclaration | TSESTree.TSDeclareFunction): void => {
-    allowIfExported(node, isExportWrapper(node.parent), node.id?.name, Subjects.Function);
+    claimExportable(node, Targets.Function, node.id?.name);
   };
 
-  const contractListeners = Object.fromEntries(
-    [...new Set(settings.contracts)].map((selector) => [`:matches(${selector})`, allow]),
-  );
-
-  const placeOf = (comment: TSESTree.Comment): Classification | undefined => {
-    if (isDirective(comment, settings.directives) || allowed.has(comment)) return undefined;
-    const claimedPlace = claimed.get(comment);
-    if (claimedPlace) return claimedPlace;
-    const internal = pending.find((entry) => entry.comment === comment);
-    if (internal) {
-      const exportedLater = internal.name !== undefined && exportedNames.has(internal.name);
-      return exportedLater ? undefined : internal.classification;
+  const placeOf = (comment: TSESTree.Comment): Classification => {
+    const claimed = claims.get(comment);
+    if (claimed) {
+      const { classification, name } = claimed;
+      const exportedLater = name !== undefined && exportedNames.has(name);
+      return exportedLater ? { ...classification, exported: true } : classification;
     }
-    if (isInlineWithCode(sourceCode.lines, comment)) return { place: Places.Trailing };
+    if (isInlineWithCode(sourceCode.lines, comment)) return { target: Targets.Trailing };
     const beforeFirstStatement =
       firstStatement === undefined || comment.range[1] <= firstStatement.range[0];
-    return { place: beforeFirstStatement ? Places.FileHeader : Places.Statement };
+    return { target: beforeFirstStatement ? Targets.FileHeader : Targets.Statement };
   };
 
   return {
     visitors: {
-      ...contractListeners,
       Program(node) {
         firstStatement = node.body[0];
       },
-      ClassDeclaration: visitClass,
-      ClassExpression: visitClass,
       FunctionDeclaration: visitFunction,
       TSDeclareFunction: visitFunction,
-      VariableDeclaration(node) {
-        const exportedHere = isExportWrapper(node.parent);
-        if (exportedHere || node.parent.type === AST_NODE_TYPES.Program) {
-          allowIfExported(node, exportedHere, declaredName(node), Subjects.Variable);
-        }
+      VariableDeclaration: visitVariable,
+      ClassDeclaration: visitClass,
+      ClassExpression: visitClass,
+      MethodDefinition: visitClassMember,
+      PropertyDefinition: visitClassMember,
+      AccessorProperty: visitClassMember,
+      TSAbstractMethodDefinition: visitClassMember,
+      TSAbstractPropertyDefinition: visitClassMember,
+      TSAbstractAccessorProperty: visitClassMember,
+      TSEnumDeclaration(node) {
+        claimExportable(node, Targets.Enum, node.id.name);
+      },
+      TSEnumMember(node) {
+        claim(node, { target: Targets.EnumMember });
+      },
+      TSInterfaceDeclaration(node) {
+        claimExportable(node, Targets.Interface, node.id.name);
+      },
+      TSTypeAliasDeclaration(node) {
+        claimExportable(node, Targets.Type, node.id.name);
+      },
+      TSPropertySignature: visitTypeMember,
+      TSMethodSignature: visitTypeMember,
+      TSCallSignatureDeclaration: visitTypeMember,
+      TSConstructSignatureDeclaration: visitTypeMember,
+      TSIndexSignature: visitTypeMember,
+      TSModuleDeclaration(node) {
+        const name = node.id.type === AST_NODE_TYPES.Identifier ? node.id.name : undefined;
+        claimExportable(node, Targets.Namespace, name);
       },
       ExportNamedDeclaration(node) {
         if (node.source !== null) return;
@@ -212,12 +264,16 @@ export function createCommentClassifier(
           exportedNames.add(node.declaration.name);
         }
       },
+      TSExportAssignment(node) {
+        if (node.expression.type === AST_NODE_TYPES.Identifier) {
+          exportedNames.add(node.expression.name);
+        }
+      },
     },
     classify() {
       const result = new Map<TSESTree.Comment, Classification>();
-      for (const comment of comments) {
-        const classification = placeOf(comment);
-        if (classification) result.set(comment, classification);
+      for (const comment of sourceCode.getAllComments()) {
+        if (!isDirective(comment, directives)) result.set(comment, placeOf(comment));
       }
       return result;
     },

@@ -1,12 +1,10 @@
 # agent-comments/no-statement-comments
 
-📝 Disallow a comment inside a body or on a plain statement.
-
-💼 This rule is enabled in the ✅ `recommended` config.
+📝 Disallow a comment inside a body or on code that is not a declaration.
 
 <!-- end auto-generated rule header -->
 
-Reports the comments no other place rule covers: narration inside function bodies, divider lines between statements, comments inside an interface body, `//` comments above declarations, and JSDoc on anything that is not a contract or an exported declaration.
+Reports the comments that are not on a declaration, not a file header and not trailing: narration inside function bodies, divider lines between statements, and comments on variables declared inside functions.
 
 ## Rule details
 
@@ -20,23 +18,18 @@ function total(items: Item[]) {
 ```
 
 ```ts
-// ---- helpers ----
-const round = (value: number) => Math.round(value);
-```
+const rate = 0.2;
 
-```ts
-export interface Item {
-  // price in cents
-  price: number;
-}
+// ---- helpers ----
+
+const round = (value: number) => Math.round(value);
 ```
 
 Examples of **correct** code:
 
 ```ts
-export interface Item {
-  /** The price in cents. */
-  price: number;
+function total(items: Item[]) {
+  return items.reduce((sum, item) => sum + item.price, 0);
 }
 ```
 
@@ -56,7 +49,3 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 ```js
 "agent-comments/no-statement-comments": ["error", { commentTypes: ["line", "block"] }]
 ```
-
-## Settings
-
-Which JSDoc counts as documenting a contract is set by `settings["agent-comments"].contracts`; see the [README](../../README.md#settings).

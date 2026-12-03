@@ -1,14 +1,12 @@
 # agent-comments/no-file-header-comments
 
-📝 Disallow a comment before the file's first statement that is not that statement's JSDoc.
-
-💼 This rule is enabled in the ✅ `recommended` config.
+📝 Disallow a comment before the file's first statement that is not attached to a declaration.
 
 <!-- end auto-generated rule header -->
 
-A comment before a file's first statement usually describes the whole module: what it is for, who wrote it, or notes that went stale long ago. Agents add these readily. Say it on the declaration it describes, or in a README, instead.
+A comment before a file's first statement usually describes the whole module: what it is for, who wrote it, or notes that went stale. Say it in a README, or on the declaration it describes.
 
-The JSDoc attached to the first statement is not a file header, and neither are directives, licence comments (`/*!`, `@license`, `@preserve`) and shebangs.
+A comment directly above the first declaration belongs to that declaration, and the declaration's own rule covers it. Directives, licence comments (`/*!`, `@license`, `@preserve`) and shebangs are never reported.
 
 ## Rule details
 
@@ -16,6 +14,7 @@ Examples of **incorrect** code:
 
 ```ts
 // Helpers for formatting money.
+
 export function formatMoney(amount: number) {}
 ```
 
@@ -24,14 +23,12 @@ export function formatMoney(amount: number) {}
  * @fileoverview Money helpers.
  */
 
-/** Formats an amount in the account's currency. */
-export function formatMoney(amount: number) {}
+import { round } from "./round";
 ```
 
 Examples of **correct** code:
 
 ```ts
-/** Formats an amount in the account's currency. */
 export function formatMoney(amount: number) {}
 ```
 

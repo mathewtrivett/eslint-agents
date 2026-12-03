@@ -1,28 +1,12 @@
-import { Places } from "../classifier.js";
-import { createRule } from "../create-rule.js";
-import { placeRuleDefaults, placeRuleSchema, reportPlace } from "../place-rule.js";
+import { Targets } from "../classifier.js";
+import { createTargetRule } from "../target-rule.js";
 
-/** The `no-file-header-comments` rule: Disallow a comment before the file's first statement that is not that statement's JSDoc. */
-export const noFileHeaderComments = createRule({
+/** The `no-file-header-comments` rule: disallows a comment before the file's first statement that is not attached to a declaration. */
+export const noFileHeaderComments = createTargetRule({
   name: "no-file-header-comments",
-  meta: {
-    type: "suggestion",
-    docs: {
-      description:
-        "Disallow a comment before the file's first statement that is not that statement's JSDoc",
-    },
-    schema: placeRuleSchema,
-    defaultOptions: placeRuleDefaults,
-    messages: {
-      fileHeader:
-        "Remove this file header comment, or move what it says onto the declaration it describes.",
-    },
-  },
-  defaultOptions: placeRuleDefaults,
-  create(context, [options]) {
-    return reportPlace(context, options, (classification) => {
-      if (classification.place !== Places.FileHeader) return undefined;
-      return { messageId: "fileHeader" };
-    });
-  },
+  target: Targets.FileHeader,
+  description:
+    "Disallow a comment before the file's first statement that is not attached to a declaration",
+  message:
+    "Remove this file header comment, or move what it says onto the declaration it describes.",
 });

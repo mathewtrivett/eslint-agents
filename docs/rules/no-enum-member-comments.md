@@ -1,0 +1,38 @@
+# agent-comments/no-enum-member-comments
+
+📝 Disallow comments on enum members.
+
+<!-- end auto-generated rule header -->
+
+Reports comments on enum members.
+
+A comment is on a declaration when it sits directly above it (or above its decorators or `export`), on its own line, with no blank line in between. Several comments stacked that way are all on it. This is how `eslint-plugin-jsdoc` attaches JSDoc, applied to every comment type.
+
+## Rule details
+
+Examples of **incorrect** code:
+
+```ts
+enum Color {
+  /** The brand red. */
+  Red,
+}
+```
+
+Examples of **correct** code:
+
+```ts
+enum Color {
+  BrandRed,
+}
+```
+
+## Options
+
+### `commentTypes`
+
+The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
+
+```js
+"agent-comments/no-enum-member-comments": ["error", { commentTypes: ["line"] }]
+```

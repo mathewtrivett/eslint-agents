@@ -1,58 +1,59 @@
 import { RuleTester } from "@typescript-eslint/rule-tester";
 import * as espree from "espree";
 
-import { noFileHeaderComments } from "../src/rules/no-file-header-comments.js";
-import { noImplementationComments } from "../src/rules/no-implementation-comments.js";
-import { noInternalComments } from "../src/rules/no-internal-comments.js";
+import { noClassComments } from "../src/rules/no-class-comments.js";
+import { noClassMemberComments } from "../src/rules/no-class-member-comments.js";
+import { noFunctionComments } from "../src/rules/no-function-comments.js";
 import { noStatementComments } from "../src/rules/no-statement-comments.js";
-import { noTrailingComments } from "../src/rules/no-trailing-comments.js";
+import { noVariableComments } from "../src/rules/no-variable-comments.js";
 import "./rule-tester.js";
 
-const javascriptTester = new RuleTester({
-  languageOptions: { parser: espree },
-  linterOptions: { reportUnusedDisableDirectives: "off" },
-});
+const javascriptTester = new RuleTester({ languageOptions: { parser: espree } });
 
-const classes = [
+const code = [
   "/** A store. */",
   "class Store {",
   "  /** Reads. */",
   "  read() { return 1; }",
+  "  /** Cache. */",
+  "  #cache = 1;",
   "}",
-  "/** A cache. */",
-  "export class Cache {",
-  "  /** Gets. */",
-  "  get() {}",
+  "/** The limit. */",
+  "const limit = 3;",
+  "/** Adds. */",
+  "function add() {",
+  "  // narration",
   "}",
   "export { Store };",
 ].join("\n");
 
-javascriptTester.run("no-internal-comments (JavaScript)", noInternalComments, {
-  valid: [classes, "/** Adds. */\nexport function add() {}"],
+javascriptTester.run("no-class-comments (JavaScript)", noClassComments, {
+  valid: [{ code, options: [{ implements: true }] }],
+  invalid: [{ code, options: [{ exported: true }], errors: [{ messageId: "comment", line: 1 }] }],
+});
+
+javascriptTester.run("no-class-member-comments (JavaScript)", noClassMemberComments, {
+  valid: [{ code, options: [{ implements: true }] }],
   invalid: [
     {
-      code: "/** A store. */\nclass Store {\n  /** Reads. */\n  read() {}\n}",
-      errors: [{ messageId: "internal" }, { messageId: "internalMember" }],
+      code,
+      options: [{ accessibility: ["private"] }],
+      errors: [{ messageId: "comment", line: 5 }],
     },
   ],
 });
 
-javascriptTester.run("no-implementation-comments (JavaScript)", noImplementationComments, {
-  valid: [classes],
-  invalid: [],
+javascriptTester.run("no-variable-comments (JavaScript)", noVariableComments, {
+  valid: [],
+  invalid: [{ code, errors: [{ messageId: "comment", line: 8 }] }],
 });
 
-javascriptTester.run("no-file-header-comments (JavaScript)", noFileHeaderComments, {
-  valid: [classes],
-  invalid: [{ code: "// header\nexport const a = 1;", errors: [{ messageId: "fileHeader" }] }],
+javascriptTester.run("no-function-comments (JavaScript)", noFunctionComments, {
+  valid: [],
+  invalid: [{ code, errors: [{ messageId: "comment", line: 10 }] }],
 });
 
 javascriptTester.run("no-statement-comments (JavaScript)", noStatementComments, {
-  valid: [classes],
-  invalid: [{ code: "function f() {\n  // narration\n}", errors: [{ messageId: "statement" }] }],
-});
-
-javascriptTester.run("no-trailing-comments (JavaScript)", noTrailingComments, {
-  valid: [classes],
-  invalid: [{ code: "const a = 1; // why", errors: [{ messageId: "trailing" }] }],
+  valid: [],
+  invalid: [{ code, errors: [{ messageId: "comment", line: 12 }] }],
 });

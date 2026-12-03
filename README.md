@@ -1,8 +1,15 @@
 # eslint-plugin-agent-comments
 
-ESLint rules that require or ban comments by where they sit in the code,
-scoped to files with standard flat-config globs and severities.
+ESLint rules that ban comments by where they sit in the code: file headers,
+trailing comments, narration inside function bodies, doc comments on
+internal declarations, and doc comments that restate an interface. Each
+project chooses which places to ban in which files, with ESLint's usual
+`files`, `ignores` and severities.
 
-Published on npm as `eslint-plugin-agent-comments` (not yet released); rules use the `agent-comments/` prefix.
+Rules use the `agent-comments/` prefix. Not yet released.
 
-Draft. The rule names and principles are in [docs/rules.md](docs/rules.md).
+Draft. The rules and principles are in [docs/rules.md](docs/rules.md).
+
+## Licence
+
+[MIT](LICENSE)

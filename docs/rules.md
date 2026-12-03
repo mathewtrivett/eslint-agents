@@ -160,7 +160,3 @@ export default [
   `eslint-plugin-jsdoc`.
 - Checking what a comment says, such as a `TODO` without an issue link or
   commented-out code. These may suit a separate plugin.
-
-## Open questions
-
-- Licence.

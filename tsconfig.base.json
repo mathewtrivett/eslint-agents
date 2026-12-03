@@ -9,8 +9,6 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "noEmit": true,
-    "allowJs": true
-  },
-  "include": ["src", "tests", "*.config.ts", "eslint.config.js"]
+    "noEmit": true
+  }
 }

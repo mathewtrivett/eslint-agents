@@ -1,64 +1,33 @@
 {
-  "name": "eslint-plugin-agent-comments",
-  "version": "0.0.0",
-  "description": "ESLint rules that ban comments by where they sit in the code",
-  "keywords": [
-    "eslint",
-    "eslintplugin",
-    "eslint-plugin",
-    "comments",
-    "agents"
-  ],
+  "name": "eslint-agents",
+  "private": true,
+  "description": "ESLint plugins for codebases that coding agents work in",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/mathewtrivett/eslint-plugin-agent-comments.git"
-  },
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    },
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "dist"
-  ],
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": "^22.13.0 || >=24"
   },
   "scripts": {
-    "build": "tsup",
-    "test": "vitest run",
-    "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "docs:check": "turbo run docs:check",
+    "lint": "turbo run build && eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "docs": "eslint-doc-generator",
-    "docs:check": "eslint-doc-generator --check",
-    "prelint": "npm run build"
-  },
-  "peerDependencies": {
-    "eslint": "^9.0.0 || ^10.0.0"
-  },
-  "dependencies": {
-    "@typescript-eslint/utils": "^8.74.0"
+    "changeset": "changeset",
+    "version-packages": "changeset version && pnpm install --lockfile-only",
+    "release": "turbo run build && changeset publish"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.1.0",
     "@eslint/js": "^10.0.1",
-    "@types/node": "^22.19.0",
-    "@typescript-eslint/rule-tester": "^8.74.0",
     "eslint": "^10.16.0",
-    "eslint-doc-generator": "^3.7.1",
+    "eslint-plugin-agent-comments": "workspace:*",
     "eslint-plugin-eslint-plugin": "^7.6.2",
-    "espree": "^11.2.0",
     "prettier": "^3.4.2",
-    "tsup": "^9.0.0",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.74.0",
-    "vitest": "^5.1.2"
+    "turbo": "^2.11.13",
+    "typescript-eslint": "^8.74.0"
   }
 }

@@ -65,7 +65,11 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 
 Agents read the message in their tool output and people in their editor, so use it to say what your codebase does instead, such as where the docs belong.
 
-The message to report in place of "Comments are not allowed here.". A `contexts` entry's own `message` takes precedence for the comments that entry matches, so `message` is the fallback for the rest.
+The message to report in place of the rule's own, which is:
+
+> Remove this comment. If the intent is unclear, rename the identifier or extract a function.
+
+A `contexts` entry's own `message` takes precedence for the comments that entry matches, so `message` is the fallback for the rest.
 
 ```js
 "agent-comments/no-comments": ["error", {

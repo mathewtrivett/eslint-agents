@@ -59,7 +59,8 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
     ],
     defaultOptions: [{ contexts: [], commentTypes: [...ALL_COMMENT_TYPES] }],
     messages: {
-      comment: "Comments are not allowed here.",
+      comment:
+        "Remove this comment. If the intent is unclear, rename the identifier or extract a function.",
       custom: CUSTOM_MESSAGE,
     },
   },

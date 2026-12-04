@@ -3,3 +3,5 @@ coverage/
 .turbo/
 pnpm-lock.yaml
 .changeset/*.md
+bench/fixtures/
+bench/runs/

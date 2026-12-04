@@ -18,7 +18,7 @@ const banEverythingExceptTypes = {
 };
 
 export default defineConfig(
-  { ignores: ["**/dist/", "**/coverage/", "**/.turbo/"] },
+  { ignores: ["**/dist/", "**/coverage/", "**/.turbo/", "bench/fixtures/", "bench/runs/"] },
   js.configs.recommended,
   tseslint.configs.recommended,
   { files: ["packages/eslint-plugin-*/src/**/*.ts"], extends: [eslintPlugin.configs.recommended] },

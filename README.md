@@ -25,18 +25,19 @@ corepack enable
 pnpm install
 ```
 
-| Command           | What it does                                             |
-| ----------------- | -------------------------------------------------------- |
-| `pnpm build`      | Builds every package                                     |
-| `pnpm test`       | Runs every package's tests                               |
-| `pnpm typecheck`  | Type-checks every package                                |
-| `pnpm lint`       | Builds the packages, then lints the repository with them |
-| `pnpm docs:check` | Checks the generated rule docs are up to date            |
-| `pnpm format`     | Formats the repository with Prettier                     |
+| Command                              | What it does                                             |
+| ------------------------------------ | -------------------------------------------------------- |
+| `pnpm build`                         | Builds every package                                     |
+| `pnpm test`                          | Runs every package's tests                               |
+| `pnpm typecheck`                     | Type-checks every package                                |
+| `pnpm lint`                          | Builds the packages, then lints the repository with them |
+| `pnpm docs:check`                    | Checks the generated rule docs are up to date            |
+| `pnpm format`                        | Formats the repository with Prettier                     |
+| `pnpm bench:report -- <dirA> <dirB>` | Compares the comments in two runs of the [bench](bench)  |
 
 Add `--filter <package>` to run a task for one package, for example `pnpm --filter eslint-plugin-agent-comments test`.
 
-The repository lints itself with its own plugins: every file is linted with `agent-comments/no-comments`, and a package's `src/options.ts` may keep the comments on the option types it exports.
+The repository lints itself with its own plugins: every file is linted with `agent-comments/no-comments`, and a package's `src/options.ts` may keep the comments on the option types it exports. The bench's fixture and runs are left out of linting and formatting, because they are data that holds comments.
 
 ### Adding a package
 

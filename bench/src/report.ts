@@ -1,0 +1,112 @@
+import { EMPTY_TALLY, sumTallies, type CommentTally, type Tallies } from "./tally.js";
+
+export const Metrics = {
+  Comments: "comments",
+  Lines: "lines",
+  Tokens: "tokens",
+} as const;
+
+export type Metric = (typeof Metrics)[keyof typeof Metrics];
+
+const METRICS: readonly Metric[] = Object.values(Metrics);
+
+export type Measures = Record<Metric, number>;
+
+export interface ReportRow {
+  category: string;
+  a: Measures;
+  b: Measures;
+}
+
+export interface ReportOptions {
+  charactersPerToken: number;
+  totalLabel: string;
+}
+
+export const DEFAULT_REPORT_OPTIONS: ReportOptions = {
+  charactersPerToken: 4,
+  totalLabel: "total",
+};
+
+export interface RunLabels {
+  a: string;
+  b: string;
+}
+
+const measure = (tally: CommentTally, options: ReportOptions): Measures => ({
+  comments: tally.comments,
+  lines: tally.lines,
+  tokens: Math.round(tally.characters / options.charactersPerToken),
+});
+
+export function compareTallies(
+  a: Tallies,
+  b: Tallies,
+  options: ReportOptions = DEFAULT_REPORT_OPTIONS,
+): ReportRow[] {
+  const categories = [...new Set([...a.keys(), ...b.keys()])];
+  const rows = categories.map((category) => ({
+    category,
+    a: measure(a.get(category) ?? EMPTY_TALLY, options),
+    b: measure(b.get(category) ?? EMPTY_TALLY, options),
+  }));
+  const total = {
+    category: options.totalLabel,
+    a: measure(sumTallies(a), options),
+    b: measure(sumTallies(b), options),
+  };
+  return [...rows, total];
+}
+
+const delta = (row: ReportRow, metric: Metric): number => row.b[metric] - row.a[metric];
+
+const signed = (value: number): string => (value > 0 ? `+${value}` : `${value}`);
+
+const capitalise = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+
+const tableRow = (cells: readonly string[]): string => `| ${cells.join(" | ")} |`;
+
+export function formatMarkdown(rows: readonly ReportRow[], labels: RunLabels): string {
+  const header = [
+    "Category",
+    ...METRICS.flatMap((metric) => {
+      const name = capitalise(metric);
+      return [`${name} A`, `${name} B`, `${name} delta`];
+    }),
+  ];
+  const alignment = ["---", ...METRICS.flatMap(() => ["---:", "---:", "---:"])];
+  const body = rows.map((row) =>
+    tableRow([
+      row.category,
+      ...METRICS.flatMap((metric) => [
+        `${row.a[metric]}`,
+        `${row.b[metric]}`,
+        signed(delta(row, metric)),
+      ]),
+    ]),
+  );
+  return [
+    `A: \`${labels.a}\``,
+    "",
+    `B: \`${labels.b}\``,
+    "",
+    tableRow(header),
+    tableRow(alignment),
+    ...body,
+    "",
+  ].join("\n");
+}
+
+export function formatCsv(rows: readonly ReportRow[]): string {
+  const header = [
+    "category",
+    ...METRICS.flatMap((metric) => [`${metric}_a`, `${metric}_b`, `${metric}_delta`]),
+  ];
+  const body = rows.map((row) =>
+    [
+      row.category,
+      ...METRICS.flatMap((metric) => [row.a[metric], row.b[metric], delta(row, metric)]),
+    ].join(","),
+  );
+  return [header.join(","), ...body, ""].join("\n");
+}

@@ -67,7 +67,7 @@ Agents read the message in their tool output and people in their editor, so use 
 
 The message to report in place of the rule's own, which is:
 
-> Remove this comment. Make the code say it.
+> Remove this comment. If the intent is unclear, rename the identifier or extract a function.
 
 A `contexts` entry's own `message` takes precedence for the comments that entry matches, so `message` is the fallback for the rest.
 

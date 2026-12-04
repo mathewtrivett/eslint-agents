@@ -3,6 +3,7 @@ import { AST_NODE_TYPES, type TSESLint, type TSESTree } from "@typescript-eslint
 import { attachedComments, isExportWrapper, outermost } from "./attachment.js";
 import { isDirective } from "./directives.js";
 import { readSettings } from "./settings.js";
+import { isInlineWithCode, type SourceCode } from "./source-code.js";
 
 export const Targets = {
   FileHeader: "file-header",
@@ -168,14 +169,8 @@ const ownerOfTypeMember = (member: TypeMember): Owner | undefined => {
   return undefined;
 };
 
-const isInlineWithCode = (lines: readonly string[], comment: TSESTree.Comment): boolean => {
-  const before = (lines[comment.loc.start.line - 1] ?? "").slice(0, comment.loc.start.column);
-  const after = (lines[comment.loc.end.line - 1] ?? "").slice(comment.loc.end.column);
-  return before.trim() !== "" || after.trim() !== "";
-};
-
 export function createCommentClassifier(
-  sourceCode: Readonly<TSESLint.SourceCode>,
+  sourceCode: SourceCode,
   sharedSettings: TSESLint.SharedConfigurationSettings,
 ): CommentClassifier {
   const { directives } = readSettings(sharedSettings);

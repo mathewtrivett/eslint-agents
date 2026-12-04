@@ -4,6 +4,8 @@
 
 💼 This rule is enabled in the ✅ `recommended` config.
 
+💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
 <!-- end auto-generated rule header -->
 
 Reports comments on module-level variables: those declared at the top of a module or namespace, not inside a function or class. A variable whose value is a function or class is covered by `no-function-comments` or `no-class-comments` instead, and a variable inside a function by `no-statement-comments`.

@@ -4,6 +4,8 @@
 
 💼 This rule is enabled in the ✅ `recommended` config.
 
+💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
 <!-- end auto-generated rule header -->
 
 A comment before a file's first statement usually describes the whole module: what it is for, who wrote it, or notes that went stale. Say it in a README, or on the declaration it describes.

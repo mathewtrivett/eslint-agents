@@ -4,6 +4,8 @@
 
 💼 This rule is enabled in the ✅ `recommended` config.
 
+🔧💡 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix) and manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
 <!-- end auto-generated rule header -->
 
 A comment on the same line as code usually explains a value or a step that a clearer name would explain instead.
@@ -31,6 +33,10 @@ const timeoutSeconds = 30;
 ```ts
 const value = /* @__PURE__ */ create();
 ```
+
+## Fixing
+
+`--fix` removes the reported comments that end a line after code. Comments with code after them, block comments that span lines between code, JSX comment containers and JSDoc comments are only suggested. A comment below a next-line directive, such as `eslint-disable-next-line` or `@ts-expect-error`, with only blank lines or comments in between, gets no fix and no suggestion. Comments within the lines an `ignore next N` coverage directive covers, and a comment that is the only content of a block or literal, are only suggested. [Fixing existing comments](../../README.md#fixing-existing-comments) has the details.
 
 ## Options
 

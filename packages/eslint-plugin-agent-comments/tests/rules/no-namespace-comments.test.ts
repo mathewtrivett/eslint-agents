@@ -4,7 +4,7 @@ import { ruleTester } from "../rule-tester.js";
 ruleTester.run("no-namespace-comments", noNamespaceComments, {
   valid: [
     "namespace Config {}",
-    { code: "/** Config. */\nexport namespace Config {}", options: [{ exported: false }] },
+    { code: "/** Config. */\nexport namespace Config {}", options: [{ exclude: ["exported"] }] },
   ],
   invalid: [
     { code: "/** Config. */\nnamespace Config {}", errors: [{ messageId: "comment" }] },

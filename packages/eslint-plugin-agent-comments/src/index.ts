@@ -2,7 +2,6 @@ import packageJson from "../package.json" with { type: "json" };
 import { rules } from "./rules/index.js";
 import { SETTINGS_KEY } from "./settings.js";
 
-export type { Accessibility } from "./classifier.js";
 export type { CommentType } from "./comment-types.js";
 export type {
   AgentCommentsSettings,
@@ -10,6 +9,7 @@ export type {
   NoCommentsOptions,
   TargetRuleOptions,
 } from "./options.js";
+export type { Trait } from "./traits.js";
 
 const plugin = {
   meta: { name: packageJson.name, version: packageJson.version, namespace: SETTINGS_KEY },

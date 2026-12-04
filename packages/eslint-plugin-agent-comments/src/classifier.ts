@@ -128,6 +128,27 @@ const ownerOfClass = (node: ClassNode): Owner => {
   };
 };
 
+const nameOfDeclaration = (node: TSESTree.Node): string | undefined => {
+  switch (node.type) {
+    case AST_NODE_TYPES.FunctionDeclaration:
+    case AST_NODE_TYPES.TSDeclareFunction:
+    case AST_NODE_TYPES.ClassDeclaration:
+      return node.id?.name;
+    case AST_NODE_TYPES.VariableDeclaration: {
+      const [first] = node.declarations;
+      return first?.id.type === AST_NODE_TYPES.Identifier ? first.id.name : undefined;
+    }
+    default:
+      return undefined;
+  }
+};
+
+const isOwningDeclaration = (node: TSESTree.Node): boolean =>
+  node.type === AST_NODE_TYPES.FunctionDeclaration ||
+  node.type === AST_NODE_TYPES.TSDeclareFunction ||
+  node.type === AST_NODE_TYPES.ClassDeclaration ||
+  node.type === AST_NODE_TYPES.VariableDeclaration;
+
 const ownerOfTypeMember = (member: TypeMember): Owner | undefined => {
   for (let node: TSESTree.Node | undefined = member.parent; node; node = node.parent) {
     if (
@@ -135,6 +156,11 @@ const ownerOfTypeMember = (member: TypeMember): Owner | undefined => {
       node.type === AST_NODE_TYPES.TSTypeAliasDeclaration
     ) {
       return { exported: isExportWrapper(node.parent), name: node.id.name };
+    }
+    if (isOwningDeclaration(node)) {
+      return isModuleLevel(node)
+        ? { exported: isExportWrapper(node.parent), name: nameOfDeclaration(node) }
+        : undefined;
     }
   }
   return undefined;

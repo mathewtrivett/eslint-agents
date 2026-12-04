@@ -1,5 +1,6 @@
 import { Targets } from "../classifier.js";
 import { createTargetRule } from "../target-rule.js";
+import { ExportTraits } from "../traits.js";
 
 export const noFunctionComments = createTargetRule({
   name: "no-function-comments",
@@ -7,5 +8,5 @@ export const noFunctionComments = createTargetRule({
   description: "Disallow comments on functions",
   message:
     "Remove this comment on a function. Make its name and parameters say it, or document the interface it implements.",
-  filters: { exported: true },
+  traits: ExportTraits,
 });

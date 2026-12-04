@@ -33,10 +33,12 @@ export enum ThemeColor {
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
-### `exported`
+### `exclude`
 
-`true` reports only declarations the module exports; `false` only those it does not. A declaration counts as exported when it is declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`. Leave it out to report both.
+Allow comments on enums with any of these traits, and report the rest. Leave it out to report every enum.
+
+- `"exported"` or `"notExported"`: whether the module exports the enum. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
 
 ```js
-"agent-comments/no-enum-comments": ["error", { exported: false }]
+"agent-comments/no-enum-comments": ["error", { exclude: ["exported"] }]
 ```

@@ -42,14 +42,13 @@ export type AmountInCents = number;
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
-### `exported`
+### `exclude`
 
-`true` reports only declarations the module exports; `false` only those it does not. A declaration counts as exported when it is declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`. Leave it out to report both.
+Allow comments on types with any of these traits, and report the rest. Leave it out to report every type.
 
-### `kind`
-
-Only types of these kinds: any of `"interface"` and `"typeAlias"`, the names typescript-eslint's `naming-convention` uses. Leave it out to report both.
+- `"exported"` or `"notExported"`: whether the module exports the type. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
+- `"interface"` or `"typeAlias"`: the kind of type, named as typescript-eslint's `naming-convention` names them.
 
 ```js
-"agent-comments/no-type-comments": ["error", { exported: false }]
+"agent-comments/no-type-comments": ["error", { exclude: ["exported"] }]
 ```

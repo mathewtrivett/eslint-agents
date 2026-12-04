@@ -29,12 +29,12 @@ export default defineConfig(
       "agent-comments/no-file-header-comments": "error",
       "agent-comments/no-trailing-comments": "error",
       "agent-comments/no-statement-comments": "error",
-      "agent-comments/no-function-comments": ["error", { exported: false }],
-      "agent-comments/no-variable-comments": ["error", { exported: false }],
-      "agent-comments/no-class-comments": ["error", { implements: true }],
+      "agent-comments/no-function-comments": ["error", { exclude: ["exported"] }],
+      "agent-comments/no-variable-comments": ["error", { exclude: ["exported"] }],
+      "agent-comments/no-class-comments": ["error", { exclude: ["withoutInterface"] }],
       "agent-comments/no-class-member-comments": [
         "error",
-        { implements: true, accessibility: ["public"], static: false },
+        { exclude: ["withoutInterface", "protected", "private", "static"] },
       ],
     },
   },
@@ -85,24 +85,24 @@ Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and D
 
 Every rule takes `commentTypes`: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`), defaulting to all three.
 
-The declaration rules take filters that narrow what they report. A filter you leave out matches everything, and filters combine: a comment is reported only when every filter matches.
+The declaration rules take `exclude`: a list of traits, and a comment on a declaration with any of them is allowed. Leave it out to report every declaration the rule covers. Each yes-or-no trait has a name for both answers, so you can exclude either side.
 
-| Filter          | Values                                                                         | Rules                                                                                                                            |
-| --------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `exported`      | `true` or `false`                                                              | every declaration rule; for the member rules, whether the class, enum, interface or type alias the member belongs to is exported |
-| `implements`    | `true` or `false`                                                              | `no-class-comments`, `no-class-member-comments`                                                                                  |
-| `accessibility` | `"public"`, `"protected"`, `"private"`                                         | `no-class-member-comments`                                                                                                       |
-| `static`        | `true` or `false`                                                              | `no-class-member-comments`                                                                                                       |
-| `kind`          | `"const"`, `"let"`, `"var"`                                                    | `no-variable-comments`                                                                                                           |
-| `kind`          | `"interface"`, `"typeAlias"`                                                   | `no-type-comments`                                                                                                               |
-| `kind`          | `"constructor"`, `"method"`, `"get"`, `"set"`, `"property"`                    | `no-class-member-comments`                                                                                                       |
-| `kind`          | `"property"`, `"method"`, `"get"`, `"set"`, `"call"`, `"construct"`, `"index"` | `no-type-member-comments`                                                                                                        |
+| Traits                                                                         | Rules                                                                                                                            |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `"exported"`, `"notExported"`                                                  | every declaration rule; for the member rules, whether the class, enum, interface or type alias the member belongs to is exported |
+| `"withInterface"`, `"withoutInterface"`                                        | `no-class-comments`, `no-class-member-comments`: whether the class has an `implements` clause                                    |
+| `"static"`, `"instance"`                                                       | `no-class-member-comments`                                                                                                       |
+| `"public"`, `"protected"`, `"private"`                                         | `no-class-member-comments`                                                                                                       |
+| `"const"`, `"let"`, `"var"`                                                    | `no-variable-comments`                                                                                                           |
+| `"interface"`, `"typeAlias"`                                                   | `no-type-comments`                                                                                                               |
+| `"constructor"`, `"method"`, `"get"`, `"set"`, `"property"`                    | `no-class-member-comments`                                                                                                       |
+| `"property"`, `"method"`, `"get"`, `"set"`, `"call"`, `"construct"`, `"index"` | `no-type-member-comments`                                                                                                        |
 
-`kind` always describes the declaration the comment is on. `no-enum-member-comments` takes only `exported`.
+A kind always describes the declaration the comment is on. `no-enum-member-comments` takes only the export traits.
 
 Each kind of declaration has one rule, and members have their own: classes and class members, enums and enum members, types (interfaces and type aliases) and type members. To ban every comment on types, turn on both `no-type-comments` and `no-type-member-comments`.
 
-Because a rule is configured once per file, filters cannot express "either": for example, classes that are not exported _or_ that implement an interface. Use `no-comments` with `contexts` for that.
+Because a comment is allowed when its declaration has _any_ excluded trait, `exclude` cannot allow comments only where two traits meet: for example, only on exported classes that also implement an interface. Use `no-comments` with `contexts` for that.
 
 ## Settings
 

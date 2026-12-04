@@ -5,13 +5,16 @@ ruleTester.run("no-function-comments", noFunctionComments, {
   valid: [
     "function add() {}",
     "const a = 1;\n// a divider\n\nfunction add() {}",
-    { code: "/** Adds. */\nexport function add() {}", options: [{ exported: false }] },
-    { code: "/** Adds. */\nfunction add() {}\nexport { add };", options: [{ exported: false }] },
+    { code: "/** Adds. */\nexport function add() {}", options: [{ exclude: ["exported"] }] },
+    {
+      code: "/** Adds. */\nfunction add() {}\nexport { add };",
+      options: [{ exclude: ["exported"] }],
+    },
     {
       code: "/** Adds. */\nfunction add() {}\nexport default add;",
-      options: [{ exported: false }],
+      options: [{ exclude: ["exported"] }],
     },
-    { code: "/** Adds. */\nfunction add() {}", options: [{ exported: true }] },
+    { code: "/** Adds. */\nfunction add() {}", options: [{ exclude: ["notExported"] }] },
     { code: "// Adds.\nfunction add() {}", options: [{ commentTypes: ["jsdoc"] }] },
     "/** A limit. */\nconst limit = 3;",
   ],
@@ -42,12 +45,12 @@ ruleTester.run("no-function-comments", noFunctionComments, {
     },
     {
       code: "/** Adds. */\nfunction add() {}\n/** Subtracts. */\nexport function subtract() {}",
-      options: [{ exported: false }],
+      options: [{ exclude: ["exported"] }],
       errors: [{ messageId: "comment", line: 1 }],
     },
     {
       code: "/** Adds. */\nexport function add() {}",
-      options: [{ exported: true }],
+      options: [{ exclude: ["notExported"] }],
       errors: [{ messageId: "comment" }],
     },
   ],

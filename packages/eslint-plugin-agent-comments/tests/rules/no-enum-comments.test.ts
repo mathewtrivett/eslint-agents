@@ -5,7 +5,7 @@ ruleTester.run("no-enum-comments", noEnumComments, {
   valid: [
     "enum Color { Red }",
     "enum Color {\n  /** Red. */\n  Red,\n}",
-    { code: "/** Colours. */\nexport enum Color { Red }", options: [{ exported: false }] },
+    { code: "/** Colours. */\nexport enum Color { Red }", options: [{ exclude: ["exported"] }] },
   ],
   invalid: [
     { code: "/** Colours. */\nenum Color { Red }", errors: [{ messageId: "comment" }] },

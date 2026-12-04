@@ -4,11 +4,14 @@ import { ruleTester } from "../rule-tester.js";
 ruleTester.run("no-class-comments", noClassComments, {
   valid: [
     "class Store {}",
-    { code: "/** A store. */\nexport class Store {}", options: [{ exported: false }] },
-    { code: "/** A store. */\nexport class Store {}", options: [{ implements: true }] },
+    { code: "/** A store. */\nexport class Store {}", options: [{ exclude: ["exported"] }] },
+    {
+      code: "/** A store. */\nexport class Store {}",
+      options: [{ exclude: ["withoutInterface"] }],
+    },
     {
       code: "/** A store. */\nexport class PostgresStore implements Store {}",
-      options: [{ implements: false }],
+      options: [{ exclude: ["withInterface"] }],
     },
   ],
   invalid: [
@@ -26,18 +29,23 @@ ruleTester.run("no-class-comments", noClassComments, {
     },
     {
       code: "/** A Postgres store. */\nexport class PostgresStore implements Store {}\n/** A memory store. */\nexport class MemoryStore {}",
-      options: [{ implements: true }],
+      options: [{ exclude: ["withoutInterface"] }],
       errors: [{ messageId: "comment", line: 1 }],
     },
     {
       code: "/** A store. */\nexport const Store = class implements Reader {};",
-      options: [{ implements: true }],
+      options: [{ exclude: ["withoutInterface"] }],
       errors: [{ messageId: "comment" }],
     },
     {
       code: "/** A store. */\nclass Store {}\n/** A cache. */\nexport class Cache {}",
-      options: [{ exported: false }],
+      options: [{ exclude: ["exported"] }],
       errors: [{ messageId: "comment", line: 1 }],
+    },
+    {
+      code: "/** A store. */\nexport class Store {}\n/** A reader. */\nclass PostgresReader implements Reader {}\n/** A cache. */\nclass Cache {}",
+      options: [{ exclude: ["exported", "withInterface"] }],
+      errors: [{ messageId: "comment", line: 5 }],
     },
   ],
 });

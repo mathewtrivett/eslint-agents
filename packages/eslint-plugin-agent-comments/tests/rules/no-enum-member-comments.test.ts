@@ -4,10 +4,10 @@ import { ruleTester } from "../rule-tester.js";
 ruleTester.run("no-enum-member-comments", noEnumMemberComments, {
   valid: [
     "/** Colours. */\nenum Color { Red }",
-    { code: "export enum Color {\n  /** Red. */\n  Red,\n}", options: [{ exported: false }] },
+    { code: "export enum Color {\n  /** Red. */\n  Red,\n}", options: [{ exclude: ["exported"] }] },
     {
       code: "enum Color {\n  /** Red. */\n  Red,\n}\nexport { Color };",
-      options: [{ exported: false }],
+      options: [{ exclude: ["exported"] }],
     },
   ],
   invalid: [
@@ -20,7 +20,7 @@ ruleTester.run("no-enum-member-comments", noEnumMemberComments, {
     },
     {
       code: "enum Color {\n  /** Red. */\n  Red,\n}\nexport enum Size {\n  /** Small. */\n  Small,\n}",
-      options: [{ exported: false }],
+      options: [{ exclude: ["exported"] }],
       errors: [{ messageId: "comment", line: 2 }],
     },
   ],

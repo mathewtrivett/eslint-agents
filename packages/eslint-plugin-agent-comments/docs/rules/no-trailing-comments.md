@@ -2,6 +2,8 @@
 
 📝 Disallow a comment on the same line as code.
 
+💼 This rule is enabled in the ✅ `recommended` config.
+
 <!-- end auto-generated rule header -->
 
 A comment on the same line as code usually explains a value or a step that a clearer name would explain instead.

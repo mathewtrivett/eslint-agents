@@ -4,6 +4,21 @@ ESLint rules that ban comments by what they are on: file headers, trailing comme
 
 Each rule covers one target, and its `ignores` option leaves out declarations by trait, such as the ones a module exports, or classes that do not implement an interface. You choose the rules for each set of files with ESLint's usual `files`, `ignores` and severities. To require JSDoc, or check what it says, use [`eslint-plugin-jsdoc`](https://github.com/gajus/eslint-plugin-jsdoc) alongside it.
 
+## Quick start
+
+```sh
+npm install --save-dev eslint eslint-plugin-agent-comments
+```
+
+Requires ESLint 9 or 10 with flat config, and Node `^22.13.0 || >=24`.
+
+```js
+// eslint.config.js
+import agentComments from "eslint-plugin-agent-comments";
+
+export default [agentComments.configs.recommended];
+```
+
 ## Why this exists
 
 Agents love writing code. They also love writing comments.
@@ -16,17 +31,33 @@ Agents love writing code. They also love writing comments.
 - Comments can go stale.
 - Sometimes agents will read the comments and skip the code.
 
-## Install
-
-```sh
-npm install --save-dev eslint eslint-plugin-agent-comments
-```
-
-Requires ESLint 9 or 10 with flat config, and Node `^22.13.0 || >=24`.
-
 ## Usage
 
-There is no preset yet: a `recommended` set will come from how projects use the rules. This configuration allows JSDoc only on the contract a module offers (its exports, its interfaces and types, and the classes and members that are not already documented by an interface) and bans every comment in tests:
+### Configurations
+
+| Configuration | What it bans                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `recommended` | File headers, comments in bodies, trailing comments, and comments on declarations the module does not export. Only the exported contract keeps its comments. |
+| `strict`      | Every comment (`no-comments`).                                                                                                                               |
+
+Licence headers marked `@license`, `@preserve` or `/*!` are directives, so neither configuration reports them.
+
+Each registers the plugin, so it needs no `plugins` entry:
+
+```js
+// eslint.config.js
+import { defineConfig } from "eslint/config";
+import agentComments from "eslint-plugin-agent-comments";
+
+export default defineConfig(
+  { files: ["src/**/*.ts"], extends: [agentComments.configs.recommended] },
+  { files: ["**/*.test.ts"], extends: [agentComments.configs.strict] },
+);
+```
+
+### Choosing rules
+
+To choose the rules yourself, register the plugin and turn them on. This configuration allows JSDoc only on the contract a module offers (its exports, its interfaces and types, and the classes and members that are not already documented by an interface) and bans every comment in tests:
 
 ```js
 // eslint.config.js
@@ -62,21 +93,25 @@ export default defineConfig(
 
 <!-- begin auto-generated rules list -->
 
-| Name                                                               | Description                                                                                |
-| :----------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| [no-class-comments](docs/rules/no-class-comments.md)               | Disallow comments on classes                                                               |
-| [no-class-member-comments](docs/rules/no-class-member-comments.md) | Disallow comments on class members                                                         |
-| [no-comments](docs/rules/no-comments.md)                           | Disallow every comment, or the comments on and in the nodes that `contexts` selects        |
-| [no-enum-comments](docs/rules/no-enum-comments.md)                 | Disallow comments on enums                                                                 |
-| [no-enum-member-comments](docs/rules/no-enum-member-comments.md)   | Disallow comments on enum members                                                          |
-| [no-file-header-comments](docs/rules/no-file-header-comments.md)   | Disallow a comment before the file's first statement that is not attached to a declaration |
-| [no-function-comments](docs/rules/no-function-comments.md)         | Disallow comments on functions                                                             |
-| [no-namespace-comments](docs/rules/no-namespace-comments.md)       | Disallow comments on namespaces and module declarations                                    |
-| [no-statement-comments](docs/rules/no-statement-comments.md)       | Disallow a comment inside a body or on code that is not a declaration                      |
-| [no-trailing-comments](docs/rules/no-trailing-comments.md)         | Disallow a comment on the same line as code                                                |
-| [no-type-comments](docs/rules/no-type-comments.md)                 | Disallow comments on interfaces and type aliases                                           |
-| [no-type-member-comments](docs/rules/no-type-member-comments.md)   | Disallow comments on members of interfaces and type literals                               |
-| [no-variable-comments](docs/rules/no-variable-comments.md)         | Disallow comments on module-level variables                                                |
+💼 Configurations enabled in.\
+✅ Set in the `recommended` configuration.\
+🔒 Set in the `strict` configuration.
+
+| Name                                                               | Description                                                                                | 💼  |
+| :----------------------------------------------------------------- | :----------------------------------------------------------------------------------------- | :-- |
+| [no-class-comments](docs/rules/no-class-comments.md)               | Disallow comments on classes                                                               | ✅  |
+| [no-class-member-comments](docs/rules/no-class-member-comments.md) | Disallow comments on class members                                                         | ✅  |
+| [no-comments](docs/rules/no-comments.md)                           | Disallow every comment, or the comments on and in the nodes that `contexts` selects        | 🔒  |
+| [no-enum-comments](docs/rules/no-enum-comments.md)                 | Disallow comments on enums                                                                 | ✅  |
+| [no-enum-member-comments](docs/rules/no-enum-member-comments.md)   | Disallow comments on enum members                                                          | ✅  |
+| [no-file-header-comments](docs/rules/no-file-header-comments.md)   | Disallow a comment before the file's first statement that is not attached to a declaration | ✅  |
+| [no-function-comments](docs/rules/no-function-comments.md)         | Disallow comments on functions                                                             | ✅  |
+| [no-namespace-comments](docs/rules/no-namespace-comments.md)       | Disallow comments on namespaces and module declarations                                    | ✅  |
+| [no-statement-comments](docs/rules/no-statement-comments.md)       | Disallow a comment inside a body or on code that is not a declaration                      | ✅  |
+| [no-trailing-comments](docs/rules/no-trailing-comments.md)         | Disallow a comment on the same line as code                                                | ✅  |
+| [no-type-comments](docs/rules/no-type-comments.md)                 | Disallow comments on interfaces and type aliases                                           | ✅  |
+| [no-type-member-comments](docs/rules/no-type-member-comments.md)   | Disallow comments on members of interfaces and type literals                               | ✅  |
+| [no-variable-comments](docs/rules/no-variable-comments.md)         | Disallow comments on module-level variables                                                | ✅  |
 
 <!-- end auto-generated rules list -->
 

@@ -1,5 +1,5 @@
 name: Rule request
-description: A new rule, trait or option.
+description: A new rule, trait or option for eslint-plugin-agent-comments.
 labels: ["enhancement"]
 body:
   - type: textarea

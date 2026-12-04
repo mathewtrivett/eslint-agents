@@ -17,7 +17,7 @@ pnpm format:check && pnpm build && pnpm lint && pnpm typecheck && pnpm test && p
 
 A pull request that changes a published package adds a changeset with `pnpm changeset`.
 
-The repository lints itself with its own plugin, so source and tests have no comments. Names carry the meaning.
+The repository lints itself with `agent-comments/no-comments`, so source and tests have no comments. Names carry the meaning.
 
 ## Tests
 
@@ -40,12 +40,12 @@ In `packages/eslint-plugin-agent-comments`:
 4. Add `tests/rules/<name>.test.ts`.
 5. Add `docs/rules/<name>.md` in the shape of the other rule pages, then run `pnpm --filter eslint-plugin-agent-comments docs` to generate its header and the README's rule list.
 
-## Adding a harness adapter
+## Adding a harness
 
-In `packages/agent-comments-hook`:
+In `packages/eslint-agents-hook`:
 
 1. Read the harness's official hook docs: the event that runs after a file edit, its stdin payload, and how a hook's output reaches the model. Cite them in the pull request.
 2. Add `src/harnesses/<harness>.ts` exporting a `Harness`: an `adapter` that reads the event and reports the errors, and an `installation` that `init` merges into the harness's settings file.
 3. Register it in `supportedHarnesses` in `src/harnesses/index.ts`.
 4. Add a fixture event payload in `tests/fixtures/` and cases to `tests/run-hook.test.ts` and `tests/init.test.ts`.
-5. Add an example to `examples/` and a row to `docs/harness-support.md`.
+5. Add an example to `examples/` and a row to the README's harness table.

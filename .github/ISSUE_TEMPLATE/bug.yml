@@ -1,5 +1,5 @@
 name: Bug
-description: A rule, the hook or the ratchet action does something wrong, crashes or rejects a valid config.
+description: A package or the ratchet action does something wrong, crashes or rejects a valid config.
 labels: ["bug"]
 body:
   - type: dropdown
@@ -8,7 +8,7 @@ body:
       label: Package
       options:
         - eslint-plugin-agent-comments
-        - agent-comments-hook
+        - eslint-agents-hook
         - ratchet action
     validations:
       required: true

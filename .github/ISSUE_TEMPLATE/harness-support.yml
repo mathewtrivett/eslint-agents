@@ -1,5 +1,5 @@
 name: Harness support report
-description: Whether agent-comments-hook works with a coding agent, for docs/harness-support.md.
+description: Whether eslint-agents-hook works with a coding agent, for the harness table in its README.
 labels: ["documentation"]
 body:
   - type: input
@@ -12,7 +12,7 @@ body:
   - type: input
     id: hook
     attributes:
-      label: agent-comments-hook version
+      label: eslint-agents-hook version
     validations:
       required: true
   - type: dropdown
@@ -38,7 +38,7 @@ body:
   - type: dropdown
     id: fixes
     attributes:
-      label: Does the agent remove the comment in its next turn?
+      label: Does the agent fix the reported error in its next turn?
       options:
         - "Yes"
         - "No"

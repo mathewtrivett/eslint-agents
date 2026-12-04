@@ -30,7 +30,7 @@ it("adds the prices", () => {
 
 ## Fixing
 
-`--fix` removes reported statement and trailing comments that take whole lines or end a line after code. Comments on declarations and file headers are only suggested. Comments with code after them, block comments that span lines between code, JSX comment containers and JSDoc comments are only suggested. A comment below a next-line directive, such as `eslint-disable-next-line` or `@ts-expect-error`, with only blank lines or comments in between, gets no fix and no suggestion. [Fixing existing comments](../../README.md#fixing-existing-comments) has the details.
+`--fix` removes reported statement and trailing comments that take whole lines or end a line after code. Comments on declarations and file headers are only suggested. Comments with code after them, block comments that span lines between code, JSX comment containers and JSDoc comments are only suggested. A comment below a next-line directive, such as `eslint-disable-next-line` or `@ts-expect-error`, with only blank lines or comments in between, gets no fix and no suggestion. Comments within the lines an `ignore next N` coverage directive covers, and a comment that is the only content of a block or literal, are only suggested. [Fixing existing comments](../../README.md#fixing-existing-comments) has the details.
 
 ## Options
 

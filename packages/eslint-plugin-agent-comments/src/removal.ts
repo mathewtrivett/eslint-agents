@@ -117,6 +117,32 @@ export const emptyJsxContainer = (
     : undefined;
 };
 
+const contentOf = (node: TSESTree.Node | null): readonly unknown[] | undefined => {
+  switch (node?.type) {
+    case AST_NODE_TYPES.BlockStatement:
+    case AST_NODE_TYPES.StaticBlock:
+    case AST_NODE_TYPES.ClassBody:
+    case AST_NODE_TYPES.TSModuleBlock:
+      return node.body;
+    case AST_NODE_TYPES.ObjectExpression:
+      return node.properties;
+    case AST_NODE_TYPES.ArrayExpression:
+      return node.elements;
+    case AST_NODE_TYPES.SwitchStatement:
+      return node.cases;
+    default:
+      return undefined;
+  }
+};
+
+const isOnlyContent = (sourceCode: SourceCode, comment: TSESTree.Comment): boolean =>
+  contentOf(sourceCode.getNodeByRangeIndex(comment.range[0]))?.length === 0;
+
+const commentRemoval = (sourceCode: SourceCode, comment: TSESTree.Comment): Removal =>
+  isInlineWithCode(sourceCode.lines, comment)
+    ? inline(sourceCode, comment)
+    : wholeLines(sourceCode, comment, true);
+
 export function removalOf(sourceCode: SourceCode, comment: TSESTree.Comment): Removal | undefined {
   const container = emptyJsxContainer(sourceCode, comment);
   if (container) {
@@ -125,7 +151,6 @@ export function removalOf(sourceCode: SourceCode, comment: TSESTree.Comment): Re
       ? { range: container.range, text: "", automatic: false }
       : wholeLines(sourceCode, container, false);
   }
-  return isInlineWithCode(sourceCode.lines, comment)
-    ? inline(sourceCode, comment)
-    : wholeLines(sourceCode, comment, true);
+  const removal = commentRemoval(sourceCode, comment);
+  return isOnlyContent(sourceCode, comment) ? { ...removal, automatic: false } : removal;
 }

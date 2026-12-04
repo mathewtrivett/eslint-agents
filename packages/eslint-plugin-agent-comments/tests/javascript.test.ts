@@ -122,8 +122,7 @@ javascriptTester.run("no-statement-comments (JavaScript)", noStatementComments, 
   invalid: [
     {
       code,
-      output:
-        "/** A store. */\nclass Store {\n  /** Reads. */\n  read() { return 1; }\n  /** Cache. */\n  #cache = 1;\n}\n/** The limit. */\nconst limit = 3;\n/** Adds. */\nfunction add() {\n}\nexport { Store };",
+      output: null,
       errors: [
         {
           messageId: "comment",

@@ -1,3 +1,4 @@
+import js from "@eslint/js";
 import tsParser from "@typescript-eslint/parser";
 import { ESLint, Linter } from "eslint";
 import { describe, expect, it } from "vitest";
@@ -103,6 +104,59 @@ describe("fix", () => {
     ].join("\n");
     const report = fixWith(code, everyFixableRule);
     expect(report.output).toBe(code.replace("  // outside\n", ""));
+  });
+
+  it("leaves no new errors under js.configs.recommended", async () => {
+    const code = [
+      "export function pick(kind, items) {",
+      "  // choose by kind",
+      "  switch (kind) {",
+      '    case "a":',
+      "      items.push(1);",
+      "    // falls through",
+      '    case "b":',
+      "      items.push(2);",
+      "      break;",
+      "    // no default",
+      "  }",
+      "  try {",
+      "    items.pop(); // drop the last",
+      "  } catch {",
+      "    // ignore",
+      "  }",
+      "  if (items.length) {",
+      "    // nothing yet",
+      "  }",
+      "  const options = {",
+      "    // none",
+      "  };",
+      "  const order = [",
+      "    // none",
+      "  ];",
+      "  return [options, order];",
+      "}",
+      "",
+    ].join("\n");
+    const eslint = new ESLint({
+      overrideConfigFile: true,
+      overrideConfig: [
+        js.configs.recommended,
+        {
+          files: ["**/*.js"],
+          plugins: { "agent-comments": agentComments },
+          rules: everyFixableRule,
+        },
+      ],
+      fix: true,
+    });
+    const [result] = await eslint.lintText(code, { filePath: "src/fixture.js" });
+    const coreMessages = result?.messages.filter(
+      (message) => !message.ruleId?.startsWith("agent-comments/"),
+    );
+    expect(coreMessages).toEqual([]);
+    expect(result?.output).toBe(
+      code.replace("  // choose by kind\n", "").replace(" // drop the last", ""),
+    );
   });
 
   it("leaves comments alone with --fix-type problem,layout", async () => {

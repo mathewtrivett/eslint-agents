@@ -34,7 +34,7 @@ const value = /* @__PURE__ */ create();
 
 ## Fixing
 
-`--fix` removes the reported comments that end a line after code. Comments with code after them, block comments that span lines between code, JSX comment containers and JSDoc comments are only suggested. A comment below a next-line directive, such as `eslint-disable-next-line` or `@ts-expect-error`, with only blank lines or comments in between, gets no fix and no suggestion. [Fixing existing comments](../../README.md#fixing-existing-comments) has the details.
+`--fix` removes the reported comments that end a line after code. Comments with code after them, block comments that span lines between code, JSX comment containers and JSDoc comments are only suggested. A comment below a next-line directive, such as `eslint-disable-next-line` or `@ts-expect-error`, with only blank lines or comments in between, gets no fix and no suggestion. Comments within the lines an `ignore next N` coverage directive covers, and a comment that is the only content of a block or literal, are only suggested. [Fixing existing comments](../../README.md#fixing-existing-comments) has the details.
 
 ## Options
 

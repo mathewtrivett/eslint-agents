@@ -16,6 +16,63 @@ ruleTester.run("no-statement-comments", noStatementComments, {
   ],
   invalid: [
     {
+      code: "try {\n  g();\n} catch {\n  // ignore\n}",
+      output: null,
+      errors: [
+        {
+          messageId: "comment",
+          line: 4,
+          suggestions: [{ messageId: "remove", output: "try {\n  g();\n} catch {\n}" }],
+        },
+      ],
+    },
+    {
+      code: "function f(x) {\n  if (x) {\n    // nothing yet\n  }\n}",
+      output: null,
+      errors: [
+        {
+          messageId: "comment",
+          line: 3,
+          suggestions: [{ messageId: "remove", output: "function f(x) {\n  if (x) {\n  }\n}" }],
+        },
+      ],
+    },
+    {
+      code: "function f() {\n  const o = {\n    // none\n  };\n  return o;\n}",
+      output: null,
+      errors: [
+        {
+          messageId: "comment",
+          line: 3,
+          suggestions: [
+            { messageId: "remove", output: "function f() {\n  const o = {\n  };\n  return o;\n}" },
+          ],
+        },
+      ],
+    },
+    {
+      code: "function f() {\n  return [\n    // none\n  ];\n}",
+      output: null,
+      errors: [
+        {
+          messageId: "comment",
+          line: 3,
+          suggestions: [{ messageId: "remove", output: "function f() {\n  return [\n  ];\n}" }],
+        },
+      ],
+    },
+    {
+      code: "function f() {}\nconst g = () => {\n  // later\n};",
+      output: null,
+      errors: [
+        {
+          messageId: "comment",
+          line: 3,
+          suggestions: [{ messageId: "remove", output: "function f() {}\nconst g = () => {\n};" }],
+        },
+      ],
+    },
+    {
       code: 'export function f() {\n  // @ts-expect-error legacy\n  // narration\n  /* more */\n  const n: number = "s";\n  return n;\n}',
       output: null,
       errors: [
@@ -197,7 +254,7 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "const a = 1;\nif (a) {\n  // never\n}",
-      output: "const a = 1;\nif (a) {\n}",
+      output: null,
       errors: [
         {
           messageId: "comment",

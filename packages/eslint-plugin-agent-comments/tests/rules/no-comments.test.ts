@@ -14,6 +14,9 @@ ruleTester.run("no-comments", noComments, {
     "const a = 1;\n//@ sourceURL=a.js",
     "/*# sourceMappingURL=data:application/json;base64,e30= */",
     "function f() {\n  // #region helpers\n  g();\n  // #endregion\n}",
+    "switch (x) {\n  case 1:\n    g();\n  // falls through\n  case 2:\n    h();\n}",
+    "switch (x) {\n  case 1:\n    g();\n  // Fall Through to two\n  case 2:\n    h();\n}",
+    "switch (x) {\n  case 1:\n    g();\n    break;\n  // No default\n}",
     "run(cmd); // NOSONAR",
     "run(cmd); // nosemgrep: javascript.lang.security.audit",
     "// cspell:disable-next-line\nrun('qwzxv');",
@@ -100,7 +103,7 @@ ruleTester.run("no-comments", noComments, {
           message: "fallback",
         },
       ],
-      output: "/** Doc. */\nfunction f() {}\nfunction g() {\n}\n// elsewhere\nconst a = 1;",
+      output: null,
       errors: [
         {
           messageId: "custom",
@@ -187,7 +190,7 @@ ruleTester.run("no-comments", noComments, {
     {
       code: "const a = 1;\n/** A size. */\nexport type Size = number;\nfunction f() {\n  // inside\n}",
       options: [{ contexts: ["TSTypeAliasDeclaration", "FunctionDeclaration"] }],
-      output: "const a = 1;\n/** A size. */\nexport type Size = number;\nfunction f() {\n}",
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -240,7 +243,7 @@ ruleTester.run("no-comments", noComments, {
           ],
         },
       ],
-      output: "export function f() {\n  const g = () => {\n  };\n}",
+      output: null,
       errors: [
         {
           messageId: "custom",
@@ -316,7 +319,7 @@ ruleTester.run("no-comments", noComments, {
     {
       code: "/** Helps. */\nfunction help() {\n  // narration\n}\n/** Adds. */\nexport function add() {}",
       options: [{ ignores: ["!exported"] }],
-      output: "/** Helps. */\nfunction help() {\n}\n/** Adds. */\nexport function add() {}",
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -356,8 +359,7 @@ ruleTester.run("no-comments", noComments, {
         "const a = 1;",
       ].join("\n"),
       options: [{ contexts: ["ClassDeclaration"], ignores: ["exported"] }],
-      output:
-        "/** A store. */\nexport class Store {\n  /** Reads. */\n  read() {\n  }\n}\n/** A cache. */\nclass Cache {}\n// elsewhere\nconst a = 1;",
+      output: null,
       errors: [
         {
           messageId: "comment",

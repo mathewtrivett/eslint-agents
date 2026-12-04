@@ -330,7 +330,7 @@ Every comment has exactly one target, so no two target rules report the same com
 
 `no-comments` is the exception: it reports by selector, so it can overlap the other rules.
 
-Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and Deno comments, coverage pragmas, bundler annotations, JSX pragmas, triple-slash references, licence comments (`/*!`, `@license`, `@preserve`), source map comments (`//# sourceMappingURL=`), region markers (`#region`, `#endregion`) and shebangs.
+Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and Deno comments, coverage pragmas, bundler annotations, JSX pragmas, triple-slash references, licence comments (`/*!`, `@license`, `@preserve`), source map comments (`//# sourceMappingURL=`), region markers (`#region`, `#endregion`), the comments ESLint's `no-fallthrough` and `default-case` read (`// falls through`, `// no default`), `NOSONAR`, `nosemgrep`, `cspell:`, `noinspection`, `@refresh` and shebangs.
 
 ## Options
 
@@ -394,16 +394,17 @@ Other comments are only suggested, because removing them can change the code:
 - A JSX expression container that holds only the comment, such as `{/* note */}`. Removing it can join the text on each side. The suggestion removes the container, and its line when it stands alone. When the container sits next to text, or next to whitespace on the same line, there is no suggestion.
 - A JSDoc comment (`/** */`), which can carry types such as `/** @type {Size} */` casts.
 - A comment within the lines that a counted coverage directive, such as `/* c8 ignore next 3 */`, covers. Removing a line would move the lines it ignores.
+- A comment that is the only content of a block, a function body, a class body, or an object or array literal. ESLint's `no-empty` accepts an empty block that holds a comment, so removing the comment would raise an error.
 
-Directives are never reported, so they are never removed. Some directives apply to the next line or node: `eslint-disable-next-line`, `oxlint-disable-next-line`, `@ts-expect-error`, `@ts-ignore`, `prettier-ignore`, `dprint-ignore`, `biome-ignore`, `deno-lint-ignore`, the coverage tools' `ignore next`, and every directive added with the `directives` setting. A comment below one of them, with only blank lines or other comments in between, gets no fix and no suggestion. In JSX, comment-only containers such as `{/* @ts-expect-error */}` count as comments. TypeScript looks back from an error past blank lines and comments, so removing such a comment can change which line `@ts-expect-error` suppresses. The plugin applies the same rule to every next-line directive.
+Directives are never reported, so they are never removed. Some directives apply to the next line or node: `eslint-disable-next-line`, `oxlint-disable-next-line`, `@ts-expect-error`, `@ts-ignore`, `prettier-ignore`, `dprint-ignore`, `biome-ignore`, `deno-lint-ignore`, the coverage tools' `ignore next`, and every directive added with the `directives` setting. A comment below one of them, with only blank lines or other comments in between, gets no fix and no suggestion. In JSX, comment-only containers such as `{/* @ts-expect-error */}` count as comments. TypeScript looks back from an error past blank lines and `//` lines only, so removing a `//` comment there changes nothing for TypeScript. Removing a `/* */` or `{/* */}` line can make the directive start applying to code it did not cover before. The plugin applies one rule to every next-line directive and every kind of comment.
 
 Other markers your tools read go in the `directives` setting before you run `--fix`.
 
 To keep comments when you run `--fix`:
 
 - Preview the fixes with [`--fix-dry-run`](https://eslint.org/docs/latest/use/command-line-interface#--fix-dry-run).
-- Limit fixes by rule type with [`--fix-type`](https://eslint.org/docs/latest/use/command-line-interface#--fix-type). The rules are of type `suggestion`, so `--fix-type problem,layout` leaves comments alone.
-- Run `--fix` with a separate config that turns these rules off, and lint with them on.
+- Limit fixes by rule type with [`--fix-type`](https://eslint.org/docs/latest/use/command-line-interface#--fix-type). The rules are of type `suggestion`, so `--fix-type problem,layout` leaves comments alone. It also stops every other rule's `suggestion` fixes, such as those of `prefer-const`, `eqeqeq` and `curly`.
+- Run `--fix` with a separate config that turns these rules off, and lint with them on. The other rules keep fixing.
 
 ## Using it with eslint-plugin-jsdoc
 

@@ -225,6 +225,8 @@ A test's name says what it checks:
 
 ### Your own messages
 
+Give the feedback your codebase needs: an agent fixing a reported comment follows the message, so say where the information should go instead.
+
 Every rule takes `message`, which replaces its own:
 
 ```js
@@ -343,6 +345,8 @@ Each kind of declaration has one rule, and members have their own: classes and c
 Because a comment is ignored when its declaration has _any_ listed trait, `ignores` cannot ignore comments only where two traits meet: for example, only on the public members of exported classes. Split the files with `files`, or use `no-comments` with `contexts`, for that.
 
 ### Messages
+
+The message is the feedback an agent or a person gets when a comment is reported: an agent reads it in its tool output and acts on it in its next edit, and a person sees it in their editor. Pointing it at your conventions, such as where docs belong in your codebase, makes the report say what to do there, not only what is wrong.
 
 Every rule takes `message`, which replaces its own. Each rule's own message says what to do instead of the comment, and its page quotes it. On `no-comments`, a `contexts` entry can carry its own `message` too, which takes precedence for the comments that entry matches. See [Your own messages](#your-own-messages).
 

@@ -40,6 +40,8 @@ Ideas that cut across declarations, such as "exported" and "implements an interf
 
 ## Messages
 
+A lint message is feedback at the moment of writing. A coding agent reads it in its tool output and acts on it in its next edit, and a person sees it in their editor as they type. A generic "remove this comment" tells either of them what is wrong but not what to do. A message that names the project's own convention, such as where the docs belong or which name should carry the meaning, turns the report into an instruction that fits the codebase, so the fix is right the first time rather than the comment being deleted or reworded.
+
 Each target rule's own message says what to do instead of the comment: make the name say it, or document the interface. Every rule takes `message`, which replaces its own, so a project can point to its conventions. On `no-comments`, a `contexts` entry can carry its own `message`, which takes precedence for the comments that entry matches; when a comment matches several entries, the first entry's message is used, and `message` covers the rest.
 
 ## Principles

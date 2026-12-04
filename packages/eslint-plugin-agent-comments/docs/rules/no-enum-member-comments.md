@@ -45,6 +45,8 @@ Ignore comments on enum members with any of these traits, and report the rest. P
 
 ### `message`
 
+Agents read the message in their tool output and people in their editor, so use it to say what your codebase does instead, such as where the docs belong.
+
 The message to report in place of the rule's own, which is:
 
 > Remove this comment on an enum member. Make its name say it.

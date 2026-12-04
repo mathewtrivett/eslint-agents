@@ -55,6 +55,8 @@ With that option the rule ignores comments on the members of exported interfaces
 
 ### `message`
 
+Agents read the message in their tool output and people in their editor, so use it to say what your codebase does instead, such as where the docs belong.
+
 The message to report in place of the rule's own, which is:
 
 > Remove this comment on a type member. Make its name say it.

@@ -101,6 +101,43 @@ The shortest strict setup: ban every comment, and keep those on exported declara
 
 File headers, narration in bodies and trailing comments are reported too. A member of an exported class keeps its comments whatever its accessibility; use `no-class-member-comments` for that.
 
+### A kind on every declaration, or on one
+
+On `no-comments`, a kind matches wherever it appears. This keeps comments on methods only, and `"method"` is a class method and an interface method alike:
+
+```js
+{
+  files: ["src/**/*.ts"],
+  plugins: { "agent-comments": agentComments },
+  rules: { "agent-comments/no-comments": ["error", { ignores: ["method"] }] },
+}
+```
+
+To keep comments on an interface's methods, which describe the contract, but not on the class methods that implement them, use the declaration rules: each covers one kind of declaration, so `"method"` on `no-type-member-comments` means interface and type methods only:
+
+```js
+{
+  files: ["src/**/*.ts"],
+  plugins: { "agent-comments": agentComments },
+  rules: {
+    "agent-comments/no-file-header-comments": "error",
+    "agent-comments/no-trailing-comments": "error",
+    "agent-comments/no-statement-comments": "error",
+    "agent-comments/no-function-comments": "error",
+    "agent-comments/no-variable-comments": "error",
+    "agent-comments/no-class-comments": "error",
+    "agent-comments/no-class-member-comments": "error",
+    "agent-comments/no-enum-comments": "error",
+    "agent-comments/no-enum-member-comments": "error",
+    "agent-comments/no-type-comments": "error",
+    "agent-comments/no-type-member-comments": ["error", { ignores: ["method"] }],
+    "agent-comments/no-namespace-comments": "error",
+  },
+}
+```
+
+Turning on every declaration rule, with options on the ones that need them, bans the same comments as `no-comments` and lets each kind of declaration differ.
+
 ### Document only what a module exports
 
 The same idea, one declaration kind at a time, leaving file headers and comments in bodies to other rules. Each line can take its own severity and traits:

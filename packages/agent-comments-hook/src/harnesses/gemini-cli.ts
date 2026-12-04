@@ -4,7 +4,7 @@ import type { Harness } from "../harness.js";
 import { isRecord } from "../json.js";
 import { packageName } from "../package-name.js";
 import { readToolInputFilePath } from "../tool-event.js";
-import { reportAsAdditionalContext } from "./additional-context.js";
+import { additionalContext, reportAs } from "./hook-output.js";
 
 const hookEventName = "AfterTool";
 const projectDirVariable = "GEMINI_PROJECT_DIR";
@@ -13,7 +13,7 @@ export const geminiCli: Harness = {
   name: "gemini",
   adapter: {
     readEvent: readToolInputFilePath(projectDirVariable),
-    report: reportAsAdditionalContext(hookEventName),
+    report: reportAs(additionalContext(hookEventName)),
   },
   installation: {
     settingsPath: posix.join(".gemini", "settings.json"),

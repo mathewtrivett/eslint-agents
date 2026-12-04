@@ -25,6 +25,12 @@ const commentError = "src/widget.js:2 agent-comments/no-comments Comments are no
 
 const silent = { exitCode: 0, stdout: "", stderr: "" };
 
+const blockReason = (feedback: string) => ({
+  exitCode: 0,
+  stdout: JSON.stringify({ decision: "block", reason: feedback }),
+  stderr: "",
+});
+
 const additionalContext = (hookEventName: string, feedback: string) => ({
   exitCode: 0,
   stdout: JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext: feedback } }),
@@ -42,13 +48,13 @@ async function runCommand(argv: readonly string[], stdin: string, env: Environme
 }
 
 describe("Claude Code PostToolUse", () => {
-  it("exits 0 with the errors as additional context on stdout", async () => {
+  it("exits 0 with the errors as a block reason on stdout", async () => {
     const project = await createFixtureProject({ "src/widget.js": commentedWidget });
     const stdin = await readHookEvent(claudeEvent, project, join(project, "src/widget.js"));
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual(additionalContext("PostToolUse", commentError));
+    expect(outcome).toEqual(blockReason(commentError));
   });
 
   it("exits 0 with no output when the file has no errors", async () => {
@@ -66,7 +72,7 @@ describe("Claude Code PostToolUse", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual(additionalContext("PostToolUse", commentError));
+    expect(outcome).toEqual(blockReason(commentError));
   });
 
   it("lints from CLAUDE_PROJECT_DIR when the agent has moved into a subdirectory", async () => {
@@ -79,8 +85,7 @@ describe("Claude Code PostToolUse", () => {
     });
 
     expect(outcome).toEqual(
-      additionalContext(
-        "PostToolUse",
+      blockReason(
         "packages/lib/widget.js:2 agent-comments/no-comments Comments are not allowed here.",
       ),
     );
@@ -229,8 +234,7 @@ describe("which errors are reported", () => {
     const outcome = await runCommand(["--harness", "claude", "--max-messages", "2"], stdin);
 
     expect(outcome).toEqual(
-      additionalContext(
-        "PostToolUse",
+      blockReason(
         [
           "src/widget.js:1 agent-comments/no-comments Comments are not allowed here.",
           "src/widget.js:2 agent-comments/no-comments Comments are not allowed here.",

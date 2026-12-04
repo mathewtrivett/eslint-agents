@@ -13,12 +13,12 @@ Configure `eslint-plugin-agent-comments` in `eslint.config.js` as its [README](.
 
 ## Harnesses
 
-| Harness     | `--harness` | Settings file           | Event         | Matcher               | Project directory    |
-| ----------- | ----------- | ----------------------- | ------------- | --------------------- | -------------------- |
-| Claude Code | `claude`    | `.claude/settings.json` | `PostToolUse` | `Edit\|Write`         | `CLAUDE_PROJECT_DIR` |
-| Gemini CLI  | `gemini`    | `.gemini/settings.json` | `AfterTool`   | `write_file\|replace` | `GEMINI_PROJECT_DIR` |
+| Harness     | `--harness` | Settings file           | Event         | Matcher               | Project directory    | Output field                           |
+| ----------- | ----------- | ----------------------- | ------------- | --------------------- | -------------------- | -------------------------------------- |
+| Claude Code | `claude`    | `.claude/settings.json` | `PostToolUse` | `Edit\|Write`         | `CLAUDE_PROJECT_DIR` | `decision: "block"` with `reason`      |
+| Gemini CLI  | `gemini`    | `.gemini/settings.json` | `AfterTool`   | `write_file\|replace` | `GEMINI_PROJECT_DIR` | `hookSpecificOutput.additionalContext` |
 
-For both, the hook exits 0 and writes the errors to stdout as `hookSpecificOutput.additionalContext`, which the harness adds to the tool result.
+The hook exits 0 and writes the errors to stdout as one JSON object, in the field the table names. Each harness adds that field to the tool result and keeps the result. Claude Code uses `decision: "block"` because Claude Code acts on a block reason, and `additionalContext` is advisory. Gemini CLI uses `additionalContext` because its `deny` replaces the tool result.
 
 Cursor and Codex are not supported yet. Any other `--harness` exits with an error.
 

@@ -4,7 +4,7 @@ import type { Harness } from "../harness.js";
 import { isRecord } from "../json.js";
 import { packageName } from "../package-name.js";
 import { readToolInputFilePath } from "../tool-event.js";
-import { reportAsAdditionalContext } from "./additional-context.js";
+import { blockReason, reportAs } from "./hook-output.js";
 
 const hookEventName = "PostToolUse";
 const projectDirVariable = "CLAUDE_PROJECT_DIR";
@@ -18,7 +18,7 @@ export const claudeCode: Harness = {
   name: "claude",
   adapter: {
     readEvent: readToolInputFilePath(projectDirVariable),
-    report: reportAsAdditionalContext(hookEventName),
+    report: reportAs(blockReason),
   },
   installation: {
     settingsPath: posix.join(".claude", "settings.json"),

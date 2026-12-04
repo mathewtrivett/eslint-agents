@@ -1,8 +1,10 @@
 # eslint-plugin-agent-comments
 
-ESLint rules that ban comments by what they are on: file headers, trailing comments, narration inside function bodies, and comments on each kind of declaration, from functions and variables to class members, enums and type members. Agents, and people, write these comments readily, and they repeat the code or go stale.
+ESLint rules to control comment bloat.
 
-Each rule covers one target, and its `ignores` option leaves out declarations by trait, such as the ones a module exports, or classes that do not implement an interface. You choose the rules for each set of files with ESLint's usual `files`, `ignores` and severities. To require JSDoc, or check what it says, use [`eslint-plugin-jsdoc`](https://github.com/gajus/eslint-plugin-jsdoc) alongside it.
+Each rule bans the comments on one kind of thing: file headers, trailing comments, narration inside function bodies, or a kind of declaration, from functions and variables to class members, enums and type members. Agents, and people, write these comments readily, and they repeat the code or go stale.
+
+A rule's `ignores` option leaves out declarations by trait, such as the ones a module exports, or classes that do not implement an interface. You choose the rules for each set of files with ESLint's usual `files`, `ignores` and severities. To require JSDoc, or check what it says, use [`eslint-plugin-jsdoc`](https://github.com/gajus/eslint-plugin-jsdoc) alongside it.
 
 ## Quick start
 

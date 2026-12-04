@@ -16,6 +16,20 @@ ruleTester.run("no-statement-comments", noStatementComments, {
   ],
   invalid: [
     {
+      code: "foo();\n\n// c\n",
+      output: "foo();\n",
+      errors: [
+        { messageId: "comment", suggestions: [{ messageId: "remove", output: "foo();\n" }] },
+      ],
+    },
+    {
+      code: "foo();\r\n\r\n// c\r\n",
+      output: "foo();\r\n",
+      errors: [
+        { messageId: "comment", suggestions: [{ messageId: "remove", output: "foo();\r\n" }] },
+      ],
+    },
+    {
       code: "try {\n  g();\n} catch {\n  // ignore\n}",
       output: null,
       errors: [

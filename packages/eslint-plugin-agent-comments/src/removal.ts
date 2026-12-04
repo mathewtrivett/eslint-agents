@@ -21,8 +21,10 @@ const lineStartIndex = (sourceCode: SourceCode, line: number): number =>
     ? sourceCode.text.length
     : sourceCode.getIndexFromLoc({ line, column: 0 });
 
-const lineOf = (sourceCode: SourceCode, line: number): string | undefined =>
-  sourceCode.lines[line - 1];
+const lineOf = (sourceCode: SourceCode, line: number): string | undefined => {
+  const endsFile = line === sourceCode.lines.length && sourceCode.lines[line - 1] === "";
+  return endsFile ? undefined : sourceCode.lines[line - 1];
+};
 
 const leadingSpace = (text: string): number => text.length - text.trimStart().length;
 

@@ -28,7 +28,10 @@ To report only that plugin's rules, pass `--only agent-comments` in the hook's c
 | Claude Code | `claude`    | `.claude/settings.json` | `PostToolUse` | `Edit\|Write`         | `CLAUDE_PROJECT_DIR` | `decision: "block"` with `reason`      |
 | Gemini CLI  | `gemini`    | `.gemini/settings.json` | `AfterTool`   | `write_file\|replace` | `GEMINI_PROJECT_DIR` | `hookSpecificOutput.additionalContext` |
 
-The hook exits 0 and writes the errors to stdout as one JSON object, in the field the table names. Each harness adds that field to the tool result and keeps the result. Claude Code adds `additionalContext` to the context next to the tool result, and adds a `block` decision's `reason` next to the tool result as feedback that Claude acts on, so the hook uses `block`. Gemini CLI uses `additionalContext` because its `deny` replaces the tool result.
+The hook exits 0 and writes the errors to stdout as one JSON object, in the field the table names.
+
+- Claude Code: `{"decision": "block", "reason": "<errors>"}`. The [hooks reference](https://code.claude.com/docs/en/hooks) says "`block` adds the `reason` next to the tool result. Claude still sees the original output", and that `additionalContext` is a "String added to Claude's context alongside the tool result." In our runs with Claude Code 2.1.336, on a file with two existing comments, the agent fixed them in 2 of 2 runs with `block` and in 0 of 2 runs with `additionalContext`.
+- Gemini CLI: `{"hookSpecificOutput": {"hookEventName": "AfterTool", "additionalContext": "<errors>"}}`. The [hooks reference](https://geminicli.com/docs/hooks/reference) says `additionalContext` is "Text that is **appended** to the tool result for the agent", and that a `deny` reason "**replaces** the tool result sent back to the model".
 
 Cursor and Codex are not supported yet. Any other `--harness` exits with an error.
 
@@ -46,7 +49,7 @@ Run it from the project directory, after installing the package. The hook runs t
 
 ## What the hook does
 
-The harness passes the tool call's event as JSON on stdin. The hook reads the edited file from `tool_input.file_path`, resolved against the event's `cwd`. It lints the file with the ESLint Node API from the project directory, which the harness sets in the environment, or from the event's `cwd` when it is not set. It skips the file when it is outside the project directory, when it no longer exists, or when the project's ESLint config ignores it, which includes files that no config block matches.
+The harness passes the tool call's event as JSON on stdin. The hook reads the edited file from `tool_input.file_path`, resolved against the event's `cwd`. It lints the file with the ESLint Node API from the project directory: the directory the harness sets in the environment, or the event's `cwd` when the variable is not set or the `cwd` is outside it. Claude Code keeps `CLAUDE_PROJECT_DIR` at the main checkout when the agent enters a worktree, so when the `cwd` is inside `.claude/worktrees/<name>`, the project directory is that worktree. It skips the file when it is outside the project directory, when it no longer exists, or when the project's ESLint config ignores it, which includes files that no config block matches.
 
 It reports errors only, one per line, as `file:line rule message`:
 
@@ -60,12 +63,13 @@ On ESLint 10.1 and later, it applies the project's suppressions file, `eslint-su
 
 ## Options
 
-| Option                           | Default                    | Description                                                                                        |
-| -------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------- |
-| `--harness <name>`               |                            | The harness that runs the hook: `claude` or `gemini`                                               |
-| `--only <rule-or-namespace>`     |                            | Reports only this rule, such as `no-var`, or the rules in this namespace, such as `agent-comments` |
-| `--max-messages <n>`             | `20`                       | The number of errors listed before `+N more`                                                       |
-| `--suppressions-location <path>` | `eslint-suppressions.json` | The suppressions file, relative to the project directory, as in ESLint's own flag                  |
+| Option                           | Default                    | Description                                                                                                                                                                 |
+| -------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--harness <name>`               |                            | The harness that runs the hook: `claude` or `gemini`                                                                                                                        |
+| `--only <rule-or-namespace>`     |                            | Reports only this rule, such as `no-var`, or the rules in this namespace, such as `agent-comments`                                                                          |
+| `--max-messages <n>`             | `20`                       | The number of errors listed before `+N more`                                                                                                                                |
+| `--suppressions-location <path>` | `eslint-suppressions.json` | The suppressions file, relative to the project directory, as in ESLint's own flag                                                                                           |
+| `--config <path>`                | the project's config       | A flat config file to lint with instead of the project's, relative to the project directory, as in ESLint's own flag. It can give agents stricter rules than `npm run lint` |
 
 ## Harnesses without hooks
 

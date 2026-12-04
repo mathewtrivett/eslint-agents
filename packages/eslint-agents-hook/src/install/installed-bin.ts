@@ -5,16 +5,13 @@ import { dirname, join, relative, sep } from "node:path";
 
 import { isRecord, parseJson } from "../json.js";
 import { packageName } from "../package-name.js";
-import { isInside } from "../tool-event.js";
+import { isInside } from "../paths.js";
+import { fail, type Result, succeed } from "../result.js";
 
-export type InstalledBin =
-  | { readonly found: true; readonly binPath: string }
-  | { readonly found: false; readonly reason: string };
-
-const notInstalled = (projectDir: string): InstalledBin => ({
-  found: false,
-  reason: `${packageName} is not installed in ${projectDir}. Install it with npm install --save-dev ${packageName}.`,
-});
+const notInstalled = (projectDir: string): Result<string> =>
+  fail(
+    `${packageName} is not installed in ${projectDir}. Install it with npm install --save-dev ${packageName}.`,
+  );
 
 const binOf = (manifest: unknown): string | undefined => {
   if (!isRecord(manifest)) return undefined;
@@ -24,7 +21,7 @@ const binOf = (manifest: unknown): string | undefined => {
   return typeof named === "string" ? named : undefined;
 };
 
-export async function findInstalledBin(projectDir: string): Promise<InstalledBin> {
+export async function findInstalledBin(projectDir: string): Promise<Result<string>> {
   const searchPaths = createRequire(join(projectDir, "package.json")).resolve.paths(packageName);
   const packageDir = (searchPaths ?? [])
     .filter((nodeModules) => isInside(dirname(nodeModules), projectDir))
@@ -34,8 +31,8 @@ export async function findInstalledBin(projectDir: string): Promise<InstalledBin
 
   const text = await readFile(join(packageDir, "package.json"), "utf8");
   const manifest = parseJson(text);
-  const bin = manifest.parsed ? binOf(manifest.value) : undefined;
+  const bin = manifest.ok ? binOf(manifest.value) : undefined;
   if (bin === undefined) return notInstalled(projectDir);
 
-  return { found: true, binPath: relative(projectDir, join(packageDir, bin)).split(sep).join("/") };
+  return succeed(relative(projectDir, join(packageDir, bin)).split(sep).join("/"));
 }

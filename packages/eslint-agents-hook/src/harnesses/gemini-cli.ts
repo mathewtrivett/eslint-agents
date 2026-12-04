@@ -5,13 +5,14 @@ import { packageName } from "../package-name.js";
 import { readToolInputFilePath } from "../tool-event.js";
 import { additionalContext, reportAs } from "./hook-output.js";
 
+const name = "gemini";
 const hookEventName = "AfterTool";
 const projectDirVariable = "GEMINI_PROJECT_DIR";
 
 export const geminiCli: Harness = {
-  name: "gemini",
+  name,
   adapter: {
-    readEvent: readToolInputFilePath(projectDirVariable),
+    readEvent: readToolInputFilePath({ variable: projectDirVariable }),
     report: reportAs(additionalContext(hookEventName)),
   },
   installation: {
@@ -21,7 +22,7 @@ export const geminiCli: Harness = {
     handler: (binPath) => ({
       name: packageName,
       type: "command",
-      command: `node "$${projectDirVariable}/${binPath}" --harness gemini`,
+      command: `node $${projectDirVariable}/${binPath} --harness ${name}`,
     }),
   },
 };

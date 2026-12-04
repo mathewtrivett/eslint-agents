@@ -1,6 +1,10 @@
+import { resolve } from "node:path";
+
 import type { ESLint } from "eslint";
 
-import type { CreatedLinter, CreateFileLinter, LinterOptions, LintError } from "./file-linter.js";
+import { hasErrorCode } from "../errors.js";
+import { fail, type Result, succeed } from "../result.js";
+import type { CreateFileLinter, FileLinter, LintError, LintOptions } from "./file-linter.js";
 
 export type ImportEslint = () => Promise<{ readonly ESLint: typeof ESLint }>;
 
@@ -28,27 +32,33 @@ const toLintErrors = (results: readonly ESLint.LintResult[]): readonly LintError
       })),
   );
 
-const isModuleNotFound = (error: unknown): boolean =>
-  error instanceof Error && "code" in error && error.code === "ERR_MODULE_NOT_FOUND";
+function eslintOptions(projectDir: string, version: string, options: LintOptions): ESLint.Options {
+  const { config, suppressionsLocation } = options;
+  const suppressions = supportsSuppressions(version)
+    ? {
+        applySuppressions: true,
+        ...(suppressionsLocation === undefined ? {} : { suppressionsLocation }),
+      }
+    : {};
+  return {
+    cwd: projectDir,
+    errorOnUnmatchedPattern: false,
+    warnIgnored: false,
+    ...(config === undefined ? {} : { overrideConfigFile: resolve(projectDir, config) }),
+    ...suppressions,
+  };
+}
 
-const suppressionOptions = (version: string, options: LinterOptions): ESLint.Options => {
-  if (!supportsSuppressions(version)) return {};
-  return options.suppressionsLocation === undefined
-    ? { applySuppressions: true }
-    : { applySuppressions: true, suppressionsLocation: options.suppressionsLocation };
-};
-
-type LoadedEslint =
-  | { readonly loaded: true; readonly ESLint: typeof ESLint }
-  | { readonly loaded: false; readonly reason: string };
-
-async function loadEslint(importEslint: ImportEslint, projectDir: string): Promise<LoadedEslint> {
+async function loadEslint(
+  importEslint: ImportEslint,
+  projectDir: string,
+): Promise<Result<typeof ESLint>> {
   try {
     const eslintModule = await importEslint();
-    return { loaded: true, ESLint: eslintModule.ESLint };
+    return succeed(eslintModule.ESLint);
   } catch (error) {
-    if (isModuleNotFound(error)) {
-      return { loaded: false, reason: `eslint is not installed in ${projectDir}.` };
+    if (hasErrorCode(error, "ERR_MODULE_NOT_FOUND")) {
+      return fail(`eslint is not installed in ${projectDir}.`);
     }
     throw error;
   }
@@ -56,25 +66,18 @@ async function loadEslint(importEslint: ImportEslint, projectDir: string): Promi
 
 export const eslintFileLinter =
   (importEslint: ImportEslint): CreateFileLinter =>
-  async (projectDir, options): Promise<CreatedLinter> => {
+  async (projectDir, options) => {
     const loaded = await loadEslint(importEslint, projectDir);
-    if (!loaded.loaded) return { created: false, reason: loaded.reason };
-    const InstalledEslint = loaded.ESLint;
-    const eslint = new InstalledEslint({
-      cwd: projectDir,
-      errorOnUnmatchedPattern: false,
-      warnIgnored: false,
-      ...suppressionOptions(InstalledEslint.version, options),
-    });
-    return {
-      created: true,
-      linter: {
-        lint: async (filePaths) => {
-          const results = await eslint.lintFiles([...filePaths]);
-          return toLintErrors(results);
-        },
+    if (!loaded.ok) return loaded;
+    const InstalledEslint = loaded.value;
+    const eslint = new InstalledEslint(eslintOptions(projectDir, InstalledEslint.version, options));
+    const linter: FileLinter = {
+      lint: async (filePaths) => {
+        const results = await eslint.lintFiles([...filePaths]);
+        return toLintErrors(results);
       },
     };
+    return succeed(linter);
   };
 
 export const createEslintFileLinter = eslintFileLinter(() => import("eslint"));

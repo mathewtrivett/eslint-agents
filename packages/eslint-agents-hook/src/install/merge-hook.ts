@@ -1,10 +1,12 @@
 import type { HookInstallation } from "../harness.js";
 import { isRecord } from "../json.js";
 import { packageName } from "../package-name.js";
+import { fail, type Result, succeed } from "../result.js";
 
-export type MergedSettings =
-  | { readonly status: "added" | "present"; readonly settings: Readonly<Record<string, unknown>> }
-  | { readonly status: "invalid"; readonly reason: string };
+export interface MergedSettings {
+  readonly status: "added" | "present";
+  readonly settings: Readonly<Record<string, unknown>>;
+}
 
 const unquote = (part: string): string => part.replace(/^["']|["']$/g, "");
 
@@ -28,23 +30,23 @@ export function mergeHook(
   settings: unknown,
   installation: HookInstallation,
   binPath: string,
-): MergedSettings {
+): Result<MergedSettings> {
   const current = settings ?? {};
-  if (!isRecord(current)) return { status: "invalid", reason: "the file is not a JSON object" };
+  if (!isRecord(current)) return fail("the file is not a JSON object");
   const hooks = current.hooks ?? {};
-  if (!isRecord(hooks)) return { status: "invalid", reason: '"hooks" is not an object' };
+  if (!isRecord(hooks)) return fail('"hooks" is not an object');
   const groups = hooks[installation.event] ?? [];
   if (!Array.isArray(groups)) {
-    return { status: "invalid", reason: `"hooks.${installation.event}" is not an array` };
+    return fail(`"hooks.${installation.event}" is not an array`);
   }
 
   if (groups.some((group) => holdsHandler(group, binPath))) {
-    return { status: "present", settings: current };
+    return succeed({ status: "present", settings: current });
   }
 
   const group = { matcher: installation.matcher, hooks: [installation.handler(binPath)] };
-  return {
+  return succeed({
     status: "added",
     settings: { ...current, hooks: { ...hooks, [installation.event]: [...groups, group] } },
-  };
+  });
 }

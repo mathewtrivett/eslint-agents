@@ -34,7 +34,7 @@ const geminiHook = {
       name: "eslint-agents-hook",
       type: "command",
       command:
-        'node "$GEMINI_PROJECT_DIR/node_modules/eslint-agents-hook/dist/bin.js" --harness gemini',
+        "node $GEMINI_PROJECT_DIR/node_modules/eslint-agents-hook/dist/bin.js --harness gemini",
     },
   ],
 };

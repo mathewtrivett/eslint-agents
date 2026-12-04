@@ -1,3 +1,5 @@
+import type { Result } from "../result.js";
+
 export interface LintError {
   readonly filePath: string;
   readonly line: number;
@@ -9,15 +11,12 @@ export interface FileLinter {
   lint(filePaths: readonly string[]): Promise<readonly LintError[]>;
 }
 
-export interface LinterOptions {
+export interface LintOptions {
+  readonly config?: string;
   readonly suppressionsLocation?: string;
 }
 
-export type CreatedLinter =
-  | { readonly created: true; readonly linter: FileLinter }
-  | { readonly created: false; readonly reason: string };
-
 export type CreateFileLinter = (
   projectDir: string,
-  options: LinterOptions,
-) => Promise<CreatedLinter>;
+  options: LintOptions,
+) => Promise<Result<FileLinter>>;

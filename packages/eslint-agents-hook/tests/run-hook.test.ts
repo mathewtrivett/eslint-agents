@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
@@ -7,7 +7,7 @@ import { main } from "../src/cli.js";
 import { createEslintFileLinter, eslintFileLinter } from "../src/lint/eslint-file-linter.js";
 import type { CreateFileLinter } from "../src/lint/file-linter.js";
 import type { Environment } from "../src/tool-event.js";
-import { createFixtureProject, readHookEvent } from "./fixture-project.js";
+import { createFixtureProject, eslintConfig, readHookEvent } from "./fixture-project.js";
 
 const varShipping = ["var rate = 4;", "export const price = (kilos) => kilos * rate;", ""].join(
   "\n",
@@ -354,5 +354,114 @@ describe("hook failures", () => {
 
     expect(outcome.exitCode).toBe(1);
     expect(outcome.stderr).toMatch(/Pass exactly one --harness\./);
+  });
+});
+
+describe("the project directory", () => {
+  const suppressVar = JSON.stringify({ "src/shipping.js": { "no-var": { count: 1 } } });
+
+  it("is the Claude Code worktree the agent works in, under .claude/worktrees", async () => {
+    const project = await createFixtureProject({
+      "eslint-suppressions.json": suppressVar,
+      ".claude/worktrees/w1/eslint.config.js": eslintConfig,
+      ".claude/worktrees/w1/src/shipping.js": varShipping,
+    });
+    const cwd = join(project, ".claude/worktrees/w1/src");
+    const stdin = await readHookEvent(claudeEvent, cwd, "shipping.js");
+
+    const outcome = await runCommand(["--harness", "claude"], stdin, {
+      CLAUDE_PROJECT_DIR: project,
+    });
+
+    expect(outcome).toEqual(blockReason(varError));
+  });
+
+  it("is the event's cwd when it is outside CLAUDE_PROJECT_DIR", async () => {
+    const project = await createFixtureProject();
+    const worktree = await createFixtureProject({ "src/shipping.js": varShipping });
+    const stdin = await readHookEvent(claudeEvent, worktree, "src/shipping.js");
+
+    const outcome = await runCommand(["--harness", "claude"], stdin, {
+      CLAUDE_PROJECT_DIR: project,
+    });
+
+    expect(outcome).toEqual(blockReason(varError));
+  });
+
+  it("lints a file whose name starts with two dots", async () => {
+    const project = await createFixtureProject({ "..shipping.js": varShipping });
+    const stdin = await readHookEvent(claudeEvent, project, "..shipping.js");
+
+    const outcome = await runCommand(["--harness", "claude"], stdin);
+
+    expect(outcome).toEqual(
+      blockReason("..shipping.js:1 no-var Unexpected var, use let or const instead."),
+    );
+  });
+
+  it("matches a file reached through a symlinked project directory", async () => {
+    const project = await createFixtureProject({ "src/shipping.js": varShipping });
+    const linked = `${project}-link`;
+    await symlink(project, linked);
+    const stdin = await readHookEvent(claudeEvent, linked, join(project, "src/shipping.js"));
+
+    try {
+      const outcome = await runCommand(["--harness", "claude"], stdin, {
+        CLAUDE_PROJECT_DIR: linked,
+      });
+
+      expect(outcome).toEqual(blockReason(varError));
+    } finally {
+      await rm(linked);
+    }
+  });
+});
+
+describe("--config", () => {
+  const consoleShipping = ["const rate = 4;", "console.log(rate);", ""].join("\n");
+  const agentConfig = [
+    "export default [",
+    '  { files: ["**/*.js"], rules: { "no-console": "error" } },',
+    "];",
+  ].join("\n");
+
+  it("lints with the config file passed, resolved against the project directory", async () => {
+    const project = await createFixtureProject({
+      "src/shipping.js": consoleShipping,
+      "lint/agents.config.js": agentConfig,
+    });
+    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/shipping.js"));
+
+    const projectConfig = await runCommand(["--harness", "claude"], stdin);
+    const agentsConfig = await runCommand(
+      ["--harness", "claude", "--config", "lint/agents.config.js"],
+      stdin,
+    );
+
+    expect(projectConfig).toEqual(silent);
+    expect(agentsConfig).toEqual(
+      blockReason("src/shipping.js:2 no-console Unexpected console statement."),
+    );
+  });
+});
+
+describe("arguments", () => {
+  it.each([
+    [["init", "--only", "no-var"], "--only does not apply to init."],
+    [["init", "--max-messages", "5"], "--max-messages does not apply to init."],
+    [["init", "--config", "x.js"], "--config does not apply to init."],
+    [
+      ["init", "--suppressions-location", "x.json"],
+      "--suppressions-location does not apply to init.",
+    ],
+    [["--harness", "claude", "--dry-run"], "--dry-run does not apply to the hook."],
+    [["--harness", "claude", "--max-messages", "1e1"], "--max-messages takes a positive integer."],
+    [["--harness", "claude", "--max-messages", "0"], "--max-messages takes a positive integer."],
+  ])("rejects %j", async (argv, reason) => {
+    const outcome = await runCommand(argv, "{}");
+
+    expect(outcome.exitCode).toBe(1);
+    expect(outcome.stdout).toBe("");
+    expect(outcome.stderr).toContain(reason);
   });
 });

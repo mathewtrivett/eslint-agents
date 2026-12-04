@@ -3,8 +3,10 @@ import { dirname, join } from "node:path";
 
 import { type CommandOutcome, failedOutcome } from "../command-outcome.js";
 import type { Harness } from "../harness.js";
-import { describeError, type ParsedJson, parseJson } from "../json.js";
+import { describeError, hasErrorCode } from "../errors.js";
+import { parseJson } from "../json.js";
 import { packageName } from "../package-name.js";
+import { type Result, succeed } from "../result.js";
 import { findInstalledBin } from "./installed-bin.js";
 import { mergeHook } from "./merge-hook.js";
 
@@ -25,15 +27,12 @@ interface FileReport {
   readonly line: string;
 }
 
-const isMissingFile = (error: unknown): boolean =>
-  error instanceof Error && "code" in error && error.code === "ENOENT";
-
 async function readSettingsText(path: string): Promise<string> {
   try {
     const text = await readFile(path, "utf8");
     return text;
   } catch (error) {
-    if (isMissingFile(error)) return "";
+    if (hasErrorCode(error, "ENOENT")) return "";
     throw error;
   }
 }
@@ -44,17 +43,16 @@ async function installHook(harness: Harness, installation: Installation): Promis
   const { settingsPath } = harness.installation;
   const path = join(installation.projectDir, settingsPath);
   const text = await readSettingsText(path);
-  const parsed: ParsedJson =
-    text.trim() === "" ? { parsed: true, value: undefined } : parseJson(text);
-  if (!parsed.parsed) return { ok: false, line: `${settingsPath}: ${parsed.reason}` };
+  const parsed: Result<unknown> = text.trim() === "" ? succeed(undefined) : parseJson(text);
+  if (!parsed.ok) return { ok: false, line: `${settingsPath}: ${parsed.reason}` };
 
   const merged = mergeHook(parsed.value, harness.installation, installation.binPath);
-  if (merged.status === "invalid") return { ok: false, line: `${settingsPath}: ${merged.reason}` };
-  if (merged.status === "present") {
+  if (!merged.ok) return { ok: false, line: `${settingsPath}: ${merged.reason}` };
+  if (merged.value.status === "present") {
     return { ok: true, line: `${settingsPath} already runs ${packageName}.` };
   }
 
-  const json = formatSettings(merged.settings);
+  const json = formatSettings(merged.value.settings);
   if (installation.dryRun) return { ok: true, line: `${settingsPath}\n${json}` };
 
   await mkdir(dirname(path), { recursive: true });
@@ -77,9 +75,9 @@ export async function initHooks({
   dryRun,
 }: InitRequest): Promise<CommandOutcome> {
   const bin = await findInstalledBin(projectDir);
-  if (!bin.found) return failedOutcome(bin.reason);
+  if (!bin.ok) return failedOutcome(bin.reason);
 
-  const installation = { projectDir, binPath: bin.binPath, dryRun };
+  const installation = { projectDir, binPath: bin.value, dryRun };
   const reports = await Promise.all(
     harnesses.map((harness) => reportInstall(harness, installation)),
   );

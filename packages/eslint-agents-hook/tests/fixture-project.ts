@@ -12,7 +12,7 @@ const pluginUrl = pathToFileURL(
   createRequire(import.meta.url).resolve("eslint-plugin-agent-comments"),
 ).href;
 
-const eslintConfig = [
+export const eslintConfig = [
   `import agentComments from ${JSON.stringify(pluginUrl)};`,
   "export default [",
   '  { ignores: ["generated/**"] },',

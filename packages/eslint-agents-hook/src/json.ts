@@ -1,16 +1,12 @@
-export type ParsedJson =
-  | { readonly parsed: true; readonly value: unknown }
-  | { readonly parsed: false; readonly reason: string };
+import { describeError } from "./errors.js";
+import { fail, type Result, succeed } from "./result.js";
 
-export const describeError = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
-
-export function parseJson(text: string): ParsedJson {
+export function parseJson(text: string): Result<unknown> {
   try {
     const value: unknown = JSON.parse(text);
-    return { parsed: true, value };
+    return succeed(value);
   } catch (error) {
-    return { parsed: false, reason: describeError(error) };
+    return fail(describeError(error));
   }
 }
 

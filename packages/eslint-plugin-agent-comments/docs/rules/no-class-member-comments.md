@@ -2,6 +2,8 @@
 
 📝 Disallow comments on class members.
 
+💼 This rule is enabled in the ✅ `recommended` config.
+
 <!-- end auto-generated rule header -->
 
 Reports comments on class members: the constructor, methods, getters, setters, properties and accessor properties, abstract ones included.

@@ -2,6 +2,8 @@
 
 📝 Disallow comments on interfaces and type aliases.
 
+💼 This rule is enabled in the ✅ `recommended` config.
+
 <!-- end auto-generated rule header -->
 
 Reports comments on types: interfaces and type aliases, including `declare` ones. Comments on their members are covered by `no-type-member-comments`.

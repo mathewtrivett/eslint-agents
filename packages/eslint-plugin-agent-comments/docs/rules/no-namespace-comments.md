@@ -2,6 +2,8 @@
 
 📝 Disallow comments on namespaces and module declarations.
 
+💼 This rule is enabled in the ✅ `recommended` config.
+
 <!-- end auto-generated rule header -->
 
 Reports comments on TypeScript namespaces and `declare module` blocks.

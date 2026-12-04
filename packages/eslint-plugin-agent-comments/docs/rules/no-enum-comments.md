@@ -2,6 +2,8 @@
 
 📝 Disallow comments on enums.
 
+💼 This rule is enabled in the ✅ `recommended` config.
+
 <!-- end auto-generated rule header -->
 
 Reports comments on enums, including `const enum` and `declare enum`. Comments on their members are covered by `no-enum-member-comments`.

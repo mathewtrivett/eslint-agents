@@ -2,6 +2,8 @@
 
 📝 Disallow comments on functions.
 
+💼 This rule is enabled in the ✅ `recommended` config.
+
 <!-- end auto-generated rule header -->
 
 Reports comments on functions: function declarations at any depth, `declare function` and overload signatures, and variables whose value is a function or arrow function.

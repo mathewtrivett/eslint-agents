@@ -2,6 +2,8 @@
 
 📝 Disallow comments on enum members.
 
+💼 This rule is enabled in the ✅ `recommended` config.
+
 <!-- end auto-generated rule header -->
 
 Reports comments on enum members.

@@ -1,5 +1,6 @@
 import { AST_NODE_TYPES, type TSESTree } from "@typescript-eslint/utils";
 
+import { attachedComments } from "../attachment.js";
 import { createCommentClassifier, type Classification } from "../classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "../comment-types.js";
 import { createRule } from "../create-rule.js";
@@ -12,18 +13,8 @@ import { ALL_TRAITS, ignoresSchema, isIgnored } from "../traits.js";
 interface Match {
   node: TSESTree.Node;
   entry: number;
+  attached: readonly TSESTree.Comment[];
 }
-
-const outermost = (node: TSESTree.Node): TSESTree.Node => {
-  let current = node;
-  while (
-    current.parent?.type === AST_NODE_TYPES.ExportNamedDeclaration ||
-    current.parent?.type === AST_NODE_TYPES.ExportDefaultDeclaration
-  ) {
-    current = current.parent;
-  }
-  return current;
-};
 
 const within = (node: TSESTree.Node, comment: TSESTree.Comment): boolean =>
   comment.range[0] >= node.range[0] && comment.range[1] <= node.range[1];
@@ -103,7 +94,7 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
     const covers = (match: Match, comment: TSESTree.Comment): boolean =>
       match.node.type === AST_NODE_TYPES.Program ||
       within(match.node, comment) ||
-      sourceCode.getCommentsBefore(outermost(match.node)).includes(comment);
+      match.attached.includes(comment);
 
     const report = (comment: TSESTree.Comment, entry: number | undefined): void => {
       const message =
@@ -138,7 +129,9 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
         selector,
         (node: TSESTree.Node) => {
           entries.forEach((entry, index) => {
-            if (entry.context === selector) matches.push({ node, entry: index });
+            if (entry.context === selector) {
+              matches.push({ node, entry: index, attached: attachedComments(sourceCode, node) });
+            }
           });
         },
       ]),

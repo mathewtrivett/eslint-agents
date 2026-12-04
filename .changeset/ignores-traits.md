@@ -25,4 +25,6 @@ A member of an object type written outside an interface or type alias, such as a
 
 Every rule takes `message`, which replaces its own. On `no-comments`, a `contexts` entry's own `message` takes precedence.
 
+`no-comments` now matches a comment before a selected node only when it is attached to it, as the declaration rules attach comments: on its own line directly above, with no blank line in between. Before, any comment between the node and the code before it matched.
+
 The README has recipes for common setups.

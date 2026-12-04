@@ -1,6 +1,6 @@
 import { AST_NODE_TYPES, type TSESLint, type TSESTree } from "@typescript-eslint/utils";
 
-import { attachedComments } from "./attachment.js";
+import { attachedComments, isExportWrapper, outermost } from "./attachment.js";
 import { isDirective } from "./directives.js";
 import { readSettings } from "./settings.js";
 
@@ -71,13 +71,6 @@ type TypeMember =
   | TSESTree.TSCallSignatureDeclaration
   | TSESTree.TSConstructSignatureDeclaration
   | TSESTree.TSIndexSignature;
-
-const isExportWrapper = (node: TSESTree.Node | undefined): boolean =>
-  node?.type === AST_NODE_TYPES.ExportNamedDeclaration ||
-  node?.type === AST_NODE_TYPES.ExportDefaultDeclaration;
-
-const outermost = (node: TSESTree.Node): TSESTree.Node =>
-  isExportWrapper(node.parent) && node.parent ? node.parent : node;
 
 const isModuleLevel = (node: TSESTree.Node): boolean => {
   const container = outermost(node).parent;
@@ -190,21 +183,12 @@ export function createCommentClassifier(
   const exportedNames = new Set<string>();
   let firstStatement: TSESTree.Node | undefined;
 
-  const firstTokenOf = (node: TSESTree.Node): TSESTree.Token | null => {
-    const outer = outermost(node);
-    const decorator = "decorators" in node ? node.decorators[0] : undefined;
-    const start = decorator && decorator.range[0] < outer.range[0] ? decorator : outer;
-    return sourceCode.getFirstToken(start);
-  };
-
   const claim = (
     node: TSESTree.Node,
     classification: Classification,
     name?: string | undefined,
   ): void => {
-    const firstToken = firstTokenOf(node);
-    if (!firstToken) return;
-    for (const comment of attachedComments(sourceCode, firstToken)) {
+    for (const comment of attachedComments(sourceCode, node)) {
       if (!claims.has(comment)) claims.set(comment, { classification, name });
     }
   };

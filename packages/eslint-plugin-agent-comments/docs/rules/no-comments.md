@@ -30,7 +30,7 @@ it("adds the prices", () => {
 
 ### `contexts`
 
-[ESLint selectors](https://eslint.org/docs/latest/extend/selectors) for the nodes whose comments to report, as in `eslint-plugin-jsdoc`. Each entry is a selector string, or an object with `context` and an optional `message`. A comment is on a node when it sits inside it, or before it (or before the `export` around it) with no code in between; blank lines do not matter. That is looser than the declaration rules, which attach a comment only when no blank line separates it from the declaration. When a comment matches several entries, the first entry's message is used.
+[ESLint selectors](https://eslint.org/docs/latest/extend/selectors) for the nodes whose comments to report, as in `eslint-plugin-jsdoc`. Each entry is a selector string, or an object with `context` and an optional `message`. A comment is on a node when it sits inside it, or is attached to it as comments attach to declarations: it starts its own line directly above the node, or above its decorators or the `export` around it, with no blank line in between. When a comment matches several entries, the first entry's message is used.
 
 ```js
 "agent-comments/no-comments": ["error", {

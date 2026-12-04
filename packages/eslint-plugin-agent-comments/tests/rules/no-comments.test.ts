@@ -3,6 +3,10 @@ import { ruleTester } from "../rule-tester.js";
 
 ruleTester.run("no-comments", noComments, {
   valid: [
+    {
+      code: "// a note\n\nfunction f() {}",
+      options: [{ contexts: ["FunctionDeclaration"] }],
+    },
     "const a = 1;",
     "// eslint-disable-next-line no-console\nconsole.log(1);",
     "#!/usr/bin/env node\nconst a = 1;",
@@ -24,6 +28,24 @@ ruleTester.run("no-comments", noComments, {
     },
   ],
   invalid: [
+    {
+      code: "// first\n// second\nexport function f() {}",
+      options: [{ contexts: ["FunctionDeclaration"] }],
+      errors: [1, 2].map((line) => ({ messageId: "comment" as const, line })),
+    },
+    {
+      code: "/** A store. */\n@injectable()\nclass Store {}",
+      options: [{ contexts: ["ClassDeclaration"] }],
+      errors: [{ messageId: "comment", line: 1 }],
+    },
+    {
+      code: "// a header\n\n// on f\nfunction f() {}",
+      options: [{ contexts: [{ context: "FunctionDeclaration", message: "on f" }, "Program"] }],
+      errors: [
+        { messageId: "comment", line: 1 },
+        { messageId: "custom", data: { message: "on f" }, line: 3 },
+      ],
+    },
     {
       code: "// a note\nconst a = 1;",
       options: [{ message: "No comments in this file." }],

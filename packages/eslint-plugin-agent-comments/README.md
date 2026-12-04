@@ -262,7 +262,7 @@ Every rule takes `message`, which replaces its own:
 }
 ```
 
-A comment is matched by a selector when it sits inside the node, or before it with no code in between, blank lines included. So a comment above or inside an `it(...)` call gets the first message, and a file header directly above the first `describe(...)` gets the second. `ignores` works alongside `contexts`, so the same entries can leave out exported declarations.
+A comment is matched by a selector when it sits inside the node, or is attached to it the way comments attach to declarations: on its own line directly above, with no blank line in between. So a comment above or inside an `it(...)` call gets the first message, and a file header separated from the first `describe(...)` by a blank line gets the fallback. `ignores` works alongside `contexts`, so the same entries can leave out exported declarations.
 
 ### A file header only where one is needed
 

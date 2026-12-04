@@ -19,7 +19,7 @@ Every comment that is not a directive has exactly one target, decided in this or
 
 Each target has one rule, `no-<target>-comments`. Declarations that hold members come in pairs, one rule for the declaration and one for its members: classes, enums and types. Interfaces and type aliases share the type rules, because both declare a shape and are largely interchangeable; the `interface` and `typeAlias` kinds tell them apart.
 
-`no-comments` stands apart from the targets. It bans every comment, or, with `contexts`, the comments in the nodes that ESLint selectors match and before them with no code in between, so it can report a comment a target rule also reports. Its "before" is looser than attachment: a blank line does not stop it.
+`no-comments` stands apart from the targets. It bans every comment, or, with `contexts`, the comments in the nodes that ESLint selectors match and the comments attached to them, by the same attachment rule as declarations. It can report a comment a target rule also reports.
 
 ## Ignored traits
 

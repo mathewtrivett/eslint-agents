@@ -1,0 +1,62 @@
+name: Harness support report
+description: Whether eslint-agents-hook works with a coding agent, for the harness table in its README.
+labels: ["documentation"]
+body:
+  - type: input
+    id: harness
+    attributes:
+      label: Harness and version
+      placeholder: Claude Code 2.1.336
+    validations:
+      required: true
+  - type: input
+    id: hook
+    attributes:
+      label: eslint-agents-hook version
+    validations:
+      required: true
+  - type: dropdown
+    id: fires
+    attributes:
+      label: Does the hook run after an edit?
+      options:
+        - "Yes"
+        - "No"
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: model-sees
+    attributes:
+      label: Does the model see the hook's output?
+      options:
+        - "Yes"
+        - "No"
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: fixes
+    attributes:
+      label: Does the agent fix the reported error in its next turn?
+      options:
+        - "Yes"
+        - "No"
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Hook configuration
+      description: The hook entry from the harness's settings file.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What you saw
+      description: The agent's transcript or log around the edit, with the hook output.
+    validations:
+      required: true

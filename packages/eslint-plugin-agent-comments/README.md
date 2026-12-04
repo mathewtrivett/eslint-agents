@@ -390,6 +390,20 @@ The rules report only: deleting a comment loses what it says, so none of them fi
 
 The reasoning behind the rules is in [docs/design.md](docs/design.md).
 
+## How this differs
+
+Compared with two other plugins that report comments, as their READMEs describe them on 2026-12-04:
+
+|                     | eslint-plugin-agent-comments                                                          | [eslint-plugin-vibe-check](https://github.com/cahaseler/eslint-plugin-vibe-check) 1.4.3 | [eslint-plugin-ban-comments](https://github.com/ggofri/eslint-plugin-ban-comments) 1.0.3 |
+| ------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Matches comments by | What they are on: a declaration, the end of a line, a statement, the file header      | Words in the comment, such as "added" or "assume"                                       | Text: allowed regular expressions and prefixes                                           |
+| Ignores by trait    | `ignores`, such as `exported` or `!implements`                                        | Not in its README                                                                       | Not in its README                                                                        |
+| JSDoc               | `commentTypes` on every rule, and `ignores` to keep comments on exported declarations | Not in its README                                                                       | `allowJSDoc`                                                                             |
+| Fix and suggestions | A suggestion on every rule, and an opt-in fix for statement and trailing comments     | `--fix` on one rule, `no-changelog-comments`                                            | `--fix` removes disallowed comments                                                      |
+| Flat config         | Yes, with `recommended` and `strict`                                                  | Yes, with `recommended` and `strict`                                                    | Not in its README, which shows `.eslintrc`                                               |
+| Coding agent hooks  | [`agent-comments-hook`](../agent-comments-hook), for Claude Code and Gemini CLI       | Not in its README                                                                       | Not in its README                                                                        |
+| CI ratchet          | The [ratchet action](../../ratchet), built on ESLint's bulk suppressions              | Not in its README                                                                       | Not in its README                                                                        |
+
 ## Licence
 
 [MIT](LICENSE)

@@ -1,23 +1,23 @@
 # bench
 
-The bench measures the comments a coding agent writes. It compares two runs of the same tasks, one without the eslint-agents hook and one with it. For each kind of comment it reports how many there are, how many lines they take and roughly how many tokens they cost.
+The bench measures the comments a coding agent writes. It compares two runs of the same tasks, one without the eslint-agents hook and one with it. The hook in the second run lints with the comment rules on. For each kind of comment it reports how many there are, how many lines they take and roughly how many tokens they cost.
 
 The bench is not published.
 
 ## Layout
 
-| Path                         | What it holds                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------- |
-| `fixtures/shop/`             | A small TypeScript shop project with tests, a lockfile and an ESLint config with no comment rules |
-| `with-hook/eslint.config.js` | The shop's ESLint config with the comment rules on, for the run with the hook                     |
-| `tasks/`                     | Coding tasks to give the agent, one markdown prompt each. None mentions comments                  |
-| `src/`                       | The counter and the CLI                                                                           |
+| Path                             | What it holds                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `fixtures/shop/`                 | A small TypeScript shop project with tests, a lockfile and an ESLint config with no comment rules |
+| `with-hook/agent-lint.config.js` | The config the hook lints with in run B: the shop's config with the comment rules on              |
+| `tasks/`                         | Coding tasks to give the agent, one markdown prompt each. None mentions comments                  |
+| `src/`                           | The counter and the CLI                                                                           |
 
 ## Produce two runs
 
 Each run is a copy of the fixture in a temporary directory outside this repository, so the agent sees only the shop. Run these from the repository root after `pnpm build`.
 
-Run A has no comment rules and no hook:
+Run A is the fixture with no hook:
 
 ```sh
 RUN_A=$(mktemp -d)
@@ -25,20 +25,31 @@ cp -r bench/fixtures/shop/. "$RUN_A"
 (cd "$RUN_A" && npm ci)
 ```
 
-Run B has the comment rules and the hook. The hook reads the project's ESLint config, so the run needs the comment rules in it. The plugin and the hook are installed from this workspace's build:
+Run B adds the hook, which lints with `agent-lint.config.js`. That config turns the comment rules on. The project's `eslint.config.js` is the fixture's, so `npm run lint` is the same in both runs and reports no comments. Only the hook sees the comment rules. The plugin and the hook are installed from this workspace's build:
 
 ```sh
 REPO=$(pwd)
 RUN_B=$(mktemp -d)
 cp -r bench/fixtures/shop/. "$RUN_B"
-cp bench/with-hook/eslint.config.js "$RUN_B"
+cp bench/with-hook/agent-lint.config.js "$RUN_B"
 pnpm --filter eslint-plugin-agent-comments pack --pack-destination "$RUN_B"
 pnpm --filter eslint-agents-hook pack --pack-destination "$RUN_B"
 (cd "$RUN_B" && npm ci && npm install --save-dev ./eslint-plugin-agent-comments-*.tgz ./eslint-agents-hook-*.tgz)
 (cd "$RUN_B" && node "$REPO/packages/eslint-agents-hook/dist/bin.js" init --harness claude)
 ```
 
-In run A, `npm run lint` reports no comments. In run B, the hook reports them after each edit, and `npm run lint` reports them too.
+`init` writes the hook without `--config`, so add it to the hook's `args` in `$RUN_B/.claude/settings.json`:
+
+```sh
+(cd "$RUN_B" && node -e '
+const fs = require("node:fs");
+const path = ".claude/settings.json";
+const settings = JSON.parse(fs.readFileSync(path, "utf8"));
+settings.hooks.PostToolUse[0].hooks[0].args.push("--config", "agent-lint.config.js");
+fs.writeFileSync(path, JSON.stringify(settings, null, 2) + "\n");')
+```
+
+The hook's `args` then end with `"--harness", "claude", "--config", "agent-lint.config.js"`. This step goes away when `init` takes `--config` and writes it into the hook's `args`.
 
 Start an agent session in each run. Give it the same task file from `tasks/`, pasted as the prompt. Do nothing else in the session. To run several tasks, run each one in a fresh session, in order, in the same run.
 

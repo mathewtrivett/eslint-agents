@@ -1,34 +1,22 @@
 import agentComments from "eslint-plugin-agent-comments";
 import { describe, expect, it } from "vitest";
 
-import { CATEGORIES, RULE_OUTSIDE_TARGETS } from "../src/categories.js";
-
-const TARGET_RULES = [
-  "no-class-comments",
-  "no-class-member-comments",
-  "no-enum-comments",
-  "no-enum-member-comments",
-  "no-file-header-comments",
-  "no-function-comments",
-  "no-namespace-comments",
-  "no-statement-comments",
-  "no-trailing-comments",
-  "no-type-comments",
-  "no-type-member-comments",
-  "no-variable-comments",
-];
+import { CATEGORIES } from "../src/categories.js";
 
 describe("CATEGORIES", () => {
-  it("has one category for each of the plugin's rules but the one outside the targets", () => {
-    expect(Object.keys(agentComments.rules).toSorted()).toEqual(
-      [...TARGET_RULES, RULE_OUTSIDE_TARGETS].toSorted(),
+  it("has one category for each rule that names a target, counted with that rule", () => {
+    const targetRules = Object.entries(agentComments.rules).filter(
+      ([, rule]) => rule.meta.docs?.target !== undefined,
     );
-    expect(CATEGORIES.map((category) => category.ruleId)).toEqual(
-      TARGET_RULES.map((rule) => `agent-comments/${rule}`),
+    expect(CATEGORIES).toEqual(
+      targetRules.map(([ruleName, rule]) => ({
+        name: rule.meta.docs?.target,
+        ruleId: `agent-comments/${ruleName}`,
+      })),
     );
   });
 
-  it("names each category after its rule's target", () => {
+  it("covers the current targets, and leaves out no-comments", () => {
     expect(CATEGORIES.map((category) => category.name)).toEqual([
       "class",
       "class-member",

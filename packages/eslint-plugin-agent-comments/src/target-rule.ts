@@ -34,7 +34,7 @@ export function createTargetRule(definition: TargetRuleDefinition) {
     name: definition.name,
     meta: {
       type: "suggestion",
-      docs: { description: definition.description },
+      docs: { description: definition.description, target: definition.target },
       schema: [schemaFor(definition.traits ?? [])],
       defaultOptions: [{}],
       messages: { comment: definition.message, custom: CUSTOM_MESSAGE },

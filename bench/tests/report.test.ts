@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  benchmarkEntries,
   compareTallies,
   DEFAULT_REPORT_OPTIONS,
   formatCsv,
+  formatBenchmarkJson,
   formatMarkdown,
 } from "../src/report.js";
 
@@ -89,5 +91,24 @@ describe("formatCsv", () => {
         "",
       ].join("\n"),
     );
+  });
+});
+
+describe("benchmarkEntries", () => {
+  it("gives the comments of each category, then total comments, lines and tokens", () => {
+    expect(benchmarkEntries(a)).toEqual([
+      { name: "comments/statement", unit: "comments", value: 3 },
+      { name: "comments/trailing", unit: "comments", value: 1 },
+      { name: "total/comments", unit: "comments", value: 4 },
+      { name: "total/lines", unit: "lines", value: 5 },
+      { name: "total/tokens", unit: "tokens", value: 23 },
+    ]);
+  });
+});
+
+describe("formatBenchmarkJson", () => {
+  it("writes the entries as a JSON array", () => {
+    const entries = benchmarkEntries(b);
+    expect(JSON.parse(formatBenchmarkJson(entries))).toEqual(entries);
   });
 });

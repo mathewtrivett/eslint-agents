@@ -1,51 +1,68 @@
 # bench
 
-The bench measures the comments a coding agent writes. It compares two runs of the same tasks, for example one without the agent-comments hook and one with it. For each kind of comment it reports how many there are, how many lines they take and roughly how many tokens they cost.
+The bench measures the comments a coding agent writes. It compares two runs of the same tasks, one without the eslint-agents hook and one with it. For each kind of comment it reports how many there are, how many lines they take and roughly how many tokens they cost.
 
 The bench is not published.
 
 ## Layout
 
-| Path             | What it holds                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| `fixtures/shop/` | A small TypeScript shop project with tests and its own `eslint.config.js` that uses the plugin    |
-| `tasks/`         | Coding tasks to give the agent, one markdown prompt each. Each one completes in one agent session |
-| `src/`           | The report                                                                                        |
-| `runs/`          | Your runs. Git, ESLint and Prettier ignore it                                                     |
+| Path                         | What it holds                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| `fixtures/shop/`             | A small TypeScript shop project with tests, a lockfile and an ESLint config with no comment rules |
+| `with-hook/eslint.config.js` | The shop's ESLint config with the comment rules on, for the run with the hook                     |
+| `tasks/`                     | Coding tasks to give the agent, one markdown prompt each. None mentions comments                  |
+| `src/`                       | The counter and the CLI                                                                           |
 
 ## Produce two runs
 
-Copy the fixture twice and install each copy. The fixture installs the published `eslint-plugin-agent-comments` from npm, and the report counts with the plugin in this workspace, so the two can be different versions.
+Each run is a copy of the fixture in a temporary directory outside this repository, so the agent sees only the shop. Run these from the repository root after `pnpm build`.
+
+Run A has no comment rules and no hook:
 
 ```sh
-mkdir -p bench/runs
-cp -r bench/fixtures/shop bench/runs/without-hook
-cp -r bench/fixtures/shop bench/runs/with-hook
-(cd bench/runs/without-hook && npm install)
-(cd bench/runs/with-hook && npm install)
+RUN_A=$(mktemp -d)
+cp -r bench/fixtures/shop/. "$RUN_A"
+(cd "$RUN_A" && npm ci)
 ```
 
-Install the hook in one copy. The hook is the `agent-comments-hook` package in `packages/agent-comments-hook`:
+Run B has the comment rules and the hook. The hook reads the project's ESLint config, so the run needs the comment rules in it. The plugin and the hook are installed from this workspace's build:
 
 ```sh
-(cd bench/runs/with-hook && npx agent-comments-hook init --harness claude)
+REPO=$(pwd)
+RUN_B=$(mktemp -d)
+cp -r bench/fixtures/shop/. "$RUN_B"
+cp bench/with-hook/eslint.config.js "$RUN_B"
+pnpm --filter eslint-plugin-agent-comments pack --pack-destination "$RUN_B"
+pnpm --filter eslint-agents-hook pack --pack-destination "$RUN_B"
+(cd "$RUN_B" && npm ci && npm install --save-dev ./eslint-plugin-agent-comments-*.tgz ./eslint-agents-hook-*.tgz)
+(cd "$RUN_B" && node "$REPO/packages/eslint-agents-hook/dist/bin.js" init --harness claude)
 ```
 
-Start an agent session in each copy. Give it the same task file from `tasks/`, pasted as the prompt. Do nothing else in the session. To run several tasks, run each one in a fresh session, in order, in the same copy.
+In run A, `npm run lint` reports no comments. In run B, the hook reports them after each edit, and `npm run lint` reports them too.
 
-## Report
+Start an agent session in each run. Give it the same task file from `tasks/`, pasted as the prompt. Do nothing else in the session. To run several tasks, run each one in a fresh session, in order, in the same run.
+
+## Compare two runs
 
 ```sh
-pnpm bench:report -- bench/runs/without-hook bench/runs/with-hook
+pnpm bench:report -- "$RUN_A" "$RUN_B"
 ```
 
-The first directory is A and the second is B. Each delta is B minus A. The total row adds up the rows above it. The report prints a markdown table, then the same numbers as CSV in a fenced block. Add `--out <dir>` to write `report.md` and `report.csv` to a directory instead.
+The first directory is A and the second is B. Each delta is B minus A. The total row adds up the rows above it. The report prints a markdown table, then the same numbers as CSV in a fenced block. Add `--out <dir>` to write `report.md` and `report.csv` to a directory instead. Only the report goes to stdout.
 
-To see what the agent added, compare a run with the untouched fixture: `pnpm bench:report -- bench/fixtures/shop bench/runs/without-hook`.
+To see what the agent added, compare a run with the untouched fixture: `pnpm bench:report -- bench/fixtures/shop "$RUN_A"`.
+
+## Count one run
+
+```sh
+pnpm bench:count -- "$RUN_B" --out bench.json
+```
+
+`bench:count` writes the counts of one run as JSON for [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) with `tool: customSmallerIsBetter`. Each entry has `name`, `unit` and `value`. There is one entry per category, named `comments/<category>`, with the number of comments, then `total/comments`, `total/lines` and `total/tokens`. Without `--out`, the JSON goes to stdout.
 
 ## How it counts
 
-The report lints every JavaScript and TypeScript file in each directory with the plugin's target rules switched on: `no-file-header-comments`, `no-trailing-comments`, `no-statement-comments` and each declaration rule. The plugin gives every comment exactly one target, so each comment is reported by one rule, and the rule decides its category. `no-comments` is left out because it overlaps the target rules. `dist/`, `coverage/` and `node_modules/` are skipped.
+The report lints every JavaScript and TypeScript file in each directory with every rule of the plugin that names a target in `meta.docs.target`. The target is the category. The plugin gives every comment exactly one target, so each comment is reported by one rule. `no-comments` names no target, so it is left out. `dist/`, `coverage/` and `node_modules/` are skipped.
 
 The directory's own ESLint config is not used, and inline config is off, so an `eslint-disable` comment cannot hide a comment from the count. Directives, such as `eslint-disable` and `@ts-expect-error`, are never counted, because the plugin never reports them.
 

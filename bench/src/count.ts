@@ -39,6 +39,11 @@ const lintConfig = (options: CountOptions): TSESLint.FlatConfig.ConfigArray => [
   },
 ];
 
+const isParsed = (result: TSESLint.ESLint.LintResult): boolean =>
+  !result.messages.some((message) => message.fatal === true);
+
+const hasReports = (result: TSESLint.ESLint.LintResult): boolean => result.messages.length > 0;
+
 const sourceOf = async (result: TSESLint.ESLint.LintResult): Promise<string> =>
   result.source ?? readFile(result.filePath, "utf8");
 
@@ -61,7 +66,7 @@ export async function countComments(
   );
   const commentsPerFile = await Promise.all(
     results
-      .filter((result) => result.messages.some((message) => message.fatal !== true))
+      .filter((result) => isParsed(result) && hasReports(result))
       .map(async (result) => {
         const source = await sourceOf(result);
         return categoriseComments(source, result.messages, options.categories);

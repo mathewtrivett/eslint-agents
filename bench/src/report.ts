@@ -1,3 +1,4 @@
+import { sumCounts } from "./counts.js";
 import { EMPTY_TALLY, type CommentTally, type Tallies } from "./tally.js";
 
 export const Metrics = {
@@ -41,14 +42,8 @@ const measure = (tally: CommentTally, options: ReportOptions): Measures => ({
 
 const NO_MEASURES: Measures = { comments: 0, lines: 0, tokens: 0 };
 
-const addMeasures = (a: Measures, b: Measures): Measures => ({
-  comments: a.comments + b.comments,
-  lines: a.lines + b.lines,
-  tokens: a.tokens + b.tokens,
-});
-
 const sumMeasures = (measures: readonly Measures[]): Measures =>
-  measures.reduce(addMeasures, NO_MEASURES);
+  sumCounts(METRICS, NO_MEASURES, measures);
 
 export function compareTallies(
   a: Tallies,
@@ -121,3 +116,35 @@ export function formatCsv(rows: readonly ReportRow[]): string {
   );
   return [header.join(","), ...body, ""].join("\n");
 }
+
+export interface BenchmarkEntry {
+  name: string;
+  unit: Metric;
+  value: number;
+}
+
+export function benchmarkEntries(
+  tallies: Tallies,
+  options: ReportOptions = DEFAULT_REPORT_OPTIONS,
+): BenchmarkEntry[] {
+  const categories = [...tallies].map(([category, tally]) => ({
+    category,
+    measures: measure(tally, options),
+  }));
+  const total = sumMeasures(categories.map(({ measures }) => measures));
+  return [
+    ...categories.map(({ category, measures }) => ({
+      name: `${Metrics.Comments}/${category}`,
+      unit: Metrics.Comments,
+      value: measures.comments,
+    })),
+    ...METRICS.map((metric) => ({
+      name: `${options.totalLabel}/${metric}`,
+      unit: metric,
+      value: total[metric],
+    })),
+  ];
+}
+
+export const formatBenchmarkJson = (entries: readonly BenchmarkEntry[]): string =>
+  `${JSON.stringify(entries, null, 2)}\n`;

@@ -1,6 +1,7 @@
 import type { TSESLint } from "@typescript-eslint/utils";
 
 import type { Category } from "./categories.js";
+import { addCounts } from "./counts.js";
 
 export interface CommentTally {
   comments: number;
@@ -25,11 +26,7 @@ export interface CategorisedComment {
 
 export const EMPTY_TALLY: CommentTally = { comments: 0, lines: 0, characters: 0 };
 
-const addTallies = (a: CommentTally, b: CommentTally): CommentTally => ({
-  comments: a.comments + b.comments,
-  lines: a.lines + b.lines,
-  characters: a.characters + b.characters,
-});
+const TALLY_KEYS: readonly (keyof CommentTally)[] = ["comments", "lines", "characters"];
 
 const LINE_BREAK = /\r\n|\r|\n/;
 
@@ -73,7 +70,7 @@ export function tallyComments(
     const tally = tallies.get(category) ?? EMPTY_TALLY;
     tallies.set(
       category,
-      addTallies(tally, {
+      addCounts(TALLY_KEYS, tally, {
         comments: 1,
         lines: text.split(LINE_BREAK).length,
         characters: text.length,

@@ -2,17 +2,32 @@ import { parseArgs } from "node:util";
 
 import { DEFAULT_REPORT_OPTIONS } from "./report.js";
 
-export interface ReportArgs {
-  dirA: string;
-  dirB: string;
-  out: string | undefined;
-  charactersPerToken: number;
-}
+export const Commands = {
+  Compare: "compare",
+  Count: "count",
+} as const;
 
-export type ParsedReportArgs = { ok: true; args: ReportArgs } | { ok: false; error: string };
+export type Command =
+  | {
+      name: typeof Commands.Compare;
+      dirA: string;
+      dirB: string;
+      out: string | undefined;
+      charactersPerToken: number;
+    }
+  | {
+      name: typeof Commands.Count;
+      dir: string;
+      out: string | undefined;
+      charactersPerToken: number;
+    };
 
-export const USAGE =
-  "Usage: pnpm bench:report -- <dirA> <dirB> [--out <dir>] [--chars-per-token <n>]";
+export type ParsedCommand = { ok: true; command: Command } | { ok: false; error: string };
+
+export const USAGE = [
+  "Usage: pnpm bench:report -- <dirA> <dirB> [--out <dir>] [--chars-per-token <n>]",
+  "       pnpm bench:count -- <dir> [--out <file>] [--chars-per-token <n>]",
+].join("\n");
 
 const ARGUMENT_SEPARATOR = "--";
 
@@ -29,14 +44,17 @@ const readArgs = (args: string[]) => {
   }
 };
 
-export function parseReportArgs(argv: readonly string[]): ParsedReportArgs {
-  const parsed = readArgs(argv[0] === ARGUMENT_SEPARATOR ? argv.slice(1) : [...argv]);
+const withoutSeparator = (args: readonly string[]): string[] =>
+  args[0] === ARGUMENT_SEPARATOR ? args.slice(1) : [...args];
+
+export function parseCommand(argv: readonly string[]): ParsedCommand {
+  const [name, ...rest] = argv;
+  if (name !== Commands.Compare && name !== Commands.Count) {
+    return { ok: false, error: `Give a command: ${Commands.Compare} or ${Commands.Count}.` };
+  }
+  const parsed = readArgs(withoutSeparator(rest));
   if (parsed instanceof Error) return { ok: false, error: parsed.message };
   const { values, positionals } = parsed;
-  const [dirA, dirB, ...extra] = positionals;
-  if (dirA === undefined || dirB === undefined || extra.length > 0) {
-    return { ok: false, error: "Give exactly two directories to compare." };
-  }
   const charactersPerToken =
     values["chars-per-token"] === undefined
       ? DEFAULT_REPORT_OPTIONS.charactersPerToken
@@ -44,5 +62,16 @@ export function parseReportArgs(argv: readonly string[]): ParsedReportArgs {
   if (!Number.isFinite(charactersPerToken) || charactersPerToken <= 0) {
     return { ok: false, error: "--chars-per-token needs a positive number." };
   }
-  return { ok: true, args: { dirA, dirB, out: values.out, charactersPerToken } };
+  if (name === Commands.Count) {
+    const [dir, ...extra] = positionals;
+    if (dir === undefined || extra.length > 0) {
+      return { ok: false, error: "Give exactly one directory to count." };
+    }
+    return { ok: true, command: { name, dir, out: values.out, charactersPerToken } };
+  }
+  const [dirA, dirB, ...extra] = positionals;
+  if (dirA === undefined || dirB === undefined || extra.length > 0) {
+    return { ok: false, error: "Give exactly two directories to compare." };
+  }
+  return { ok: true, command: { name, dirA, dirB, out: values.out, charactersPerToken } };
 }

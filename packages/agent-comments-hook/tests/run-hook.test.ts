@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { main } from "../src/cli.js";
-import type { FileLinter } from "../src/lint/file-linter.js";
 import { createEslintFileLinter } from "../src/lint/eslint-file-linter.js";
+import type { FileLinter } from "../src/lint/file-linter.js";
+import type { Environment } from "../src/tool-event.js";
 import { createFixtureProject, readHookEvent } from "./fixture-project.js";
 
 const commentedWidget = [
@@ -22,9 +23,18 @@ const geminiEvent = "gemini-cli-after-tool.json";
 
 const commentError = "src/widget.js:2 agent-comments/no-comments Comments are not allowed here.";
 
-async function runCommand(argv: readonly string[], stdin: string) {
+const silent = { exitCode: 0, stdout: "", stderr: "" };
+
+const additionalContext = (hookEventName: string, feedback: string) => ({
+  exitCode: 0,
+  stdout: JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext: feedback } }),
+  stderr: "",
+});
+
+async function runCommand(argv: readonly string[], stdin: string, env: Environment = {}) {
   const outcome = await main(argv, {
     cwd: process.cwd(),
+    env,
     readStdin: async () => stdin,
     createLinter: createEslintFileLinter,
   });
@@ -32,13 +42,13 @@ async function runCommand(argv: readonly string[], stdin: string) {
 }
 
 describe("Claude Code PostToolUse", () => {
-  it("exits 2 with the errors on stderr and nothing on stdout", async () => {
+  it("exits 0 with the errors as additional context on stdout", async () => {
     const project = await createFixtureProject({ "src/widget.js": commentedWidget });
     const stdin = await readHookEvent(claudeEvent, project, join(project, "src/widget.js"));
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual({ exitCode: 2, stdout: "", stderr: `${commentError}\n` });
+    expect(outcome).toEqual(additionalContext("PostToolUse", commentError));
   });
 
   it("exits 0 with no output when the file has no errors", async () => {
@@ -47,7 +57,33 @@ describe("Claude Code PostToolUse", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual({ exitCode: 0, stdout: "", stderr: "" });
+    expect(outcome).toEqual(silent);
+  });
+
+  it("resolves a relative file_path against the event's cwd", async () => {
+    const project = await createFixtureProject({ "src/widget.js": commentedWidget });
+    const stdin = await readHookEvent(claudeEvent, project, "src/widget.js");
+
+    const outcome = await runCommand(["--harness", "claude"], stdin);
+
+    expect(outcome).toEqual(additionalContext("PostToolUse", commentError));
+  });
+
+  it("lints from CLAUDE_PROJECT_DIR when the agent has moved into a subdirectory", async () => {
+    const project = await createFixtureProject({ "packages/lib/widget.js": commentedWidget });
+    const cwd = join(project, "packages/app");
+    const stdin = await readHookEvent(claudeEvent, cwd, "../lib/widget.js");
+
+    const outcome = await runCommand(["--harness", "claude"], stdin, {
+      CLAUDE_PROJECT_DIR: project,
+    });
+
+    expect(outcome).toEqual(
+      additionalContext(
+        "PostToolUse",
+        "packages/lib/widget.js:2 agent-comments/no-comments Comments are not allowed here.",
+      ),
+    );
   });
 });
 
@@ -58,112 +94,131 @@ describe("Gemini CLI AfterTool", () => {
 
     const outcome = await runCommand(["--harness", "gemini"], stdin);
 
-    expect(outcome.exitCode).toBe(0);
-    expect(outcome.stderr).toBe("");
-    expect(JSON.parse(outcome.stdout)).toEqual({
-      hookSpecificOutput: { hookEventName: "AfterTool", additionalContext: commentError },
-    });
+    expect(outcome).toEqual(additionalContext("AfterTool", commentError));
   });
 
-  it("exits 0 with no output when the file has no errors", async () => {
-    const project = await createFixtureProject({ "src/widget.js": cleanWidget });
-    const stdin = await readHookEvent(geminiEvent, project, "src/widget.js");
+  it("lints from GEMINI_PROJECT_DIR when the event's cwd is a subdirectory", async () => {
+    const project = await createFixtureProject({ "packages/lib/widget.js": commentedWidget });
+    const cwd = join(project, "packages/app");
+    const stdin = await readHookEvent(geminiEvent, cwd, "../lib/widget.js");
+
+    const outcome = await runCommand(["--harness", "gemini"], stdin, {
+      GEMINI_PROJECT_DIR: project,
+    });
+
+    expect(outcome).toEqual(
+      additionalContext(
+        "AfterTool",
+        "packages/lib/widget.js:2 agent-comments/no-comments Comments are not allowed here.",
+      ),
+    );
+  });
+
+  it.each([
+    ["errors", { "src/widget.js": commentedWidget }, "src/widget.js"],
+    ["no errors", { "src/widget.js": cleanWidget }, "src/widget.js"],
+    ["an unlinted file", { "notes.md": "# Notes\n" }, "notes.md"],
+    ["a missing file", {}, "src/deleted.js"],
+  ])("writes nothing or one JSON object to stdout for %s", async (_, files, filePath) => {
+    const project = await createFixtureProject(files);
+    const stdin = await readHookEvent(geminiEvent, project, filePath);
 
     const outcome = await runCommand(["--harness", "gemini"], stdin);
 
-    expect(outcome).toEqual({ exitCode: 0, stdout: "", stderr: "" });
+    expect(outcome.exitCode).toBe(0);
+    expect(outcome.stdout === "" || typeof JSON.parse(outcome.stdout) === "object").toBe(true);
+  });
+
+  it.each([
+    ["stdin that is not JSON", "not json"],
+    ["an event with no cwd", "{}"],
+  ])("writes nothing to stdout for %s", async (_, stdin) => {
+    const outcome = await runCommand(["--harness", "gemini"], stdin);
+
+    expect(outcome.exitCode).toBe(1);
+    expect(outcome.stdout).toBe("");
   });
 });
 
 describe("files the hook skips", () => {
-  it("skips a file whose extension is not linted, without starting ESLint", async () => {
-    const project = await createFixtureProject({ "notes.md": "# Notes\n" });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "notes.md"));
+  it("skips an event without tool_input, without starting ESLint", async () => {
+    const project = await createFixtureProject();
     const createLinter = vi.fn(createEslintFileLinter);
 
     const outcome = await main(["--harness", "claude"], {
       cwd: project,
-      readStdin: async () => stdin,
+      env: {},
+      readStdin: async () => JSON.stringify({ cwd: project, hook_event_name: "PostToolUse" }),
       createLinter,
     });
 
-    expect(outcome).toEqual({ exitCode: 0, stdout: "", stderr: "" });
+    expect(outcome).toEqual(silent);
     expect(createLinter).not.toHaveBeenCalled();
   });
 
-  it("skips a file the project's ESLint config ignores", async () => {
-    const project = await createFixtureProject({ "generated/widget.js": commentedWidget });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "generated/widget.js"));
+  it("does not lint the files the linter finds unlintable", async () => {
+    const project = await createFixtureProject({ "src/widget.js": commentedWidget });
+    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/widget.js"));
     const lint = vi.fn<FileLinter["lint"]>();
-    const linter: FileLinter = { isIgnored: async () => true, lint };
+    const linter: FileLinter = { lintableFiles: async () => [], lint };
 
     const outcome = await main(["--harness", "claude"], {
       cwd: project,
+      env: {},
       readStdin: async () => stdin,
       createLinter: async () => linter,
     });
 
-    expect(outcome).toEqual({ exitCode: 0, stdout: "", stderr: "" });
+    expect(outcome).toEqual(silent);
     expect(lint).not.toHaveBeenCalled();
   });
 
-  it("finds the ignored file through ESLint's own ignores", async () => {
-    const project = await createFixtureProject({ "generated/widget.js": commentedWidget });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "generated/widget.js"));
+  it.each([
+    ["a file no config block matches", { "notes.md": "# Notes\n" }, "notes.md"],
+    [
+      "a file the config ignores",
+      { "generated/widget.js": commentedWidget },
+      "generated/widget.js",
+    ],
+    ["a file that no longer exists", {}, "src/deleted.js"],
+  ])("skips %s", async (_, files, filePath) => {
+    const project = await createFixtureProject(files);
+    const stdin = await readHookEvent(claudeEvent, project, join(project, filePath));
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual({ exitCode: 0, stdout: "", stderr: "" });
-  });
-
-  it("skips a file that no longer exists", async () => {
-    const project = await createFixtureProject();
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/deleted.js"));
-
-    const outcome = await runCommand(["--harness", "claude"], stdin);
-
-    expect(outcome).toEqual({ exitCode: 0, stdout: "", stderr: "" });
-  });
-
-  it("lints extensions passed with --extensions", async () => {
-    const project = await createFixtureProject({ "src/widget.js": commentedWidget });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/widget.js"));
-
-    const outcome = await runCommand(["--harness", "claude", "--extensions", ".ts"], stdin);
-
-    expect(outcome).toEqual({ exitCode: 0, stdout: "", stderr: "" });
+    expect(outcome).toEqual(silent);
   });
 });
 
 describe("which errors are reported", () => {
   const unusedWidget = ["const unused = 1;", cleanWidget].join("\n");
 
-  it("reports only agent-comments rules by default", async () => {
+  it("reports only the agent-comments namespace by default", async () => {
     const project = await createFixtureProject({ "src/widget.js": unusedWidget });
     const stdin = await readHookEvent(claudeEvent, project, join(project, "src/widget.js"));
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual({ exitCode: 0, stdout: "", stderr: "" });
+    expect(outcome).toEqual(silent);
   });
 
   it("reports every rule with --all", async () => {
     const project = await createFixtureProject({ "src/widget.js": unusedWidget });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/widget.js"));
+    const stdin = await readHookEvent(geminiEvent, project, "src/widget.js");
 
-    const outcome = await runCommand(["--harness", "claude", "--all"], stdin);
+    const outcome = await runCommand(["--harness", "gemini", "--all"], stdin);
 
-    expect(outcome.exitCode).toBe(2);
-    expect(outcome.stderr).toMatch(/^src\/widget\.js:1 no-unused-vars /);
+    expect(outcome.stdout).toMatch(/src\/widget\.js:1 no-unused-vars /);
   });
 
-  it("reports the plugins passed with --only", async () => {
+  it("reports the namespace passed with --only", async () => {
     const project = await createFixtureProject({ "src/widget.js": commentedWidget });
     const stdin = await readHookEvent(claudeEvent, project, join(project, "src/widget.js"));
 
     const outcome = await runCommand(["--harness", "claude", "--only", "jsdoc"], stdin);
 
-    expect(outcome).toEqual({ exitCode: 0, stdout: "", stderr: "" });
+    expect(outcome).toEqual(silent);
   });
 
   it("lists the first --max-messages errors, then how many more there are", async () => {
@@ -173,13 +228,15 @@ describe("which errors are reported", () => {
 
     const outcome = await runCommand(["--harness", "claude", "--max-messages", "2"], stdin);
 
-    expect(outcome.stderr).toBe(
-      [
-        "src/widget.js:1 agent-comments/no-comments Comments are not allowed here.",
-        "src/widget.js:2 agent-comments/no-comments Comments are not allowed here.",
-        "+1 more",
-        "",
-      ].join("\n"),
+    expect(outcome).toEqual(
+      additionalContext(
+        "PostToolUse",
+        [
+          "src/widget.js:1 agent-comments/no-comments Comments are not allowed here.",
+          "src/widget.js:2 agent-comments/no-comments Comments are not allowed here.",
+          "+1 more",
+        ].join("\n"),
+      ),
     );
   });
 
@@ -193,7 +250,7 @@ describe("which errors are reported", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual({ exitCode: 0, stdout: "", stderr: "" });
+    expect(outcome).toEqual(silent);
   });
 });
 
@@ -206,7 +263,7 @@ describe("hook failures", () => {
     expect(outcome.stderr).toMatch(/^agent-comments-hook: the hook event on stdin is not JSON/);
   });
 
-  it.each(["cursor", "codex"])("says --harness %s is not supported yet", async (name) => {
+  it.each(["cursor", "codex", "aider"])("says --harness %s is not supported yet", async (name) => {
     const outcome = await runCommand(["--harness", name], "{}");
 
     expect(outcome).toEqual({

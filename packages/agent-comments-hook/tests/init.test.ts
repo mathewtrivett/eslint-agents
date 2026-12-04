@@ -8,20 +8,24 @@ import { main } from "../src/cli.js";
 import { createEslintFileLinter } from "../src/lint/eslint-file-linter.js";
 import { createFixtureProject } from "./fixture-project.js";
 
-const claudeHook = {
-  matcher: "Edit|Write",
-  hooks: [
-    {
-      type: "command",
-      command: "node",
-      args: [
-        "${CLAUDE_PROJECT_DIR}/node_modules/agent-comments-hook/dist/bin.js",
-        "--harness",
-        "claude",
-      ],
-    },
+const installedPackage = {
+  "node_modules/agent-comments-hook/package.json": JSON.stringify({
+    name: "agent-comments-hook",
+    bin: { "agent-comments-hook": "./dist/bin.js" },
+  }),
+};
+
+const claudeHandler = {
+  type: "command",
+  command: "node",
+  args: [
+    "${CLAUDE_PROJECT_DIR}/node_modules/agent-comments-hook/dist/bin.js",
+    "--harness",
+    "claude",
   ],
 };
+
+const claudeHook = { matcher: "Edit|Write", hooks: [claudeHandler] };
 
 const geminiHook = {
   matcher: "write_file|replace",
@@ -35,9 +39,10 @@ const geminiHook = {
   ],
 };
 
-async function init(project: string, argv: readonly string[]) {
+async function init(projectDir: string, argv: readonly string[]) {
   const outcome = await main(["init", ...argv], {
-    cwd: project,
+    cwd: projectDir,
+    env: {},
     readStdin: async () => "",
     createLinter: createEslintFileLinter,
   });
@@ -49,9 +54,17 @@ async function readSettings(project: string, path: string): Promise<unknown> {
   return JSON.parse(text);
 }
 
+async function projectWithSettings(path: string, settings: unknown): Promise<string> {
+  const project = await createFixtureProject({
+    ...installedPackage,
+    [path]: JSON.stringify(settings),
+  });
+  return project;
+}
+
 describe("init", () => {
   it("creates .claude/settings.json with a PostToolUse hook", async () => {
-    const project = await createFixtureProject();
+    const project = await createFixtureProject(installedPackage);
 
     const outcome = await init(project, ["--harness", "claude"]);
 
@@ -66,7 +79,10 @@ describe("init", () => {
   });
 
   it("fills an empty .gemini/settings.json with an AfterTool hook", async () => {
-    const project = await createFixtureProject({ ".gemini/settings.json": "" });
+    const project = await createFixtureProject({
+      ...installedPackage,
+      ".gemini/settings.json": "",
+    });
 
     const outcome = await init(project, ["--harness", "gemini"]);
 
@@ -77,7 +93,7 @@ describe("init", () => {
   });
 
   it("installs every supported harness when none is passed", async () => {
-    const project = await createFixtureProject();
+    const project = await createFixtureProject(installedPackage);
 
     const outcome = await init(project, []);
 
@@ -86,15 +102,49 @@ describe("init", () => {
     expect(existsSync(join(project, ".gemini/settings.json"))).toBe(true);
   });
 
+  it("points at the package where a workspace hoisted it", async () => {
+    const root = await createFixtureProject({ ...installedPackage, "apps/web/index.js": "" });
+    const projectDir = join(root, "apps/web");
+
+    await init(projectDir, ["--harness", "claude"]);
+
+    await expect(readSettings(projectDir, ".claude/settings.json")).resolves.toEqual({
+      hooks: {
+        PostToolUse: [
+          {
+            ...claudeHook,
+            hooks: [
+              {
+                ...claudeHandler,
+                args: [
+                  "${CLAUDE_PROJECT_DIR}/../../node_modules/agent-comments-hook/dist/bin.js",
+                  "--harness",
+                  "claude",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it("fails and writes nothing when the package is not installed", async () => {
+    const project = await createFixtureProject();
+
+    const outcome = await init(project, ["--harness", "claude"]);
+
+    expect(outcome.exitCode).toBe(1);
+    expect(outcome.stderr).toMatch(/agent-comments-hook is not installed in /);
+    expect(existsSync(join(project, ".claude"))).toBe(false);
+  });
+
   it("keeps existing settings and unrelated hooks", async () => {
     const formatter = { matcher: "Edit", hooks: [{ type: "command", command: "prettier" }] };
     const notifier = { hooks: [{ type: "command", command: "notify-send done" }] };
-    const existing = {
+    const project = await projectWithSettings(".claude/settings.json", {
       permissions: { allow: ["Bash(pnpm test)"] },
       hooks: { PostToolUse: [formatter], Stop: [notifier] },
-    };
-    const project = await createFixtureProject({
-      ".claude/settings.json": JSON.stringify(existing),
     });
 
     await init(project, ["--harness", "claude"]);
@@ -106,7 +156,7 @@ describe("init", () => {
   });
 
   it("changes nothing when it runs a second time", async () => {
-    const project = await createFixtureProject();
+    const project = await createFixtureProject(installedPackage);
     await init(project, ["--harness", "claude", "--harness", "gemini"]);
     const claudeText = await readFile(join(project, ".claude/settings.json"), "utf8");
     const geminiText = await readFile(join(project, ".gemini/settings.json"), "utf8");
@@ -128,8 +178,34 @@ describe("init", () => {
     );
   });
 
+  it.each([
+    ["a field the user added", { ...claudeHandler, timeout: 30 }],
+    ["a command the user changed", { type: "command", command: "npx agent-comments-hook -h" }],
+  ])("leaves a Claude Code hook with %s untouched", async (_, handler) => {
+    const settings = { hooks: { PostToolUse: [{ matcher: "Edit", hooks: [handler] }] } };
+    const project = await projectWithSettings(".claude/settings.json", settings);
+
+    const outcome = await init(project, ["--harness", "claude"]);
+
+    expect(outcome.stdout).toBe(".claude/settings.json already runs agent-comments-hook.\n");
+    await expect(readSettings(project, ".claude/settings.json")).resolves.toEqual(settings);
+  });
+
+  it.each([
+    ["a field the user added", { ...geminiHook.hooks[0], timeout: 5000 }],
+    ["a command the user changed", { name: "agent-comments-hook", type: "command", command: "x" }],
+  ])("leaves a Gemini CLI hook with %s untouched", async (_, handler) => {
+    const settings = { hooks: { AfterTool: [{ matcher: "replace", hooks: [handler] }] } };
+    const project = await projectWithSettings(".gemini/settings.json", settings);
+
+    const outcome = await init(project, ["--harness", "gemini"]);
+
+    expect(outcome.stdout).toBe(".gemini/settings.json already runs agent-comments-hook.\n");
+    await expect(readSettings(project, ".gemini/settings.json")).resolves.toEqual(settings);
+  });
+
   it("prints the resulting JSON and writes nothing with --dry-run", async () => {
-    const project = await createFixtureProject();
+    const project = await createFixtureProject(installedPackage);
 
     const outcome = await init(project, ["--harness", "claude", "--dry-run"]);
 
@@ -142,8 +218,20 @@ describe("init", () => {
     expect(existsSync(join(project, ".claude"))).toBe(false);
   });
 
+  it("says the hook is present with --dry-run instead of printing the JSON", async () => {
+    const project = await createFixtureProject(installedPackage);
+    await init(project, ["--harness", "claude"]);
+
+    const outcome = await init(project, ["--harness", "claude", "--dry-run"]);
+
+    expect(outcome.stdout).toBe(".claude/settings.json already runs agent-comments-hook.\n");
+  });
+
   it("leaves a file it cannot read as JSON untouched", async () => {
-    const project = await createFixtureProject({ ".claude/settings.json": "{ not json" });
+    const project = await createFixtureProject({
+      ...installedPackage,
+      ".claude/settings.json": "{ not json",
+    });
 
     const outcome = await init(project, ["--harness", "claude"]);
 
@@ -155,7 +243,7 @@ describe("init", () => {
   });
 
   it("says Cursor is not supported yet", async () => {
-    const project = await createFixtureProject();
+    const project = await createFixtureProject(installedPackage);
 
     const outcome = await init(project, ["--harness", "cursor"]);
 

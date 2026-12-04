@@ -6,6 +6,7 @@ import { createEslintFileLinter } from "./lint/eslint-file-linter.js";
 
 const outcome = await main(process.argv.slice(2), {
   cwd: process.cwd(),
+  env: process.env,
   readStdin: () => text(process.stdin),
   createLinter: createEslintFileLinter,
 });

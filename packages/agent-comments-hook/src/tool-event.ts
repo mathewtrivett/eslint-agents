@@ -2,15 +2,22 @@ import { resolve } from "node:path";
 
 import { isRecord } from "./json.js";
 
+export type Environment = Readonly<Record<string, string | undefined>>;
+
 export interface ToolEvent {
-  readonly cwd: string;
+  readonly projectDir: string;
   readonly filePaths: readonly string[];
 }
 
-export function readToolInputFilePath(payload: unknown): ToolEvent | undefined {
-  if (!isRecord(payload) || typeof payload.cwd !== "string") return undefined;
-  const cwd = payload.cwd;
-  const toolInput = payload.tool_input;
-  const filePath = isRecord(toolInput) ? toolInput.file_path : undefined;
-  return { cwd, filePaths: typeof filePath === "string" ? [resolve(cwd, filePath)] : [] };
-}
+export type ReadToolEvent = (payload: unknown, env: Environment) => ToolEvent | undefined;
+
+export const readToolInputFilePath =
+  (projectDirVariable: string): ReadToolEvent =>
+  (payload, env) => {
+    if (!isRecord(payload) || typeof payload.cwd !== "string") return undefined;
+    const cwd = payload.cwd;
+    const projectDir = env[projectDirVariable] || cwd;
+    const toolInput = payload.tool_input;
+    const filePath = isRecord(toolInput) ? toolInput.file_path : undefined;
+    return { projectDir, filePaths: typeof filePath === "string" ? [resolve(cwd, filePath)] : [] };
+  };

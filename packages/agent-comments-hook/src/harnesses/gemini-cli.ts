@@ -1,31 +1,29 @@
 import { posix } from "node:path";
 
 import type { Harness } from "../harness.js";
-import { installedBinPath } from "../installed-bin.js";
+import { isRecord } from "../json.js";
+import { packageName } from "../package-name.js";
 import { readToolInputFilePath } from "../tool-event.js";
+import { reportAsAdditionalContext } from "./additional-context.js";
 
 const hookEventName = "AfterTool";
+const projectDirVariable = "GEMINI_PROJECT_DIR";
 
 export const geminiCli: Harness = {
   name: "gemini",
   adapter: {
-    readEvent: readToolInputFilePath,
-    report: (feedback) => ({
-      exitCode: 0,
-      stdout: JSON.stringify({
-        hookSpecificOutput: { hookEventName, additionalContext: feedback },
-      }),
-      stderr: "",
-    }),
+    readEvent: readToolInputFilePath(projectDirVariable),
+    report: reportAsAdditionalContext(hookEventName),
   },
   installation: {
     settingsPath: posix.join(".gemini", "settings.json"),
     event: hookEventName,
     matcher: "write_file|replace",
-    handler: {
-      name: "agent-comments-hook",
+    handler: (binPath) => ({
+      name: packageName,
       type: "command",
-      command: `node "${posix.join("$GEMINI_PROJECT_DIR", installedBinPath)}" --harness gemini`,
-    },
+      command: `node "$${projectDirVariable}/${binPath}" --harness gemini`,
+    }),
+    isHandler: (entry) => isRecord(entry) && entry.name === packageName,
   },
 };

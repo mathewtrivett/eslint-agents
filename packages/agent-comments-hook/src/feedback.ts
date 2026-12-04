@@ -7,21 +7,19 @@ const unnamedRule = "eslint";
 
 export function isReported(error: LintError, reportedRules: ReportedRules): boolean {
   if (reportedRules.scope === "all") return true;
-  const ruleId = error.ruleId;
-  if (ruleId === null) return false;
-  return reportedRules.plugins.some((plugin) => ruleId.startsWith(`${plugin}/`));
+  return error.ruleId?.startsWith(`${reportedRules.namespace}/`) ?? false;
 }
 
 export function formatFeedback(
   errors: readonly LintError[],
-  cwd: string,
+  projectDir: string,
   maxMessages: number,
 ): string {
   const lines = errors
     .slice(0, maxMessages)
     .map(
       (error) =>
-        `${relative(cwd, error.filePath)}:${error.line} ${error.ruleId ?? unnamedRule} ${error.message}`,
+        `${relative(projectDir, error.filePath)}:${error.line} ${error.ruleId ?? unnamedRule} ${error.message}`,
     );
   const hidden = errors.length - lines.length;
   return [...lines, ...(hidden > 0 ? [`+${hidden} more`] : [])].join("\n");

@@ -1,5 +1,3 @@
-import { isDeepStrictEqual } from "node:util";
-
 import type { HookInstallation } from "../harness.js";
 import { isRecord } from "../json.js";
 
@@ -7,12 +5,16 @@ export type MergedSettings =
   | { readonly status: "added" | "present"; readonly settings: Readonly<Record<string, unknown>> }
   | { readonly status: "invalid"; readonly reason: string };
 
-const holdsHandler = (group: unknown, handler: HookInstallation["handler"]): boolean =>
+const holdsHandler = (group: unknown, installation: HookInstallation): boolean =>
   isRecord(group) &&
   Array.isArray(group.hooks) &&
-  group.hooks.some((existing) => isDeepStrictEqual(existing, handler));
+  group.hooks.some((entry) => installation.isHandler(entry));
 
-export function mergeHook(settings: unknown, installation: HookInstallation): MergedSettings {
+export function mergeHook(
+  settings: unknown,
+  installation: HookInstallation,
+  binPath: string,
+): MergedSettings {
   const current = settings ?? {};
   if (!isRecord(current)) return { status: "invalid", reason: "the file is not a JSON object" };
   const hooks = current.hooks ?? {};
@@ -22,11 +24,11 @@ export function mergeHook(settings: unknown, installation: HookInstallation): Me
     return { status: "invalid", reason: `"hooks.${installation.event}" is not an array` };
   }
 
-  if (groups.some((group) => holdsHandler(group, installation.handler))) {
+  if (groups.some((group) => holdsHandler(group, installation))) {
     return { status: "present", settings: current };
   }
 
-  const group = { matcher: installation.matcher, hooks: [installation.handler] };
+  const group = { matcher: installation.matcher, hooks: [installation.handler(binPath)] };
   return {
     status: "added",
     settings: { ...current, hooks: { ...hooks, [installation.event]: [...groups, group] } },

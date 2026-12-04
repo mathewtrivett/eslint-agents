@@ -8,26 +8,27 @@ import { initHooks } from "./install/init-hooks.js";
 import { describeError } from "./json.js";
 import type { CreateFileLinter } from "./lint/file-linter.js";
 import { runHook } from "./run-hook.js";
+import type { Environment } from "./tool-event.js";
 
 export interface CommandContext {
   readonly cwd: string;
+  readonly env: Environment;
   readonly readStdin: () => Promise<string>;
   readonly createLinter: CreateFileLinter;
 }
 
 export const usage = [
   "Usage:",
-  "  agent-comments-hook --harness <claude|gemini> [--only <plugin>]... [--all]",
-  "                      [--max-messages <n>] [--extensions <.js,.ts,...>]",
+  "  agent-comments-hook --harness <claude|gemini> [--only <namespace> | --all]",
+  "                      [--max-messages <n>]",
   "  agent-comments-hook init [--harness <claude|gemini>]... [--dry-run]",
 ].join("\n");
 
 const argumentOptions = {
   harness: { type: "string", multiple: true },
-  only: { type: "string", multiple: true },
+  only: { type: "string" },
   all: { type: "boolean" },
   "max-messages": { type: "string" },
-  extensions: { type: "string" },
   "dry-run": { type: "boolean" },
   help: { type: "boolean" },
 } as const;
@@ -52,20 +53,11 @@ function readMaxMessages(value: string | undefined): number | undefined {
   return Number.isInteger(count) && count > 0 ? count : undefined;
 }
 
-function readReportedRules(all: boolean | undefined, only: string[] | undefined): ReportedRules {
+function readReportedRules(all: boolean | undefined, only: string | undefined): ReportedRules {
   if (all === true) return { scope: "all" };
   if (only === undefined) return defaultHookOptions.reportedRules;
-  return { scope: "plugins", plugins: only };
+  return { scope: "namespace", namespace: only };
 }
-
-const readExtensions = (value: string | undefined): readonly string[] =>
-  value === undefined
-    ? defaultHookOptions.extensions
-    : value
-        .split(",")
-        .map((extension) => extension.trim())
-        .filter((extension) => extension !== "")
-        .map((extension) => (extension.startsWith(".") ? extension : `.${extension}`));
 
 const parseArgumentsStrictly = (argv: readonly string[]) =>
   parseArgs({ args: [...argv], options: argumentOptions, allowPositionals: true });
@@ -103,7 +95,7 @@ export async function main(
     const lookup = findHarnesses(names);
     if (!lookup.found) return failedOutcome(lookup.reason);
     return initHooks({
-      cwd: context.cwd,
+      projectDir: context.cwd,
       harnesses: lookup.harnesses,
       dryRun: values["dry-run"] === true,
     });
@@ -120,10 +112,15 @@ export async function main(
   if (maxMessages === undefined) return usageFailure("--max-messages takes a positive integer.");
 
   const options: HookOptions = {
-    extensions: readExtensions(values.extensions),
     reportedRules: readReportedRules(values.all, values.only),
     maxMessages,
   };
   const stdin = await context.readStdin();
-  return runHook({ harness: lookup.harness, stdin, options, createLinter: context.createLinter });
+  return runHook({
+    harness: lookup.harness,
+    stdin,
+    env: context.env,
+    options,
+    createLinter: context.createLinter,
+  });
 }

@@ -521,7 +521,7 @@ function writeSummary(files, markdown) {
 var EMPTY_SUPPRESSIONS = "{}";
 var EMPTY_DIFF = { rules: [], total: { before: 0, after: 0, change: 0 } };
 var FAILED = { failed: true, remaining: 0, diff: EMPTY_DIFF };
-var normalizeLocation = (location) => posix2.normalize(location.replaceAll("\\", "/")).replace(/^\.\//, "");
+var normalizeLocation = (location) => posix2.normalize(location.replaceAll("\\", "/")).replace(/^\.\//, "").replace(/\/$/, "");
 var reportSubject = (inputs) => ({
   workingDirectory: normalizeLocation(inputs.workingDirectory),
   suppressionsLocation: normalizeLocation(inputs.suppressionsLocation),
@@ -569,9 +569,10 @@ async function checkPullRequest(context, event, suppressed) {
   }
   const base = selectRules(mergeBase ?? [], inputs.rules);
   const increases = mergeBase === void 0 ? [] : findIncreases(base, selectRules(suppressed.committed, inputs.rules));
+  const { workingDirectory } = reportSubject(inputs);
   for (const increase of increases) {
     context.logger.error(
-      `${increase.file}: ${increase.rule} suppressions went from ${increase.base} to ${increase.head}. Fix the new violations instead of suppressing them.`
+      `${posix2.join(workingDirectory, increase.file)}: ${increase.rule} suppressions went from ${increase.base} to ${increase.head}. Fix the new violations instead of suppressing them.`
     );
   }
   const diff = diffByRule(base, selectRules(suppressed.pruned, inputs.rules));
@@ -591,7 +592,8 @@ function checkUnpruned(context, suppressed) {
   if (unpruned === 0) {
     return false;
   }
-  const message = `Suppressions in ${suppressed.location} that no longer occur: ${unpruned}. Run \`eslint --prune-suppressions\` and commit the file.`;
+  const { workingDirectory } = reportSubject(context.inputs);
+  const message = `Suppressions in ${posix2.join(workingDirectory, suppressed.location)} that no longer occur: ${unpruned}. Run \`eslint --prune-suppressions\` and commit the file.`;
   if (context.inputs.unpruned === UNPRUNED_POLICIES.fail) {
     context.logger.error(message);
     return true;

@@ -338,7 +338,17 @@ describe("normalizeLocation", () => {
     ["eslint-suppressions.json", "eslint-suppressions.json"],
     ["./config/suppressions.json", "config/suppressions.json"],
     ["config\\suppressions.json", "config/suppressions.json"],
+    ["apps/web/", "apps/web"],
+    [".", "."],
   ])("normalizes %s", (location, expected) => {
     expect(normalizeLocation(location)).toBe(expected);
+  });
+});
+
+describe("reportSubject", () => {
+  it("gives a working directory with a trailing slash the same marker", () => {
+    expect(reportMarker(reportSubject(inputs({ workingDirectory: "apps/web/" })))).toBe(
+      reportMarker(reportSubject(inputs({ workingDirectory: "apps/web" }))),
+    );
   });
 });

@@ -112,7 +112,7 @@ A pull request opened with `GITHUB_TOKEN` does not start `pull_request` workflow
 | ----------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `working-directory`     | `.`                                 | The directory to run ESLint in, relative to the repository root. ESLint must be installed there or above it.     |
 | `rules`                 | empty                               | Rule IDs, or plugin prefixes that end in `/`, separated by commas, spaces or new lines. Empty counts every rule. |
-| `suppressions-location` | `eslint-suppressions.json`          | The suppressions file, relative to `working-directory`. It must be a file.                                       |
+| `suppressions-location` | `eslint-suppressions.json`          | The suppressions file, relative to `working-directory`.                                                          |
 | `unpruned`              | `fail`                              | `fail` or `warn`. What to do when suppressions could be pruned but were not. Increases always fail.              |
 | `comment`               | `true`                              | Write the report as a pull request comment. When `false`, the report goes to the job summary.                    |
 | `auto-prune`            | `false`                             | On a push to the default branch, prune the file and open a pull request with it.                                 |

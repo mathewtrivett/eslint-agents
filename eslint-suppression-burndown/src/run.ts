@@ -65,7 +65,7 @@ const EMPTY_DIFF: SuppressionDiff = { rules: [], total: { before: 0, after: 0, c
 const FAILED: RunOutcome = { failed: true, remaining: 0, diff: EMPTY_DIFF };
 
 export const normalizeLocation = (location: string): string =>
-  posix.normalize(location.replaceAll("\\", "/")).replace(/^\.\//, "");
+  posix.normalize(location.replaceAll("\\", "/")).replace(/^\.\//, "").replace(/\/$/, "");
 
 export const reportSubject = (inputs: Inputs): ReportSubject => ({
   workingDirectory: normalizeLocation(inputs.workingDirectory),
@@ -136,9 +136,10 @@ async function checkPullRequest(
     mergeBase === undefined
       ? []
       : findIncreases(base, selectRules(suppressed.committed, inputs.rules));
+  const { workingDirectory } = reportSubject(inputs);
   for (const increase of increases) {
     context.logger.error(
-      `${increase.file}: ${increase.rule} suppressions went from ${increase.base} to ${increase.head}. Fix the new violations instead of suppressing them.`,
+      `${posix.join(workingDirectory, increase.file)}: ${increase.rule} suppressions went from ${increase.base} to ${increase.head}. Fix the new violations instead of suppressing them.`,
     );
   }
   const diff = diffByRule(base, selectRules(suppressed.pruned, inputs.rules));
@@ -159,7 +160,8 @@ function checkUnpruned(context: RunContext, suppressed: Suppressed): boolean {
   if (unpruned === 0) {
     return false;
   }
-  const message = `Suppressions in ${suppressed.location} that no longer occur: ${unpruned}. Run \`eslint --prune-suppressions\` and commit the file.`;
+  const { workingDirectory } = reportSubject(context.inputs);
+  const message = `Suppressions in ${posix.join(workingDirectory, suppressed.location)} that no longer occur: ${unpruned}. Run \`eslint --prune-suppressions\` and commit the file.`;
   if (context.inputs.unpruned === UNPRUNED_POLICIES.fail) {
     context.logger.error(message);
     return true;

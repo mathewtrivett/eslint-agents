@@ -15,7 +15,7 @@ inputs:
     required: false
     default: ""
   suppressions-location:
-    description: The suppressions file, relative to working-directory. Pass the same path to ESLint's --suppressions-location.
+    description: The suppressions file, relative to working-directory.
     required: false
     default: eslint-suppressions.json
   unpruned:

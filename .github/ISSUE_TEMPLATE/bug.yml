@@ -1,5 +1,5 @@
 name: Bug
-description: A package or the ratchet action does something wrong, crashes or rejects a valid config.
+description: A package or the eslint-suppression-burndown action does something wrong, crashes or rejects a valid config.
 labels: ["bug"]
 body:
   - type: dropdown
@@ -9,7 +9,7 @@ body:
       options:
         - eslint-plugin-agent-comments
         - eslint-agents-hook
-        - ratchet action
+        - eslint-suppression-burndown
     validations:
       required: true
   - type: input

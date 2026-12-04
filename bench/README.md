@@ -69,6 +69,10 @@ pnpm bench:count -- "$RUN" --baseline bench/fixtures/shop --out bench.json
 
 `bench:count` writes the counts of one run as JSON for [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) with `tool: customSmallerIsBetter`. Each entry has `name`, `unit` and `value`. There is one entry per category, named `comments/<category>`, with the number of comments, then `total/comments`, `total/lines` and `total/tokens`. `--baseline` works as in the report. Without `--out`, the JSON goes to stdout.
 
+## Results
+
+Each experiment's scores and setup are in a folder in [results/](results/), named by date and model.
+
 ## How it counts
 
 The report lints every JavaScript and TypeScript file in each directory with every rule of the plugin that names a target in `meta.docs.target`. The target is the category. The plugin gives every comment exactly one target, so each comment is reported by one rule. `no-comments` names no target, so it is left out. `dist/`, `coverage/` and `node_modules/` are skipped.

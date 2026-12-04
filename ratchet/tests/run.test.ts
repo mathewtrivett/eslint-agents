@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EVENT_KINDS, type ActionEvent } from "../src/event.js";
-import { MODES, type Inputs } from "../src/inputs.js";
-import { REPORT_MARKER } from "../src/report.js";
-import { normalizeLocation, runRatchet } from "../src/run.js";
+import { UNPRUNED_POLICIES, type Inputs } from "../src/inputs.js";
+import { reportMarker } from "../src/report.js";
+import { normalizeLocation, reportSubject, runRatchet } from "../src/run.js";
 import type { SuppressionLinter } from "../src/suppression-linter.js";
 import type { Logger } from "../src/workflow.js";
 import {
@@ -36,9 +36,10 @@ const suppressions = (counts: Record<string, Record<string, number>>): string =>
   );
 
 const inputs = (overrides: Partial<Inputs> = {}): Inputs => ({
+  workingDirectory: ".",
   rules: [],
   suppressionsLocation: "eslint-suppressions.json",
-  mode: MODES.fail,
+  unpruned: UNPRUNED_POLICIES.fail,
   comment: true,
   autoPrune: false,
   pruneBranch: "eslint-ratchet/prune-suppressions",
@@ -46,10 +47,19 @@ const inputs = (overrides: Partial<Inputs> = {}): Inputs => ({
   ...overrides,
 });
 
-const silentLogger = (): Logger & { errors: string[] } => {
+const silentLogger = (): Logger & { errors: string[]; warnings: string[] } => {
   const errors: string[] = [];
-  return { errors, info: () => {}, warning: () => {}, error: (message) => errors.push(message) };
+  const warnings: string[] = [];
+  return {
+    errors,
+    warnings,
+    info: () => {},
+    warning: (message) => warnings.push(message),
+    error: (message) => errors.push(message),
+  };
 };
+
+const MARKER = reportMarker(reportSubject(inputs()));
 
 interface Project {
   history: InMemorySourceHistory;
@@ -148,7 +158,7 @@ describe("runRatchet", () => {
       suppressions({ "src/b.js": { "agent-comments/no-comments": 2 } }),
     );
 
-    const { outcome } = await run(project, PULL_REQUEST, { mode: MODES.warn });
+    const { outcome } = await run(project, PULL_REQUEST, { unpruned: UNPRUNED_POLICIES.warn });
 
     expect(outcome).toEqual({
       failed: false,
@@ -184,7 +194,7 @@ describe("runRatchet", () => {
     const project = createProject();
     project.github.comments.push({
       id: 99,
-      body: `${REPORT_MARKER} quoted by a person`,
+      body: `${MARKER} quoted by a person`,
       author: { login: "octocat", type: "User" },
     });
 
@@ -193,6 +203,47 @@ describe("runRatchet", () => {
 
     expect(project.github.comments).toHaveLength(2);
     expect(project.github.comments[1]?.author).toEqual(ACTIONS_BOT);
+    expect(project.github.comments[1]?.body.startsWith(MARKER)).toBe(true);
+  });
+
+  it("keeps one comment per working directory, file and rule filter", async () => {
+    const project = createProject();
+
+    await run(project, PULL_REQUEST);
+    await run(project, PULL_REQUEST, { rules: ["agent-comments/"] });
+    await run(project, PULL_REQUEST, { rules: ["agent-comments/"] });
+
+    expect(project.github.comments).toHaveLength(2);
+  });
+
+  it("reports the head counts as the starting point when the merge base has no file", async () => {
+    const project = createProject();
+    project.history.commits.set(MERGE_BASE, new Map());
+
+    const { outcome, logger } = await run(project, PULL_REQUEST);
+
+    expect(outcome).toEqual({
+      failed: false,
+      remaining: 2,
+      diff: {
+        rules: [{ rule: "agent-comments/no-comments", before: 0, after: 2, change: 2 }],
+        total: { before: 0, after: 2, change: 2 },
+      },
+    });
+    expect(logger.errors).toEqual([]);
+    expect(logger.warnings).toEqual([]);
+    expect(project.github.comments[0]?.body).toContain("these counts are the starting point");
+  });
+
+  it("warns when the file is missing but the merge base has one", async () => {
+    const project = createProject();
+    project.workingTree.files.delete("eslint-suppressions.json");
+
+    const { logger } = await run(project, PULL_REQUEST);
+
+    expect(logger.warnings).toEqual([
+      "eslint-suppressions.json is missing, but the merge base has one. Check suppressions-location and working-directory.",
+    ]);
   });
 
   it("writes the report to the job summary when the token cannot write", async () => {
@@ -202,7 +253,7 @@ describe("runRatchet", () => {
 
     expect(outcome.failed).toBe(false);
     expect(logger.errors).toEqual([]);
-    expect(summary()).toContain(REPORT_MARKER);
+    expect(summary()).toContain(MARKER);
   });
 
   it("writes the report to the job summary when comments are off", async () => {
@@ -249,20 +300,6 @@ describe("runRatchet with auto-prune on a push to the default branch", () => {
     expect(project.github.branches.size).toBe(0);
   });
 
-  it("refuses a protected prune-branch", async () => {
-    const project = prunable();
-    project.github.protectedBranches.add("release");
-
-    const { outcome, logger } = await run(project, PUSH, {
-      autoPrune: true,
-      pruneBranch: "release",
-    });
-
-    expect(outcome.failed).toBe(true);
-    expect(logger.errors).toEqual([expect.stringContaining("is protected")]);
-    expect(project.github.fileUpdates).toEqual([]);
-  });
-
   it("opens no pull request when nothing can be pruned", async () => {
     const project = createProject();
 
@@ -274,6 +311,34 @@ describe("runRatchet with auto-prune on a push to the default branch", () => {
       diff: { rules: [], total: { before: 2, after: 2, change: 0 } },
     });
     expect(project.github.pullRequests).toEqual([]);
+  });
+
+  it("updates the open pull request's body on the next prune", async () => {
+    const project = prunable();
+    await run(project, PUSH, { autoPrune: true });
+    project.workingTree.files.set(
+      "eslint-suppressions.json",
+      suppressions({ "src/a.js": { "agent-comments/no-comments": 5 } }),
+    );
+
+    await run(project, PUSH, { autoPrune: true });
+
+    expect(project.github.pullRequests).toHaveLength(1);
+    expect(project.github.pullRequests[0]?.body).toContain(
+      "| `agent-comments/no-comments` | 5 | 1 | -4 |",
+    );
+  });
+
+  it("closes the open pull request when nothing is left to prune", async () => {
+    const project = prunable();
+    await run(project, PUSH, { autoPrune: true });
+    const pruned = suppressions({ "src/a.js": { "agent-comments/no-comments": 1 } });
+    project.workingTree.files.set("eslint-suppressions.json", pruned);
+
+    const { outcome } = await run(project, PUSH, { autoPrune: true });
+
+    expect(outcome.failed).toBe(false);
+    expect(project.github.pullRequests[0]?.state).toBe("closed");
   });
 });
 

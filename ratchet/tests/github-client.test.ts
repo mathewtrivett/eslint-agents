@@ -93,26 +93,21 @@ describe("createRestGitHubClient", () => {
     ]);
   });
 
-  it("finds the token's login, or undefined when the token is an installation token", async () => {
-    respond = () => ({ status: 200, body: { login: "octocat" } });
-    expect(await client.findAuthenticatedLogin()).toBe("octocat");
+  it("updates a pull request's body and closes a pull request", async () => {
+    await client.updatePullRequestBody(8, "new body");
+    await client.closePullRequest(8);
 
-    respond = () => ({ status: 403, body: { message: "Resource not accessible by integration" } });
-    expect(await client.findAuthenticatedLogin()).toBeUndefined();
-    expect(requests.map((request) => request.url)).toEqual(["/user", "/user"]);
-  });
-
-  it("reads whether a branch is protected", async () => {
-    respond = (request) =>
-      request.url.endsWith("/branches/main")
-        ? { status: 200, body: { name: "main", protected: true } }
-        : { status: 404, body: { message: "Branch not found" } };
-
-    expect(await client.isProtectedBranch("main")).toBe(true);
-    expect(await client.isProtectedBranch("eslint-ratchet/prune")).toBe(false);
-    expect(requests.map((request) => request.url)).toEqual([
-      "/repos/octo/repo/branches/main",
-      "/repos/octo/repo/branches/eslint-ratchet/prune",
+    expect(requests).toEqual([
+      expect.objectContaining({
+        method: "PATCH",
+        url: "/repos/octo/repo/pulls/8",
+        body: { body: "new body" },
+      }),
+      expect.objectContaining({
+        method: "PATCH",
+        url: "/repos/octo/repo/pulls/8",
+        body: { state: "closed" },
+      }),
     ]);
   });
 

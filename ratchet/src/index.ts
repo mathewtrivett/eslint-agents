@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { parseEvent, readRepository } from "./event.js";
 import { createRestGitHubClient } from "./github-client.js";
 import { readInputs, type Environment } from "./inputs.js";
@@ -14,7 +15,7 @@ const readEventPayload = (environment: Environment): unknown => {
   return path === undefined ? {} : JSON.parse(readFileSync(path, "utf8"));
 };
 
-async function main(environment: Environment, cwd: string): Promise<boolean> {
+async function main(environment: Environment, workspace: string): Promise<boolean> {
   const logger = createWorkflowLogger((line) => process.stdout.write(`${line}\n`));
   const files: WorkflowFiles = {
     outputPath: environment.GITHUB_OUTPUT,
@@ -22,6 +23,7 @@ async function main(environment: Environment, cwd: string): Promise<boolean> {
   };
   try {
     const inputs = readInputs(environment);
+    const cwd = resolve(workspace, inputs.workingDirectory);
     const eslint = findInstalledEslint(cwd);
     const outcome = await runRatchet({
       inputs,
@@ -48,5 +50,5 @@ async function main(environment: Environment, cwd: string): Promise<boolean> {
   }
 }
 
-const succeeded = await main(process.env, process.cwd());
+const succeeded = await main(process.env, process.env.GITHUB_WORKSPACE ?? process.cwd());
 process.exitCode = succeeded ? 0 : 1;

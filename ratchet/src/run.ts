@@ -11,9 +11,13 @@ import {
   PERMISSION_DENIED_STATUSES,
   type GitHubClient,
 } from "./github-client.js";
-import { MODES, type Inputs } from "./inputs.js";
+import { UNPRUNED_POLICIES, type Inputs } from "./inputs.js";
 import { unsupportedVersionMessage } from "./installed-eslint.js";
-import { openPrunePullRequest, pruneBranchProblem } from "./prune-pull-request.js";
+import {
+  closeStalePrunePullRequest,
+  openPrunePullRequest,
+  pruneBranchProblem,
+} from "./prune-pull-request.js";
 import {
   diffByRule,
   findIncreases,
@@ -21,7 +25,7 @@ import {
   sameSuppressions,
   type SuppressionDiff,
 } from "./ratchet.js";
-import { renderReport, REPORT_MARKER } from "./report.js";
+import { renderReport, reportMarker, type ReportSubject } from "./report.js";
 import type { SourceHistory } from "./source-history.js";
 import { upsertStickyComment } from "./sticky-comment.js";
 import { ESLINT_EXIT_CODES, type SuppressionLinter } from "./suppression-linter.js";
@@ -63,13 +67,19 @@ const FAILED: RunOutcome = { failed: true, remaining: 0, diff: EMPTY_DIFF };
 export const normalizeLocation = (location: string): string =>
   posix.normalize(location.replaceAll("\\", "/")).replace(/^\.\//, "");
 
+export const reportSubject = (inputs: Inputs): ReportSubject => ({
+  workingDirectory: normalizeLocation(inputs.workingDirectory),
+  suppressionsLocation: normalizeLocation(inputs.suppressionsLocation),
+  rules: inputs.rules,
+});
+
 async function publishReport(context: RunContext, issueNumber: number, markdown: string) {
   if (context.inputs.comment) {
     try {
       const result = await upsertStickyComment(
         context.github,
         issueNumber,
-        REPORT_MARKER,
+        reportMarker(reportSubject(context.inputs)),
         markdown,
       );
       context.logger.info(`The pull request comment was ${result}.`);
@@ -94,13 +104,19 @@ const unprunedCount = (suppressed: Suppressed, inputs: Inputs): number =>
   totalCount(selectRules(suppressed.committed, inputs.rules)) -
   totalCount(selectRules(suppressed.pruned, inputs.rules));
 
-function readMergeBase(context: RunContext, event: PullRequestEvent, location: string) {
+function readMergeBase(
+  context: RunContext,
+  event: PullRequestEvent,
+  location: string,
+): Suppressions | undefined {
   const mergeBase = context.history.mergeBase(event.baseSha);
   const text = context.history.readFile(mergeBase, location);
-  return followRenames(
-    parseSuppressions(text ?? EMPTY_SUPPRESSIONS, `${location} at ${mergeBase}`),
-    context.history.renames(mergeBase),
-  );
+  return text === undefined
+    ? undefined
+    : followRenames(
+        parseSuppressions(text, `${location} at ${mergeBase}`),
+        context.history.renames(mergeBase),
+      );
 }
 
 async function checkPullRequest(
@@ -109,8 +125,17 @@ async function checkPullRequest(
   suppressed: Suppressed,
 ): Promise<{ failed: boolean; diff: SuppressionDiff }> {
   const { inputs } = context;
-  const base = selectRules(readMergeBase(context, event, suppressed.location), inputs.rules);
-  const increases = findIncreases(base, selectRules(suppressed.committed, inputs.rules));
+  const mergeBase = readMergeBase(context, event, suppressed.location);
+  if (mergeBase !== undefined && suppressed.committedText === undefined) {
+    context.logger.warning(
+      `${suppressed.location} is missing, but the merge base has one. Check suppressions-location and working-directory.`,
+    );
+  }
+  const base = selectRules(mergeBase ?? [], inputs.rules);
+  const increases =
+    mergeBase === undefined
+      ? []
+      : findIncreases(base, selectRules(suppressed.committed, inputs.rules));
   for (const increase of increases) {
     context.logger.error(
       `${increase.file}: ${increase.rule} suppressions went from ${increase.base} to ${increase.head}. Fix the new violations instead of suppressing them.`,
@@ -118,9 +143,9 @@ async function checkPullRequest(
   }
   const diff = diffByRule(base, selectRules(suppressed.pruned, inputs.rules));
   const markdown = renderReport({
-    rules: inputs.rules,
-    suppressionsLocation: suppressed.location,
-    mode: inputs.mode,
+    ...reportSubject(inputs),
+    unprunedPolicy: inputs.unpruned,
+    baseHasFile: mergeBase !== undefined,
     diff,
     increases,
     unpruned: unprunedCount(suppressed, inputs),
@@ -135,7 +160,7 @@ function checkUnpruned(context: RunContext, suppressed: Suppressed): boolean {
     return false;
   }
   const message = `Suppressions in ${suppressed.location} that no longer occur: ${unpruned}. Run \`eslint --prune-suppressions\` and commit the file.`;
-  if (context.inputs.mode === MODES.fail) {
+  if (context.inputs.unpruned === UNPRUNED_POLICIES.fail) {
     context.logger.error(message);
     return true;
   }
@@ -149,7 +174,7 @@ async function autoPrune(
   suppressed: Suppressed,
 ): Promise<boolean> {
   const branch = context.inputs.pruneBranch;
-  const problem = await pruneBranchProblem(context.github, branch, event.defaultBranch);
+  const problem = pruneBranchProblem(branch, event.defaultBranch);
   if (problem !== undefined) {
     context.logger.error(problem);
     return true;
@@ -159,6 +184,10 @@ async function autoPrune(
     sameSuppressions(suppressed.committed, suppressed.pruned)
   ) {
     context.logger.info("No suppressions to prune.");
+    const stale = await closeStalePrunePullRequest(context.github, branch, event.defaultBranch);
+    if (stale !== undefined) {
+      context.logger.info(`Closed ${stale.url}: nothing is left to prune.`);
+    }
     return false;
   }
   const pullRequest = await openPrunePullRequest(context.github, {

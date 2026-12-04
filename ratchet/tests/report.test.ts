@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { MODES } from "../src/inputs.js";
-import { renderReport, REPORT_MARKER, type Report } from "../src/report.js";
+import { UNPRUNED_POLICIES } from "../src/inputs.js";
+import { renderReport, reportMarker, type Report } from "../src/report.js";
 
 const report: Report = {
-  rules: [],
+  workingDirectory: ".",
   suppressionsLocation: "eslint-suppressions.json",
-  mode: MODES.fail,
+  rules: [],
+  unprunedPolicy: UNPRUNED_POLICIES.fail,
+  baseHasFile: true,
   diff: {
     rules: [
       { rule: "agent-comments/no-comments", before: 12, after: 9, change: -3 },
@@ -17,14 +19,37 @@ const report: Report = {
   unpruned: 0,
 };
 
+describe("reportMarker", () => {
+  it("is a hidden comment with a short stable hash", () => {
+    expect(reportMarker(report)).toMatch(/^<!-- eslint-ratchet:[0-9a-f]{12} -->$/);
+    expect(reportMarker({ ...report })).toBe(reportMarker(report));
+  });
+
+  it("differs by working directory, suppressions file and rule filter", () => {
+    const markers = new Set([
+      reportMarker(report),
+      reportMarker({ ...report, workingDirectory: "apps/web" }),
+      reportMarker({ ...report, suppressionsLocation: "config/suppressions.json" }),
+      reportMarker({ ...report, rules: ["agent-comments/"] }),
+    ]);
+    expect(markers.size).toBe(4);
+  });
+
+  it("ignores the order of the rule filter", () => {
+    expect(reportMarker({ ...report, rules: ["a/", "b"] })).toBe(
+      reportMarker({ ...report, rules: ["b", "a/"] }),
+    );
+  });
+});
+
 describe("renderReport", () => {
   it("renders the prune diff by rule with a total row", () => {
     expect(renderReport(report)).toBe(
       [
-        REPORT_MARKER,
+        reportMarker(report),
         "## ESLint suppressions",
         "",
-        "Rules: every rule.",
+        "File: `eslint-suppressions.json`. Rules: every rule.",
         "Before is the merge base. After is this branch once ESLint prunes suppressions that no longer occur.",
         "",
         "| Rule | Before | After | Change |",
@@ -37,9 +62,21 @@ describe("renderReport", () => {
     );
   });
 
-  it("names the rule filter", () => {
-    expect(renderReport({ ...report, rules: ["agent-comments/", "no-console"] })).toContain(
-      "Rules: `agent-comments/`, `no-console`.",
+  it("names the file in its working directory and the rule filter", () => {
+    expect(
+      renderReport({
+        ...report,
+        workingDirectory: "apps/web",
+        rules: ["agent-comments/", "no-console"],
+      }),
+    ).toContain(
+      "File: `apps/web/eslint-suppressions.json`. Rules: `agent-comments/`, `no-console`.",
+    );
+  });
+
+  it("calls the counts a starting point when the merge base has no file", () => {
+    expect(renderReport({ ...report, baseHasFile: false })).toContain(
+      "The merge base has no suppressions file, so these counts are the starting point.",
     );
   });
 
@@ -51,7 +88,7 @@ describe("renderReport", () => {
         { file: "b.js", rule: "no-console", base: 0, head: 3 },
       ],
       unpruned: 1,
-      mode: MODES.warn,
+      unprunedPolicy: UNPRUNED_POLICIES.warn,
     });
     expect(markdown).toContain(
       [

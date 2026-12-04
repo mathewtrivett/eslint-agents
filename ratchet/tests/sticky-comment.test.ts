@@ -8,24 +8,12 @@ const PERSON = { login: "octocat", type: "User" };
 
 describe("isOwnComment", () => {
   it.each([
-    ["a bot's comment with the marker", { body: MARKER, author: ACTIONS_BOT }, undefined, true],
-    ["a bot's comment without the marker", { body: "Hi", author: ACTIONS_BOT }, undefined, false],
-    [
-      "a person's comment that quotes the marker",
-      { body: MARKER, author: PERSON },
-      undefined,
-      false,
-    ],
-    ["a comment with no author", { body: MARKER, author: undefined }, undefined, false],
-    ["the token user's comment", { body: MARKER, author: PERSON }, "octocat", true],
-    [
-      "a bot's comment when the token is a user's",
-      { body: MARKER, author: ACTIONS_BOT },
-      "octocat",
-      false,
-    ],
-  ])("is %s: %o", (_name, comment, tokenLogin, expected) => {
-    expect(isOwnComment({ id: 1, ...comment }, MARKER, tokenLogin)).toBe(expected);
+    ["a bot's comment with the marker", { body: MARKER, author: ACTIONS_BOT }, true],
+    ["a bot's comment without the marker", { body: "Hi", author: ACTIONS_BOT }, false],
+    ["a person's comment that quotes the marker", { body: MARKER, author: PERSON }, false],
+    ["a comment with no author", { body: MARKER, author: undefined }, false],
+  ])("is %s: %o", (_name, comment, expected) => {
+    expect(isOwnComment({ id: 1, ...comment }, MARKER)).toBe(expected);
   });
 });
 
@@ -54,15 +42,5 @@ describe("upsertStickyComment", () => {
 
     expect(result).toBe("updated");
     expect(github.comments[1]).toEqual({ id: 2, body: `${MARKER}\nSecond`, author: ACTIONS_BOT });
-  });
-
-  it("matches the token user's comment when the token belongs to a user", async () => {
-    const github = createInMemoryGitHub({ tokenLogin: "octocat" });
-    github.comments.push({ id: 2, body: `${MARKER}\nFirst`, author: PERSON });
-
-    const result = await upsertStickyComment(github.client, 3, MARKER, `${MARKER}\nSecond`);
-
-    expect(result).toBe("updated");
-    expect(github.comments).toHaveLength(1);
   });
 });

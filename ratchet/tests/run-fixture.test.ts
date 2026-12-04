@@ -3,9 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EVENT_KINDS, type ActionEvent } from "../src/event.js";
-import { MODES, type Inputs } from "../src/inputs.js";
+import { UNPRUNED_POLICIES, type Inputs } from "../src/inputs.js";
 import { findInstalledEslint } from "../src/installed-eslint.js";
-import { REPORT_MARKER } from "../src/report.js";
 import { runRatchet } from "../src/run.js";
 import { createGitSourceHistory } from "../src/source-history.js";
 import { createEslintCli } from "../src/suppression-linter.js";
@@ -59,9 +58,10 @@ const warnings = (logger: RecordingLogger): string[] =>
   logger.lines.filter((line) => line.level === "warning").map((line) => line.message);
 
 const inputs = (overrides: Partial<Inputs> = {}): Inputs => ({
+  workingDirectory: ".",
   rules: [],
   suppressionsLocation: "eslint-suppressions.json",
-  mode: MODES.fail,
+  unpruned: UNPRUNED_POLICIES.fail,
   comment: true,
   autoPrune: false,
   pruneBranch: "eslint-ratchet/prune-suppressions",
@@ -146,7 +146,7 @@ describe.each(ESLINT_PACKAGES)("runRatchet with real git and %s", (eslintPackage
     expect(report).toContain("| `agent-comments/no-comments` | 2 | 3 | +1 |");
   });
 
-  it("fails when suppressions could be pruned in fail mode", async () => {
+  it("fails on prunable suppressions when unpruned is fail", async () => {
     fixture.write("src/values.js", ONE_COMMENT);
     fixture.commit("Remove a comment");
 
@@ -158,12 +158,12 @@ describe.each(ESLINT_PACKAGES)("runRatchet with real git and %s", (eslintPackage
     ]);
   });
 
-  it("warns when suppressions could be pruned in warn mode", async () => {
+  it("warns on prunable suppressions when unpruned is warn", async () => {
     fixture.write("src/values.js", ONE_COMMENT);
     fixture.commit("Remove a comment");
 
     const { outcome, logger, report } = await runOnPullRequest({
-      inputs: { mode: MODES.warn },
+      inputs: { unpruned: UNPRUNED_POLICIES.warn },
     });
 
     expect(outcome.failed).toBe(false);
@@ -188,7 +188,7 @@ describe.each(ESLINT_PACKAGES)("runRatchet with real git and %s", (eslintPackage
         total: { before: 2, after: 1, change: -1 },
       },
     });
-    expect(report.startsWith(REPORT_MARKER)).toBe(true);
+    expect(report).toMatch(/^<!-- eslint-ratchet:[0-9a-f]{12} -->/);
     expect(report).toContain("| `agent-comments/no-comments` | 2 | 1 | -1 |");
     expect(report).toContain("| **Total** | 2 | 1 | -1 |");
     expect(report).not.toContain("### Problems");
@@ -325,7 +325,9 @@ describe("runRatchet in a subdirectory of the repository", () => {
     expect(fixture.eslint("--prune-suppressions", ".")).toBe(0);
     fixture.commit("Remove a comment and prune");
 
-    const { outcome, report } = await runIn(fixture.project, pullRequest(baseSha));
+    const { outcome, report } = await runIn(fixture.project, pullRequest(baseSha), {
+      inputs: { workingDirectory: "app" },
+    });
 
     expect(outcome).toEqual({
       failed: false,
@@ -347,7 +349,7 @@ describe("runRatchet in a subdirectory of the repository", () => {
     const { outcome } = await runIn(
       fixture.project,
       { kind: EVENT_KINDS.push, ref: "refs/heads/main", sha: headSha, defaultBranch: "main" },
-      { inputs: { autoPrune: true }, github },
+      { inputs: { workingDirectory: "app", autoPrune: true }, github },
     );
 
     expect(outcome.failed).toBe(false);

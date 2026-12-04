@@ -8,7 +8,6 @@ export const MINIMUM_ESLINT_VERSION: Version = { major: 9, minor: 24, patch: 0 }
 
 export interface InstalledEslint {
   binPath: string;
-  entryPath: string;
   version: string;
 }
 
@@ -36,7 +35,6 @@ export function findInstalledEslint(cwd: string): InstalledEslint {
   const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
   return {
     binPath: join(dirname(manifestPath), readBin(manifest)),
-    entryPath: resolveFrom(cwd, "eslint"),
     version: readString(manifest, ["version"], "ESLint's package.json"),
   };
 }

@@ -33,17 +33,17 @@ export interface PullRequestRequest {
 }
 
 export interface GitHubClient {
-  findAuthenticatedLogin(): Promise<string | undefined>;
   listIssueComments(issueNumber: number): Promise<IssueComment[]>;
   createIssueComment(issueNumber: number, body: string): Promise<void>;
   updateIssueComment(commentId: number, body: string): Promise<void>;
   findBranchSha(branch: string): Promise<string | undefined>;
-  isProtectedBranch(branch: string): Promise<boolean>;
   createBranch(branch: string, sha: string): Promise<void>;
   resetBranch(branch: string, sha: string): Promise<void>;
   updateFile(update: FileUpdate): Promise<void>;
   findOpenPullRequest(head: string, base: string): Promise<PullRequestLink | undefined>;
   createPullRequest(request: PullRequestRequest): Promise<PullRequestLink>;
+  updatePullRequestBody(pullNumber: number, body: string): Promise<void>;
+  closePullRequest(pullNumber: number): Promise<void>;
 }
 
 export class GitHubRequestError extends Error {
@@ -58,7 +58,7 @@ export class GitHubRequestError extends Error {
 
 export const PERMISSION_DENIED_STATUSES: readonly number[] = [401, 403, 404];
 
-const NOT_FOUND_STATUSES: readonly number[] = [404];
+const NOT_FOUND_STATUS = 404;
 
 const PAGE_SIZE = 100;
 
@@ -130,14 +130,11 @@ export function createRestGitHubClient({ repository, token }: RestOptions): GitH
     }
   }
 
-  async function findOrUndefined<Found>(
-    read: () => Promise<Found>,
-    missingStatuses: readonly number[] = NOT_FOUND_STATUSES,
-  ): Promise<Found | undefined> {
+  async function findOrUndefined<Found>(read: () => Promise<Found>): Promise<Found | undefined> {
     try {
       return await read();
     } catch (error) {
-      if (error instanceof GitHubRequestError && missingStatuses.includes(error.status)) {
+      if (error instanceof GitHubRequestError && error.status === NOT_FOUND_STATUS) {
         return undefined;
       }
       throw error;
@@ -145,12 +142,6 @@ export function createRestGitHubClient({ repository, token }: RestOptions): GitH
   }
 
   return {
-    async findAuthenticatedLogin() {
-      return findOrUndefined(async () => {
-        const response = await request("GET", "/user");
-        return readString(response, ["login"], RESPONSE);
-      }, PERMISSION_DENIED_STATUSES);
-    },
     listIssueComments,
     async createIssueComment(issueNumber, body) {
       await request("POST", inRepository(`/issues/${issueNumber}/comments`), { body });
@@ -163,12 +154,6 @@ export function createRestGitHubClient({ repository, token }: RestOptions): GitH
         const response = await request("GET", inRepository(`/git/ref/heads/${encodePath(branch)}`));
         return readString(response, ["object", "sha"], RESPONSE);
       });
-    },
-    async isProtectedBranch(branch) {
-      const found = await findOrUndefined(() =>
-        request("GET", inRepository(`/branches/${encodePath(branch)}`)),
-      );
-      return readPath(found, ["protected"]) === true;
     },
     async createBranch(branch, sha) {
       await request("POST", inRepository("/git/refs"), { ref: `refs/heads/${branch}`, sha });
@@ -200,6 +185,12 @@ export function createRestGitHubClient({ repository, token }: RestOptions): GitH
     async createPullRequest(pullRequest) {
       const response = await request("POST", inRepository("/pulls"), pullRequest);
       return toPullRequestLink(response);
+    },
+    async updatePullRequestBody(pullNumber, body) {
+      await request("PATCH", inRepository(`/pulls/${pullNumber}`), { body });
+    },
+    async closePullRequest(pullNumber) {
+      await request("PATCH", inRepository(`/pulls/${pullNumber}`), { state: "closed" });
     },
   };
 }

@@ -14,24 +14,23 @@ export interface InMemoryGitHub {
   client: GitHubClient;
   comments: IssueComment[];
   branches: Map<string, string>;
-  protectedBranches: Set<string>;
   fileUpdates: FileUpdate[];
-  pullRequests: (PullRequestRequest & PullRequestLink)[];
+  pullRequests: InMemoryPullRequest[];
+}
+
+export interface InMemoryPullRequest extends PullRequestRequest, PullRequestLink {
+  state: "open" | "closed";
 }
 
 export interface InMemoryGitHubOptions {
   writeStatus?: number;
-  tokenLogin?: string;
 }
 
 export function createInMemoryGitHub(options: InMemoryGitHubOptions = {}): InMemoryGitHub {
   const comments: IssueComment[] = [];
   const branches = new Map<string, string>();
-  const protectedBranches = new Set<string>();
   const fileUpdates: FileUpdate[] = [];
-  const pullRequests: (PullRequestRequest & PullRequestLink)[] = [];
-  const author: CommentAuthor =
-    options.tokenLogin === undefined ? ACTIONS_BOT : { login: options.tokenLogin, type: "User" };
+  const pullRequests: InMemoryPullRequest[] = [];
 
   const write = () => {
     if (options.writeStatus !== undefined) {
@@ -40,15 +39,12 @@ export function createInMemoryGitHub(options: InMemoryGitHubOptions = {}): InMem
   };
 
   const client: GitHubClient = {
-    async findAuthenticatedLogin() {
-      return options.tokenLogin;
-    },
     async listIssueComments() {
       return comments.map((comment) => ({ ...comment }));
     },
     async createIssueComment(_issueNumber, body) {
       write();
-      comments.push({ id: comments.length + 1, body, author });
+      comments.push({ id: comments.length + 1, body, author: ACTIONS_BOT });
     },
     async updateIssueComment(commentId, body) {
       write();
@@ -60,9 +56,6 @@ export function createInMemoryGitHub(options: InMemoryGitHubOptions = {}): InMem
     },
     async findBranchSha(branch) {
       return branches.get(branch);
-    },
-    async isProtectedBranch(branch) {
-      return protectedBranches.has(branch);
     },
     async createBranch(branch, sha) {
       write();
@@ -77,16 +70,37 @@ export function createInMemoryGitHub(options: InMemoryGitHubOptions = {}): InMem
       fileUpdates.push(update);
     },
     async findOpenPullRequest(head, base) {
-      return pullRequests.find((pull) => pull.head === head && pull.base === base);
+      return pullRequests.find(
+        (pull) => pull.head === head && pull.base === base && pull.state === "open",
+      );
     },
     async createPullRequest(request) {
       write();
       const number = pullRequests.length + 1;
-      const pullRequest = { ...request, number, url: `https://example.test/pull/${number}` };
+      const pullRequest: InMemoryPullRequest = {
+        ...request,
+        number,
+        url: `https://example.test/pull/${number}`,
+        state: "open",
+      };
       pullRequests.push(pullRequest);
-      return pullRequest;
+      return { number, url: pullRequest.url };
+    },
+    async updatePullRequestBody(pullNumber, body) {
+      write();
+      const pullRequest = pullRequests.find((candidate) => candidate.number === pullNumber);
+      if (pullRequest !== undefined) {
+        pullRequest.body = body;
+      }
+    },
+    async closePullRequest(pullNumber) {
+      write();
+      const pullRequest = pullRequests.find((candidate) => candidate.number === pullNumber);
+      if (pullRequest !== undefined) {
+        pullRequest.state = "closed";
+      }
     },
   };
 
-  return { client, comments, branches, protectedBranches, fileUpdates, pullRequests };
+  return { client, comments, branches, fileUpdates, pullRequests };
 }

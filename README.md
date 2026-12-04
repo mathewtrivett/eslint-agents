@@ -22,7 +22,7 @@ Each package is published to npm on its own, has its own README and changelog, a
 | -------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | [`ratchet`](ratchet) | Fails a pull request that adds ESLint suppressions, for any rules, and reports the suppressions it removes by rule. |
 
-Use it as `mathewtrivett/eslint-agents/ratchet@v1`. Its source is a private workspace package, and its bundle is committed in `ratchet/dist`.
+No release is tagged yet, so pin a commit SHA: `mathewtrivett/eslint-agents/ratchet@<commit-sha>`. Its source is a private workspace package, and its bundle is committed in `ratchet/dist`.
 
 ## Development
 

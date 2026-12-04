@@ -7,15 +7,8 @@ export type StickyCommentResult =
 
 export const BOT_AUTHOR_TYPE = "Bot";
 
-export const isOwnComment = (
-  comment: IssueComment,
-  marker: string,
-  tokenLogin: string | undefined,
-): boolean =>
-  comment.body.includes(marker) &&
-  (tokenLogin === undefined
-    ? comment.author?.type === BOT_AUTHOR_TYPE
-    : comment.author?.login === tokenLogin);
+export const isOwnComment = (comment: IssueComment, marker: string): boolean =>
+  comment.body.includes(marker) && comment.author?.type === BOT_AUTHOR_TYPE;
 
 export async function upsertStickyComment(
   client: GitHubClient,
@@ -23,9 +16,8 @@ export async function upsertStickyComment(
   marker: string,
   body: string,
 ): Promise<StickyCommentResult> {
-  const tokenLogin = await client.findAuthenticatedLogin();
   const comments = await client.listIssueComments(issueNumber);
-  const existing = comments.find((comment) => isOwnComment(comment, marker, tokenLogin));
+  const existing = comments.find((comment) => isOwnComment(comment, marker));
   if (existing === undefined) {
     await client.createIssueComment(issueNumber, body);
     return STICKY_COMMENT_RESULTS.created;

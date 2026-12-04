@@ -6,16 +6,20 @@ branding:
   color: purple
 
 inputs:
+  working-directory:
+    description: The directory to run ESLint in, relative to the repository root. ESLint must be installed there or above it.
+    required: false
+    default: "."
   rules:
     description: Rule IDs, or plugin prefixes that end in a slash such as agent-comments/, separated by commas, spaces or new lines. Only these rules are counted. Empty counts every rule.
     required: false
     default: ""
   suppressions-location:
-    description: The suppressions file, relative to the working directory. Pass the same path to ESLint's --suppressions-location.
+    description: The suppressions file, relative to working-directory. Pass the same path to ESLint's --suppressions-location.
     required: false
     default: eslint-suppressions.json
-  mode:
-    description: "What to do when suppressions could be pruned but were not: fail or warn."
+  unpruned:
+    description: "What to do when suppressions could be pruned but were not: fail or warn. Increases always fail."
     required: false
     default: fail
   comment:
@@ -27,7 +31,7 @@ inputs:
     required: false
     default: "false"
   prune-branch:
-    description: The branch that auto-prune commits to and opens its pull request from. It must not be the default branch or a protected branch.
+    description: The branch that auto-prune commits to and opens its pull request from. It must not be the default branch.
     required: false
     default: eslint-ratchet/prune-suppressions
   github-token:
@@ -38,22 +42,9 @@ inputs:
 outputs:
   remaining:
     description: Suppressed violations of the counted rules that still occur.
-    value: ${{ steps.ratchet.outputs.remaining }}
   diff:
     description: 'The prune diff by rule as JSON: {"rules":[{"rule","before","after","change"}],"total":{"before","after","change"}}.'
-    value: ${{ steps.ratchet.outputs.diff }}
 
 runs:
-  using: composite
-  steps:
-    - id: ratchet
-      shell: bash
-      run: node "$GITHUB_ACTION_PATH/dist/index.js"
-      env:
-        INPUT_RULES: ${{ inputs.rules }}
-        INPUT_SUPPRESSIONS_LOCATION: ${{ inputs.suppressions-location }}
-        INPUT_MODE: ${{ inputs.mode }}
-        INPUT_COMMENT: ${{ inputs.comment }}
-        INPUT_AUTO_PRUNE: ${{ inputs.auto-prune }}
-        INPUT_PRUNE_BRANCH: ${{ inputs.prune-branch }}
-        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
+  using: node24
+  main: dist/index.js

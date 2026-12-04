@@ -1,14 +1,31 @@
+import { createHash } from "node:crypto";
+import { posix } from "node:path";
 import { ACTION_ID } from "./action-id.js";
-import { MODES, type Mode } from "./inputs.js";
+import { UNPRUNED_POLICIES, type UnprunedPolicy } from "./inputs.js";
 import type { Increase, SuppressionDiff } from "./ratchet.js";
 import type { RuleFilter } from "./suppressions.js";
 
-export const REPORT_MARKER = `<!-- ${ACTION_ID} -->`;
+const MARKER_HASH_LENGTH = 12;
 
-export interface Report {
-  rules: RuleFilter;
+export interface ReportSubject {
+  workingDirectory: string;
   suppressionsLocation: string;
-  mode: Mode;
+  rules: RuleFilter;
+}
+
+export function reportMarker(subject: ReportSubject): string {
+  const key = JSON.stringify([
+    subject.workingDirectory,
+    subject.suppressionsLocation,
+    subject.rules.toSorted(),
+  ]);
+  const hash = createHash("sha256").update(key).digest("hex").slice(0, MARKER_HASH_LENGTH);
+  return `<!-- ${ACTION_ID}:${hash} -->`;
+}
+
+export interface Report extends ReportSubject {
+  unprunedPolicy: UnprunedPolicy;
+  baseHasFile: boolean;
   diff: SuppressionDiff;
   increases: readonly Increase[];
   unpruned: number;
@@ -44,7 +61,10 @@ function unprunedLine(report: Report): string[] {
   if (report.unpruned === 0) {
     return [];
   }
-  const verdict = report.mode === MODES.fail ? "This fails the check." : "This is a warning.";
+  const verdict =
+    report.unprunedPolicy === UNPRUNED_POLICIES.fail
+      ? "This fails the check."
+      : "This is a warning.";
   return [
     `- ${plural(report.unpruned, "suppression no longer occurs", "suppressions no longer occur")}. Run \`eslint --prune-suppressions\` and commit \`${report.suppressionsLocation}\`. ${verdict}`,
   ];
@@ -55,13 +75,21 @@ function problems(report: Report): string[] {
   return lines.length === 0 ? [] : ["", "### Problems", "", ...lines];
 }
 
+const subjectLine = (report: Report): string =>
+  `File: \`${posix.join(report.workingDirectory, report.suppressionsLocation)}\`. ${filterLine(report.rules)}`;
+
+const comparisonLine = (report: Report): string =>
+  report.baseHasFile
+    ? "Before is the merge base. After is this branch once ESLint prunes suppressions that no longer occur."
+    : "The merge base has no suppressions file, so these counts are the starting point. After is this branch once ESLint prunes suppressions that no longer occur.";
+
 export const renderReport = (report: Report): string =>
   [
-    REPORT_MARKER,
+    reportMarker(report),
     "## ESLint suppressions",
     "",
-    filterLine(report.rules),
-    "Before is the merge base. After is this branch once ESLint prunes suppressions that no longer occur.",
+    subjectLine(report),
+    comparisonLine(report),
     "",
     ...renderDiffTable(report.diff),
     ...problems(report),

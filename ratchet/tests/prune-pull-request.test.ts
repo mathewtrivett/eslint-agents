@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  closeStalePrunePullRequest,
   openPrunePullRequest,
   pruneBranchProblem,
   type PruneRequest,
@@ -20,27 +21,14 @@ const request: PruneRequest = {
 };
 
 describe("pruneBranchProblem", () => {
-  it("refuses the default branch", async () => {
-    const github = createInMemoryGitHub();
-
-    expect(await pruneBranchProblem(github.client, "main", "main")).toContain(
+  it("refuses the default branch", () => {
+    expect(pruneBranchProblem("main", "main")).toContain(
       "prune-branch is the default branch, main.",
     );
   });
 
-  it("refuses a protected branch", async () => {
-    const github = createInMemoryGitHub();
-    github.protectedBranches.add("release");
-
-    expect(await pruneBranchProblem(github.client, "release", "main")).toContain(
-      "prune-branch release is protected.",
-    );
-  });
-
-  it("accepts an unprotected branch of its own", async () => {
-    const github = createInMemoryGitHub();
-
-    expect(await pruneBranchProblem(github.client, request.branch, "main")).toBeUndefined();
+  it("accepts a branch of its own", () => {
+    expect(pruneBranchProblem(request.branch, "main")).toBeUndefined();
   });
 });
 
@@ -74,5 +62,42 @@ describe("openPrunePullRequest", () => {
     expect(github.branches.get(request.branch)).toBe("head123");
     expect(github.pullRequests).toHaveLength(1);
     expect(pullRequest.number).toBe(1);
+  });
+});
+
+describe("openPrunePullRequest with an open pull request", () => {
+  it("updates its body with the new diff", async () => {
+    const github = createInMemoryGitHub();
+    await openPrunePullRequest(github.client, request);
+    const newer = {
+      ...request,
+      diff: {
+        rules: [{ rule: "no-console", before: 3, after: 0, change: -3 }],
+        total: { before: 3, after: 0, change: -3 },
+      },
+    };
+
+    await openPrunePullRequest(github.client, newer);
+
+    expect(github.pullRequests).toHaveLength(1);
+    expect(github.pullRequests[0]?.body).toContain("| `no-console` | 3 | 0 | -3 |");
+  });
+});
+
+describe("closeStalePrunePullRequest", () => {
+  it("closes the open prune pull request", async () => {
+    const github = createInMemoryGitHub();
+    await openPrunePullRequest(github.client, request);
+
+    const closed = await closeStalePrunePullRequest(github.client, request.branch, "main");
+
+    expect(closed?.number).toBe(1);
+    expect(github.pullRequests[0]?.state).toBe("closed");
+  });
+
+  it("does nothing when no prune pull request is open", async () => {
+    const github = createInMemoryGitHub();
+
+    expect(await closeStalePrunePullRequest(github.client, request.branch, "main")).toBeUndefined();
   });
 });

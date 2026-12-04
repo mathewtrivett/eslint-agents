@@ -22,19 +22,10 @@ export const renderPruneBody = (path: string, diff: SuppressionDiff): string =>
     "",
   ].join("\n");
 
-export async function pruneBranchProblem(
-  client: GitHubClient,
-  branch: string,
-  defaultBranch: string,
-): Promise<string | undefined> {
-  if (branch === defaultBranch) {
-    return `prune-branch is the default branch, ${defaultBranch}. Auto-prune resets its branch, so it needs a branch of its own.`;
-  }
-  const isProtected = await client.isProtectedBranch(branch);
-  return isProtected
-    ? `prune-branch ${branch} is protected. Auto-prune resets its branch, so it needs an unprotected branch of its own.`
+export const pruneBranchProblem = (branch: string, defaultBranch: string): string | undefined =>
+  branch === defaultBranch
+    ? `prune-branch is the default branch, ${defaultBranch}. Auto-prune resets its branch, so it needs a branch of its own.`
     : undefined;
-}
 
 async function pointBranchAt(client: GitHubClient, branch: string, sha: string): Promise<void> {
   const current = await client.findBranchSha(branch);
@@ -57,14 +48,28 @@ export async function openPrunePullRequest(
     blobSha: request.blobSha,
     message: PRUNE_TITLE,
   });
+  const body = renderPruneBody(request.path, request.diff);
   const existing = await client.findOpenPullRequest(request.branch, request.baseBranch);
-  return (
-    existing ??
-    client.createPullRequest({
-      head: request.branch,
-      base: request.baseBranch,
-      title: PRUNE_TITLE,
-      body: renderPruneBody(request.path, request.diff),
-    })
-  );
+  if (existing !== undefined) {
+    await client.updatePullRequestBody(existing.number, body);
+    return existing;
+  }
+  return client.createPullRequest({
+    head: request.branch,
+    base: request.baseBranch,
+    title: PRUNE_TITLE,
+    body,
+  });
+}
+
+export async function closeStalePrunePullRequest(
+  client: GitHubClient,
+  branch: string,
+  baseBranch: string,
+): Promise<PullRequestLink | undefined> {
+  const stale = await client.findOpenPullRequest(branch, baseBranch);
+  if (stale !== undefined) {
+    await client.closePullRequest(stale.number);
+  }
+  return stale;
 }

@@ -1,15 +1,16 @@
 import { parseRuleFilter, type RuleFilter } from "./suppressions.js";
 
-export const MODES = { fail: "fail", warn: "warn" } as const;
+export const UNPRUNED_POLICIES = { fail: "fail", warn: "warn" } as const;
 
-export type Mode = (typeof MODES)[keyof typeof MODES];
+export type UnprunedPolicy = (typeof UNPRUNED_POLICIES)[keyof typeof UNPRUNED_POLICIES];
 
 export type Environment = Readonly<Record<string, string | undefined>>;
 
 export interface Inputs {
+  workingDirectory: string;
   rules: RuleFilter;
   suppressionsLocation: string;
-  mode: Mode;
+  unpruned: UnprunedPolicy;
   comment: boolean;
   autoPrune: boolean;
   pruneBranch: string;
@@ -21,7 +22,7 @@ const TRUE_VALUES = ["true", "True", "TRUE"];
 const FALSE_VALUES = ["false", "False", "FALSE"];
 
 const environmentName = (input: string): string =>
-  `INPUT_${input.replaceAll("-", "_").toUpperCase()}`;
+  `INPUT_${input.replaceAll(" ", "_").toUpperCase()}`;
 
 const readOptionalInput = (environment: Environment, input: string): string =>
   environment[environmentName(input)]?.trim() ?? "";
@@ -59,9 +60,10 @@ function readBoolean(environment: Environment, input: string): boolean {
 }
 
 export const readInputs = (environment: Environment): Inputs => ({
+  workingDirectory: readInput(environment, "working-directory"),
   rules: parseRuleFilter(readOptionalInput(environment, "rules")),
   suppressionsLocation: readInput(environment, "suppressions-location"),
-  mode: readChoice(environment, "mode", MODES),
+  unpruned: readChoice(environment, "unpruned", UNPRUNED_POLICIES),
   comment: readBoolean(environment, "comment"),
   autoPrune: readBoolean(environment, "auto-prune"),
   pruneBranch: readInput(environment, "prune-branch"),

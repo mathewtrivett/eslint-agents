@@ -5,7 +5,7 @@ import { ACTION_ID } from "./action-id.js";
 import { runCommand } from "./command.js";
 import type { InstalledEslint } from "./installed-eslint.js";
 
-export const ESLINT_EXIT_CODES = { clean: 0, violations: 1, failure: 2 } as const;
+export const ESLINT_EXIT_CODES = { clean: 0, violations: 1 } as const;
 
 export interface PruneResult {
   exitCode: number;

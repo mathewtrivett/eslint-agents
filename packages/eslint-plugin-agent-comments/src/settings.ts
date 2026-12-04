@@ -24,6 +24,11 @@ export const DEFAULT_DIRECTIVES: readonly string[] = [
   "@(?:license|preserve)\\b",
   "[#@] source(?:Mapping)?URL=",
   "#(?:end)?region\\b",
+  "NOSONAR\\b",
+  "nosemgrep\\b",
+  "cspell:",
+  "noinspection\\b",
+  "@refresh\\b",
   "!",
 ];
 
@@ -34,6 +39,8 @@ export const NEXT_LINE_DIRECTIVES: readonly string[] = [
   "(?:prettier|dprint|biome|deno-lint)-ignore(?!-)",
   "(?:istanbul|c8|v8) ignore next\\b",
 ];
+
+export const LINE_COUNT_DIRECTIVE = /^(?:istanbul|c8|v8) ignore next (\d+)/;
 
 export interface ResolvedSettings {
   directives: readonly RegExp[];

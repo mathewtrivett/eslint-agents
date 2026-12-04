@@ -336,8 +336,6 @@ Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and D
 
 Every rule takes `commentTypes`: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`), defaulting to all three.
 
-`no-statement-comments`, `no-trailing-comments` and `no-comments` take `fix`. See [Fixing existing comments](#fixing-existing-comments).
-
 The declaration rules and `no-comments` take `ignores`: a list of traits. A comment on a declaration with any of them is ignored, and the rest are reported. Prefix a trait with `!` to match declarations without it: `"!implements"` is a class with no `implements` clause, and `"!static"` an instance member. Leave `ignores` out to report every declaration the rule covers.
 
 The traits are TypeScript's and typescript-eslint's names:
@@ -381,36 +379,31 @@ Every rule takes `message`, a custom message that replaces its own. Each rule's 
 
 ## Fixing existing comments
 
-Every rule offers an editor suggestion that removes the comment it reports. `--fix` never applies suggestions.
+Fixing follows ESLint. `no-statement-comments`, `no-trailing-comments` and `no-comments` declare that they can fix, and ESLint applies their fixes when it runs with [`--fix`](https://eslint.org/docs/latest/use/command-line-interface#--fix). Without `--fix`, they only report. `no-comments` fixes only statement and trailing comments. Every rule also offers an editor suggestion that removes the comment it reports. `--fix` never applies suggestions.
 
-`no-statement-comments`, `no-trailing-comments` and `no-comments` also take `fix: true`, which removes the comments they report when ESLint runs with `--fix`. `no-comments` fixes only statement comments and trailing comments. Comments on declarations and file headers are never fixed, and neither are JSDoc comments (`/** */`), which can carry types such as `/** @type {Size} */` casts.
-
-Fixing is off by default, because removing a comment loses what it says. To turn it on:
-
-```js
-{
-  files: ["src/**/*.ts"],
-  plugins: { "agent-comments": agentComments },
-  rules: {
-    "agent-comments/no-statement-comments": ["error", { fix: true }],
-    "agent-comments/no-trailing-comments": ["error", { fix: true }],
-  },
-}
-```
-
-`fix` removes two kinds of comment:
+`--fix` removes two kinds of comment:
 
 - A comment that takes whole lines. Its lines go, and so does a blank line the removal would leave doubled or next to a bracket.
 - A comment that ends a line after code. The comment goes, and so does the whitespace before it.
 
 Other comments are only suggested, because removing them can change the code:
 
+- A comment on a declaration or a file header. It may document something, so a person decides.
 - A comment with code after it on the same line, such as `call(/* retries */ 3)`. Without the comment, the tokens on each side can run together: `return/* c */ x` would become `returnx`. The suggestion removes only the comment, and puts a space in its place when neither side has whitespace.
 - A block comment that spans lines between code, such as `return /*\n */ x`. The line break in it ends the `return`. The suggestion puts the file's line break in its place.
-- A JSX expression container that holds only the comment, such as `{/* note */}`. Removing it can join the text on each side. The suggestion removes the container, and its line when it stands alone. When the container sits next to text, there is no suggestion.
+- A JSX expression container that holds only the comment, such as `{/* note */}`. Removing it can join the text on each side. The suggestion removes the container, and its line when it stands alone. When the container sits next to text, or next to whitespace on the same line, there is no suggestion.
 - A JSDoc comment (`/** */`), which can carry types such as `/** @type {Size} */` casts.
+- A comment within the lines that a counted coverage directive, such as `/* c8 ignore next 3 */`, covers. Removing a line would move the lines it ignores.
 
-Directives are never reported, so they are never removed. Some directives apply to the next line or node: `eslint-disable-next-line`, `oxlint-disable-next-line`, `@ts-expect-error`, `@ts-ignore`, `prettier-ignore`, `dprint-ignore`, `biome-ignore`, `deno-lint-ignore`, the coverage tools' `ignore next`, and every directive added with the `directives` setting. A comment below one of them, with only blank lines or other comments in between, gets no fix and no suggestion. TypeScript looks back from an error past blank lines and comments, so removing such a comment can change which line `@ts-expect-error` suppresses. The plugin applies the same rule to every next-line directive.
+Directives are never reported, so they are never removed. Some directives apply to the next line or node: `eslint-disable-next-line`, `oxlint-disable-next-line`, `@ts-expect-error`, `@ts-ignore`, `prettier-ignore`, `dprint-ignore`, `biome-ignore`, `deno-lint-ignore`, the coverage tools' `ignore next`, and every directive added with the `directives` setting. A comment below one of them, with only blank lines or other comments in between, gets no fix and no suggestion. In JSX, comment-only containers such as `{/* @ts-expect-error */}` count as comments. TypeScript looks back from an error past blank lines and comments, so removing such a comment can change which line `@ts-expect-error` suppresses. The plugin applies the same rule to every next-line directive.
+
+Other markers your tools read go in the `directives` setting before you run `--fix`.
+
+To keep comments when you run `--fix`:
+
+- Preview the fixes with [`--fix-dry-run`](https://eslint.org/docs/latest/use/command-line-interface#--fix-dry-run).
+- Limit fixes by rule type with [`--fix-type`](https://eslint.org/docs/latest/use/command-line-interface#--fix-type). The rules are of type `suggestion`, so `--fix-type problem,layout` leaves comments alone.
+- Run `--fix` with a separate config that turns these rules off, and lint with them on.
 
 ## Using it with eslint-plugin-jsdoc
 
@@ -424,7 +417,7 @@ The two plugins attach JSDoc to declarations the same way. If you use `jsdoc/req
 }],
 ```
 
-The rules fix nothing unless you turn `fix` on. See [Fixing existing comments](#fixing-existing-comments).
+`eslint --fix` removes statement and trailing comments. See [Fixing existing comments](#fixing-existing-comments).
 
 The reasoning behind the rules is in [docs/design.md](docs/design.md).
 

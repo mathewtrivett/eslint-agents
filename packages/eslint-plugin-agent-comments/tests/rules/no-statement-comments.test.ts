@@ -17,7 +17,7 @@ ruleTester.run("no-statement-comments", noStatementComments, {
   invalid: [
     {
       code: 'export function f() {\n  // @ts-expect-error legacy\n  // narration\n  /* more */\n  const n: number = "s";\n  return n;\n}',
-      options: [{ fix: true }],
+      output: null,
       errors: [
         { messageId: "comment", line: 3, suggestions: [] },
         { messageId: "comment", line: 4, suggestions: [] },
@@ -25,12 +25,12 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "function f() {\n  // eslint-disable-next-line no-console\n\n  // why\n  console.log(1);\n}",
-      options: [{ fix: true }],
+      output: null,
       errors: [{ messageId: "comment", line: 4, suggestions: [] }],
     },
     {
       code: "function f() {\n  /* istanbul ignore next */\n  // why\n\n  // more\n  g();\n}",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         { messageId: "comment", line: 3, suggestions: [] },
         { messageId: "comment", line: 5, suggestions: [] },
@@ -38,7 +38,6 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "function f() {\n  // @ts-expect-error legacy\n  g();\n  // why\n  h();\n}",
-      options: [{ fix: true }],
       output: "function f() {\n  // @ts-expect-error legacy\n  g();\n  h();\n}",
       errors: [
         {
@@ -55,7 +54,7 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "function f() {\n  /** @type {number} */\n  let n = 1;\n  return n;\n}",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -68,7 +67,6 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "function f() {\n  /* eslint-disable no-console */\n  // why\n  console.log(1);\n}",
-      options: [{ fix: true }],
       output: "function f() {\n  /* eslint-disable no-console */\n  console.log(1);\n}",
       errors: [
         {
@@ -85,13 +83,12 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "function f() {\n  // keep-next\n  // why\n  g();\n}",
-      options: [{ fix: true }],
+      output: null,
       settings: { "agent-comments": { directives: ["keep-next"] } },
       errors: [{ messageId: "comment", line: 3, suggestions: [] }],
     },
     {
       code: "function f() {\n  const a = 1;\n  // add one\n  return a + 1;\n}",
-      options: [{ fix: true }],
       output: "function f() {\n  const a = 1;\n  return a + 1;\n}",
       errors: [
         {
@@ -105,7 +102,6 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "function f() {\n  /*\n   * add one\n   */\n  return 1;\n}",
-      options: [{ fix: true }],
       output: "function f() {\n  return 1;\n}",
       errors: [
         {
@@ -117,7 +113,6 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "function f() {\n  // first\n\n  return 1;\n}",
-      options: [{ fix: true }],
       output: "function f() {\n  return 1;\n}",
       errors: [
         {
@@ -129,7 +124,6 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "function f() {\n  const a = 1;\n\n  // last\n}",
-      options: [{ fix: true }],
       output: "function f() {\n  const a = 1;\n}",
       errors: [
         {
@@ -141,7 +135,6 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "function f() {\n  // one\n  // two\n  return 1;\n}",
-      options: [{ fix: true }],
       output: ["function f() {\n  // two\n  return 1;\n}", "function f() {\n  return 1;\n}"],
       errors: [
         {
@@ -162,11 +155,12 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "function f() {\n  // eslint-disable-next-line no-console\n  // why\n  console.log(1);\n}",
-      options: [{ fix: true }],
+      output: null,
       errors: [{ messageId: "comment", line: 3, suggestions: [] }],
     },
     {
       code: "function f() {\n  // add one\n  return 1 + 1;\n}",
+      output: "function f() {\n  return 1 + 1;\n}",
       errors: [
         {
           messageId: "comment",
@@ -177,6 +171,7 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "const a = 1;\n\n// ---- helpers ----\n\nconst b = 2;",
+      output: "const a = 1;\n\nconst b = 2;",
       errors: [
         {
           messageId: "comment",
@@ -202,6 +197,7 @@ ruleTester.run("no-statement-comments", noStatementComments, {
     },
     {
       code: "const a = 1;\nif (a) {\n  // never\n}",
+      output: "const a = 1;\nif (a) {\n}",
       errors: [
         {
           messageId: "comment",

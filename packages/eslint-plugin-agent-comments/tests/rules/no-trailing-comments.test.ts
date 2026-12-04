@@ -11,8 +11,43 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
   ],
   invalid: [
     {
+      code: "const A = () => <p><b>x</b> {/* c */} <i>y</i></p>;",
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      filename: "component.tsx",
+      output: null,
+      errors: [{ messageId: "comment", suggestions: [] }],
+    },
+    {
+      code: "const A = () => (\n  <p>\n    <b>x</b> {/* c */}\n    <i>y</i>\n  </p>\n);",
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      filename: "component.tsx",
+      output: null,
+      errors: [{ messageId: "comment", suggestions: [] }],
+    },
+    {
+      code: "const A = () => (\n  <p>\n    <b>x</b>\n    {/* c */} <i>y</i>\n  </p>\n);",
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      filename: "component.tsx",
+      output: null,
+      errors: [{ messageId: "comment", suggestions: [] }],
+    },
+    {
+      code: 'const A = () => (\n  <div>\n    {/* @ts-expect-error legacy */}\n    {/* note */}\n    <Foo a="s" />\n  </div>\n);',
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      filename: "component.tsx",
+      output: null,
+      errors: [{ messageId: "comment", suggestions: [] }],
+    },
+    {
+      code: "const A = () => (\n  <div>\n    {/* eslint-disable-next-line no-restricted-syntax */}\n\n    {/* note */}\n    <Foo />\n  </div>\n);",
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      filename: "component.tsx",
+      output: null,
+      errors: [{ messageId: "comment", suggestions: [] }],
+    },
+    {
       code: "function f(x) {\n  return/* a */x;\n}",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -22,7 +57,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "function f(x) {\n  return/* c */ x;\n}",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -32,7 +67,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "const t = typeof/* c */ x;",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -42,7 +77,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "const i = a/* c */ instanceof B;",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -52,7 +87,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "for (const k/* c */ in o) g(k);",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -62,7 +97,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "const s = 1 /* c */.toString();",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -72,7 +107,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "function f() {\n  const/**/x = 1;\n  return x;\n}",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -84,7 +119,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "function f(x) {\n  return /*\n */ x;\n}",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -94,7 +129,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "function f(x) {\r\n  return /*\r\n */ x;\r\n}",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -106,14 +141,14 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "call(a /* retries */);",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         { messageId: "comment", suggestions: [{ messageId: "remove", output: "call(a );" }] },
       ],
     },
     {
       code: "const x = /** @type {Size} */ (y);",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         { messageId: "comment", suggestions: [{ messageId: "remove", output: "const x =  (y);" }] },
       ],
@@ -122,7 +157,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
       code: "const el = (\n  <div>\n    {/* c */}\n    <span />\n  </div>\n);",
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       filename: "component.tsx",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -136,7 +171,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
       code: "const el = <p><b />{/* c */}<i /></p>;",
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       filename: "component.tsx",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         {
           messageId: "comment",
@@ -148,19 +183,18 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
       code: "const el = <p>one{/* c */}\n  two</p>;",
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       filename: "component.tsx",
-      options: [{ fix: true }],
+      output: null,
       errors: [{ messageId: "comment", suggestions: [] }],
     },
     {
       code: "const el = <p><b />{/* c */}two</p>;",
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       filename: "component.tsx",
-      options: [{ fix: true }],
+      output: null,
       errors: [{ messageId: "comment", suggestions: [] }],
     },
     {
       code: "function f() {\n  return 30; /* a\n  b */\n}",
-      options: [{ fix: true }],
       output: "function f() {\n  return 30;\n}",
       errors: [
         {
@@ -171,7 +205,6 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "function f() {\n  return 30; // seconds\n}",
-      options: [{ fix: true }],
       output: "function f() {\n  return 30;\n}",
       errors: [
         {
@@ -182,7 +215,6 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "const a = 1; /* seconds */",
-      options: [{ fix: true }],
       output: "const a = 1;",
       errors: [
         { messageId: "comment", suggestions: [{ messageId: "remove", output: "const a = 1;" }] },
@@ -190,7 +222,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "call(/* retries */ 3);",
-      options: [{ fix: true }],
+      output: null,
       errors: [
         { messageId: "comment", suggestions: [{ messageId: "remove", output: "call( 3);" }] },
       ],
@@ -198,6 +230,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     {
       code: "const a = 1; // seconds",
       options: [{ message: "Name the unit in the variable." }],
+      output: "const a = 1;",
       errors: [
         {
           messageId: "custom",
@@ -208,6 +241,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "const timeout = 30; // seconds",
+      output: "const timeout = 30;",
       errors: [
         {
           messageId: "comment",
@@ -223,6 +257,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "const a = 1; // about a\nconst b = 2;",
+      output: "const a = 1;\nconst b = 2;",
       errors: [
         {
           messageId: "comment",

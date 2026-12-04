@@ -1,5 +1,5 @@
 import tsParser from "@typescript-eslint/parser";
-import { Linter } from "eslint";
+import { ESLint, Linter } from "eslint";
 import { describe, expect, it } from "vitest";
 
 import agentComments from "../src/index.js";
@@ -19,7 +19,7 @@ const fixWith = (code: string, rules: Linter.RulesRecord): Linter.FixReport =>
   new Linter().verifyAndFix(code, linterConfig(rules), "src/fixture.ts");
 
 const everyFixableRule: Linter.RulesRecord = Object.fromEntries(
-  FIXABLE_RULES.map((name) => [`agent-comments/${name}`, ["error", { fix: true }]]),
+  FIXABLE_RULES.map((name) => [`agent-comments/${name}`, "error"]),
 );
 
 const annotated = [
@@ -41,6 +41,15 @@ const annotated = [
   "export const helper = () => 1;",
   "// #endregion",
   "",
+  "export function scan(cmd: string) {",
+  "  // noinspection JSUnusedLocalSymbols",
+  "  const unused = 1;",
+  "  // cspell:disable-next-line",
+  "  run('qwzxv'); // NOSONAR",
+  "  run(cmd); // nosemgrep",
+  "}",
+  "",
+  "// @refresh reset",
   "//# sourceMappingURL=fixture.js.map",
   "",
 ].join("\n");
@@ -74,31 +83,58 @@ describe("fix", () => {
   it("fixes only statement and trailing comments with no-comments", () => {
     const code =
       "// header\n\n/** Adds. */\nexport function add() {\n  // narration\n  return 1; // one\n}";
-    const report = fixWith(code, { "agent-comments/no-comments": ["error", { fix: true }] });
+    const report = fixWith(code, { "agent-comments/no-comments": "error" });
     expect(report.output).toBe(
       "// header\n\n/** Adds. */\nexport function add() {\n  return 1;\n}",
     );
   });
 
-  it("does not fix unless fix is true", () => {
-    const code = "function f() {\n  // narration\n}";
-    const report = fixWith(code, { "agent-comments/no-statement-comments": "error" });
-    expect(report.fixed).toBe(false);
+  it("keeps the lines a counted coverage directive covers", () => {
+    const code = [
+      "export function f(x: boolean) {",
+      "  /* c8 ignore next 3 */",
+      "  if (x) {",
+      "    // inside",
+      "  }",
+      "  g();",
+      "  // outside",
+      "  h();",
+      "}",
+    ].join("\n");
+    const report = fixWith(code, everyFixableRule);
+    expect(report.output).toBe(code.replace("  // outside\n", ""));
   });
 
-  it.each(Object.keys(agentComments.rules ?? {}))("%s takes fix only if it can fix", (name) => {
+  it("leaves comments alone with --fix-type problem,layout", async () => {
+    const eslint = new ESLint({
+      overrideConfigFile: true,
+      overrideConfig: linterConfig(everyFixableRule),
+      fix: true,
+      fixTypes: ["problem", "layout"],
+    });
+    const code = "export function f() {\n  // narration\n  return 1; // one\n}\n";
+    const [result] = await eslint.lintText(code, { filePath: "src/fixture.ts" });
+    expect(result?.output).toBeUndefined();
+    expect(result?.messages).toHaveLength(4);
+  });
+
+  it.each(Object.keys(agentComments.rules ?? {}))(
+    "%s is a suggestion, suggests removal and declares fixable only if it can fix",
+    (name) => {
+      const meta = agentComments.rules?.[name]?.meta;
+      expect(meta?.type).toBe("suggestion");
+      expect(meta?.hasSuggestions).toBe(true);
+      expect(meta?.fixable).toBe(FIXABLE_RULES.includes(name) ? "code" : undefined);
+    },
+  );
+
+  it.each(Object.keys(agentComments.rules ?? {}))("%s rejects a fix option", (name) => {
     const verify = (): Linter.LintMessage[] =>
       new Linter().verify(
         "const a = 1;",
         linterConfig({ [`agent-comments/${name}`]: ["error", { fix: true }] }),
         "src/fixture.ts",
       );
-    if (FIXABLE_RULES.includes(name)) {
-      expect(verify()).toEqual([]);
-    } else {
-      expect(verify).toThrow(
-        /Value \{"fix":true\} should NOT have additional properties|additional properties/,
-      );
-    }
+    expect(verify).toThrow(/additional properties/);
   });
 });

@@ -42,6 +42,10 @@ function total(items: Item[]) {
 }
 ```
 
+## Fixing
+
+`--fix` removes the reported comments that take whole lines. Comments with code after them, block comments that span lines between code, JSX comment containers and JSDoc comments are only suggested. A comment below a next-line directive, such as `eslint-disable-next-line` or `@ts-expect-error`, with only blank lines or comments in between, gets no fix and no suggestion. [Fixing existing comments](../../README.md#fixing-existing-comments) has the details.
+
 ## Options
 
 ### `commentTypes`
@@ -50,14 +54,6 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 
 ```js
 "agent-comments/no-statement-comments": ["error", { commentTypes: ["line", "block"] }]
-```
-
-### `fix`
-
-Remove the reported comments when ESLint runs with `--fix`. JSDoc comments are never fixed. Defaults to `false`, because removing a comment loses what it says. Removal is also offered as an editor suggestion, whatever `fix` is set to.
-
-```js
-"agent-comments/no-statement-comments": ["error", { fix: true }]
 ```
 
 ### `message`

@@ -14,6 +14,11 @@ ruleTester.run("no-comments", noComments, {
     "const a = 1;\n//@ sourceURL=a.js",
     "/*# sourceMappingURL=data:application/json;base64,e30= */",
     "function f() {\n  // #region helpers\n  g();\n  // #endregion\n}",
+    "run(cmd); // NOSONAR",
+    "run(cmd); // nosemgrep: javascript.lang.security.audit",
+    "// cspell:disable-next-line\nrun('qwzxv');",
+    "// noinspection JSUnusedLocalSymbols\nconst unused = 1;",
+    "f();\n// @refresh reset",
     {
       code: "// a note\n/* a block */\nconst a = 1;",
       options: [{ commentTypes: ["jsdoc"] }],
@@ -95,6 +100,7 @@ ruleTester.run("no-comments", noComments, {
           message: "fallback",
         },
       ],
+      output: "/** Doc. */\nfunction f() {}\nfunction g() {\n}\n// elsewhere\nconst a = 1;",
       errors: [
         {
           messageId: "custom",
@@ -133,6 +139,7 @@ ruleTester.run("no-comments", noComments, {
     },
     {
       code: "// a note\nconst a = 1; /* why */\n/** Doc. */\nexport function f() {}",
+      output: "// a note\nconst a = 1;\n/** Doc. */\nexport function f() {}",
       errors: [
         {
           messageId: "comment",
@@ -180,6 +187,7 @@ ruleTester.run("no-comments", noComments, {
     {
       code: "const a = 1;\n/** A size. */\nexport type Size = number;\nfunction f() {\n  // inside\n}",
       options: [{ contexts: ["TSTypeAliasDeclaration", "FunctionDeclaration"] }],
+      output: "const a = 1;\n/** A size. */\nexport type Size = number;\nfunction f() {\n}",
       errors: [
         {
           messageId: "comment",
@@ -232,6 +240,7 @@ ruleTester.run("no-comments", noComments, {
           ],
         },
       ],
+      output: "export function f() {\n  const g = () => {\n  };\n}",
       errors: [
         {
           messageId: "custom",
@@ -255,6 +264,8 @@ ruleTester.run("no-comments", noComments, {
         "function help() {}",
       ].join("\n"),
       options: [{ ignores: ["exported"] }],
+      output:
+        "// A header.\n\n/** Adds. */\nexport function add(a: number) {\n  return a;\n}\n/** Helps. */\nfunction help() {}",
       errors: [
         {
           messageId: "comment",
@@ -305,6 +316,7 @@ ruleTester.run("no-comments", noComments, {
     {
       code: "/** Helps. */\nfunction help() {\n  // narration\n}\n/** Adds. */\nexport function add() {}",
       options: [{ ignores: ["!exported"] }],
+      output: "/** Helps. */\nfunction help() {\n}\n/** Adds. */\nexport function add() {}",
       errors: [
         {
           messageId: "comment",
@@ -344,6 +356,8 @@ ruleTester.run("no-comments", noComments, {
         "const a = 1;",
       ].join("\n"),
       options: [{ contexts: ["ClassDeclaration"], ignores: ["exported"] }],
+      output:
+        "/** A store. */\nexport class Store {\n  /** Reads. */\n  read() {\n  }\n}\n/** A cache. */\nclass Cache {}\n// elsewhere\nconst a = 1;",
       errors: [
         {
           messageId: "comment",

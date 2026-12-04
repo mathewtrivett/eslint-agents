@@ -5,7 +5,6 @@ import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "./comment-
 import { createRule } from "./create-rule.js";
 import {
   createCommentReporter,
-  fixSchema,
   isFixableTarget,
   REMOVE_MESSAGE,
   REMOVE_MESSAGE_ID,
@@ -13,7 +12,7 @@ import {
   type CommentMessageId,
 } from "./fix.js";
 import { CUSTOM_MESSAGE, messageSchema } from "./messages.js";
-import type { FixableTargetRuleOptions } from "./options.js";
+import type { TargetRuleOptions } from "./options.js";
 import { ignoresSchema, isIgnored, type Trait } from "./traits.js";
 
 export interface TargetRuleDefinition {
@@ -24,7 +23,7 @@ export interface TargetRuleDefinition {
   traits?: readonly Trait[];
 }
 
-const schemaFor = (traits: readonly Trait[], fixable: boolean): JSONSchema4 => ({
+const schemaFor = (traits: readonly Trait[]): JSONSchema4 => ({
   type: "object",
   properties: {
     commentTypes: commentTypesSchema,
@@ -34,20 +33,19 @@ const schemaFor = (traits: readonly Trait[], fixable: boolean): JSONSchema4 => (
       : {
           ignores: ignoresSchema(traits),
         }),
-    ...(fixable ? { fix: fixSchema } : {}),
   },
   additionalProperties: false,
 });
 
 export function createTargetRule(definition: TargetRuleDefinition) {
   const fixable = isFixableTarget(definition.target);
-  return createRule<[FixableTargetRuleOptions], CommentMessageId>({
+  return createRule<[TargetRuleOptions], CommentMessageId>({
     name: definition.name,
     meta: {
       type: "suggestion",
       docs: { description: definition.description },
       ...removalMeta(fixable),
-      schema: [schemaFor(definition.traits ?? [], fixable)],
+      schema: [schemaFor(definition.traits ?? [])],
       defaultOptions: [{}],
       messages: {
         comment: definition.message,
@@ -60,7 +58,6 @@ export function createTargetRule(definition: TargetRuleDefinition) {
       const classifier = createCommentClassifier(context.sourceCode, context.settings);
       const commentTypes = new Set(options.commentTypes ?? ALL_COMMENT_TYPES);
       const ignores = options.ignores ?? [];
-      const fixing = fixable && options.fix === true;
       const reportComment = createCommentReporter(context);
       return {
         "*": classifier.visit,
@@ -71,7 +68,7 @@ export function createTargetRule(definition: TargetRuleDefinition) {
               commentTypes.has(commentTypeOf(comment)) &&
               !isIgnored(classification, ignores)
             ) {
-              reportComment({ comment, message: options.message, fix: fixing });
+              reportComment({ comment, message: options.message, fixable });
             }
           }
         },

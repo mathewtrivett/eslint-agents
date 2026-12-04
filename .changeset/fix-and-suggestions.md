@@ -2,6 +2,8 @@
 "eslint-plugin-agent-comments": minor
 ---
 
-Every rule now offers an editor suggestion that removes the comment it reports. `no-statement-comments`, `no-trailing-comments` and `no-comments` take `fix: true`, which removes the comments they report with `--fix`; `no-comments` fixes only statement comments and trailing comments. Fixing is off by default. It removes only comments that take whole lines and comments that end a line after code. Comments with code after them, JSX comment containers and JSDoc comments are only suggested. Directives are never removed, and a comment below a directive that applies to the next line or node, with only blank lines or comments in between, gets no fix or suggestion.
+`eslint --fix` now removes statement and trailing comments. `no-statement-comments`, `no-trailing-comments` and `no-comments` declare `meta.fixable`, and `no-comments` fixes only statement and trailing comments. A fix removes a comment that takes whole lines or ends a line after code. Comments with code after them, block comments that span lines between code, JSX comment containers, JSDoc comments and comments within the lines of a counted coverage directive (`/* c8 ignore next 3 */`) are only suggested. To keep comments under `--fix`, use `--fix-type problem,layout`, or run `--fix` with a config that turns these rules off.
 
-Source map comments (`//# sourceMappingURL=`, `//# sourceURL=`) and region markers (`#region`, `#endregion`) are now directives, so no rule reports them.
+Every rule now offers an editor suggestion that removes the comment it reports. Directives are never removed. A comment below a directive that applies to the next line or node, with only blank lines or comments in between, gets no fix or suggestion.
+
+More comments are now directives, so no rule reports them: source map comments (`//# sourceMappingURL=`, `//# sourceURL=`), region markers (`#region`, `#endregion`), `NOSONAR`, `nosemgrep`, `cspell:`, `noinspection` and `@refresh`.

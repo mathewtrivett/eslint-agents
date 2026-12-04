@@ -28,6 +28,10 @@ it("adds the prices", () => {
 });
 ```
 
+## Fixing
+
+`--fix` removes reported statement and trailing comments that take whole lines or end a line after code. Comments on declarations and file headers are only suggested. Comments with code after them, block comments that span lines between code, JSX comment containers and JSDoc comments are only suggested. A comment below a next-line directive, such as `eslint-disable-next-line` or `@ts-expect-error`, with only blank lines or comments in between, gets no fix and no suggestion. [Fixing existing comments](../../README.md#fixing-existing-comments) has the details.
+
 ## Options
 
 ### `contexts`
@@ -61,14 +65,6 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 
 ```js
 "agent-comments/no-comments": ["error", { commentTypes: ["jsdoc"] }]
-```
-
-### `fix`
-
-Remove reported statement and trailing comments when ESLint runs with `--fix`. Comments on declarations and file headers are never fixed. Comments with code after them, JSX comment containers and JSDoc comments are only suggested. The README's [Fixing existing comments](../../README.md#fixing-existing-comments) says why. Defaults to `false`, because removing a comment loses what it says. Removal is also offered as an editor suggestion, whatever `fix` is set to.
-
-```js
-"agent-comments/no-comments": ["error", { fix: true }]
 ```
 
 ### `message`

@@ -74,38 +74,53 @@ const inline = (sourceCode: SourceCode, comment: TSESTree.Comment): Removal => {
   return { range: [start, end], text: spaced ? "" : " ", automatic: false };
 };
 
-const hasText = (node: TSESTree.Node | undefined): boolean =>
-  node?.type === AST_NODE_TYPES.JSXText && node.value.trim() !== "";
+const rendersText = (node: TSESTree.Node | undefined): boolean =>
+  node?.type === AST_NODE_TYPES.JSXText && (node.value.trim() !== "" || !/[\r\n]/.test(node.value));
 
-const siblingsHaveText = (container: TSESTree.JSXExpressionContainer): boolean => {
+const jsxChildren = (
+  container: TSESTree.JSXExpressionContainer,
+): readonly TSESTree.JSXChild[] | undefined => {
   const { parent } = container;
-  if (parent.type !== AST_NODE_TYPES.JSXElement && parent.type !== AST_NODE_TYPES.JSXFragment) {
-    return true;
-  }
-  const index = parent.children.indexOf(container);
-  return hasText(parent.children[index - 1]) || hasText(parent.children[index + 1]);
+  return parent.type === AST_NODE_TYPES.JSXElement || parent.type === AST_NODE_TYPES.JSXFragment
+    ? parent.children
+    : undefined;
 };
 
-const emptyJsxContainer = (
+const siblingsRenderText = (container: TSESTree.JSXExpressionContainer): boolean => {
+  const children = jsxChildren(container);
+  if (children === undefined) return true;
+  const index = children.indexOf(container);
+  return rendersText(children[index - 1]) || rendersText(children[index + 1]);
+};
+
+export const jsxChildrenBefore = (
+  container: TSESTree.JSXExpressionContainer,
+): readonly TSESTree.JSXChild[] => {
+  const children = jsxChildren(container) ?? [];
+  return children.slice(0, children.indexOf(container)).toReversed();
+};
+
+export const isEmptyJsxContainer = (
+  node: TSESTree.Node | null | undefined,
+): node is TSESTree.JSXExpressionContainer =>
+  node?.type === AST_NODE_TYPES.JSXExpressionContainer &&
+  node.expression.type === AST_NODE_TYPES.JSXEmptyExpression;
+
+export const emptyJsxContainer = (
   sourceCode: SourceCode,
   comment: TSESTree.Comment,
 ): TSESTree.JSXExpressionContainer | undefined => {
   const node = sourceCode.getNodeByRangeIndex(comment.range[0]);
   const container = node?.type === AST_NODE_TYPES.JSXEmptyExpression ? node.parent : node;
-  if (
-    container?.type !== AST_NODE_TYPES.JSXExpressionContainer ||
-    container.expression.type !== AST_NODE_TYPES.JSXEmptyExpression ||
-    sourceCode.getCommentsInside(container).length !== 1
-  ) {
-    return undefined;
-  }
-  return container;
+  return isEmptyJsxContainer(container) && sourceCode.getCommentsInside(container).length === 1
+    ? container
+    : undefined;
 };
 
 export function removalOf(sourceCode: SourceCode, comment: TSESTree.Comment): Removal | undefined {
   const container = emptyJsxContainer(sourceCode, comment);
   if (container) {
-    if (siblingsHaveText(container)) return undefined;
+    if (siblingsRenderText(container)) return undefined;
     return isInlineWithCode(sourceCode.lines, container)
       ? { range: container.range, text: "", automatic: false }
       : wholeLines(sourceCode, container, false);

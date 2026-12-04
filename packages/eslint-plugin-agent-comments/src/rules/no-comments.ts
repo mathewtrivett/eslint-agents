@@ -7,7 +7,6 @@ import { createRule } from "../create-rule.js";
 import { isDirective } from "../directives.js";
 import {
   createCommentReporter,
-  fixSchema,
   isFixableTarget,
   REMOVE_MESSAGE,
   REMOVE_MESSAGE_ID,
@@ -63,7 +62,6 @@ export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
           commentTypes: commentTypesSchema,
           ignores: ignoresSchema(ALL_TRAITS),
           message: messageSchema,
-          fix: fixSchema,
         },
         additionalProperties: false,
       },
@@ -81,12 +79,8 @@ export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
     const { directives } = readSettings(context.settings);
     const commentTypes = new Set(options.commentTypes ?? ALL_COMMENT_TYPES);
     const ignores = options.ignores ?? [];
-    const fixing = options.fix === true;
     const reportComment = createCommentReporter(context);
-    const classifier =
-      ignores.length === 0 && !fixing
-        ? undefined
-        : createCommentClassifier(sourceCode, context.settings);
+    const classifier = createCommentClassifier(sourceCode, context.settings);
     let classifications: ReadonlyMap<TSESTree.Comment, Classification> = new Map();
     const entries = (options.contexts ?? []).map((entry) =>
       typeof entry === "string" ? { context: entry } : entry,
@@ -104,7 +98,7 @@ export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
       !ignored(comment);
 
     const classify = (): void => {
-      if (classifier) classifications = classifier.classify();
+      classifications = classifier.classify();
     };
 
     const covers = (match: Match, comment: TSESTree.Comment): boolean =>
@@ -120,7 +114,7 @@ export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
     const report = (comment: TSESTree.Comment, entry: number | undefined): void => {
       const message =
         (entry === undefined ? undefined : entries[entry]?.message) ?? options.message;
-      reportComment({ comment, message, fix: fixing && fixableTarget(comment) });
+      reportComment({ comment, message, fixable: fixableTarget(comment) });
     };
 
     const reportAll = (): void => {
@@ -153,15 +147,13 @@ export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
         },
       ]),
     );
-    if (classifier) {
-      const matchAll = listeners["*"];
-      listeners["*"] = matchAll
-        ? (node) => {
-            classifier.visit(node);
-            matchAll(node);
-          }
-        : classifier.visit;
-    }
+    const matchAll = listeners["*"];
+    listeners["*"] = matchAll
+      ? (node) => {
+          classifier.visit(node);
+          matchAll(node);
+        }
+      : classifier.visit;
     return { ...listeners, "Program:exit": entries.length === 0 ? reportAll : reportMatched };
   },
 });

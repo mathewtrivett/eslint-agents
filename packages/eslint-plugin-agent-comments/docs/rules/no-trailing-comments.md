@@ -32,6 +32,10 @@ const timeoutSeconds = 30;
 const value = /* @__PURE__ */ create();
 ```
 
+## Fixing
+
+`--fix` removes the reported comments that end a line after code. Comments with code after them, block comments that span lines between code, JSX comment containers and JSDoc comments are only suggested. A comment below a next-line directive, such as `eslint-disable-next-line` or `@ts-expect-error`, with only blank lines or comments in between, gets no fix and no suggestion. [Fixing existing comments](../../README.md#fixing-existing-comments) has the details.
+
 ## Options
 
 ### `commentTypes`
@@ -40,14 +44,6 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 
 ```js
 "agent-comments/no-trailing-comments": ["error", { commentTypes: ["line"] }]
-```
-
-### `fix`
-
-Remove reported comments that end a line when ESLint runs with `--fix`. A comment with code after it, a JSX comment container and a JSDoc comment are only suggested. The README's [Fixing existing comments](../../README.md#fixing-existing-comments) says why. Defaults to `false`, because removing a comment loses what it says. Removal is also offered as an editor suggestion, whatever `fix` is set to.
-
-```js
-"agent-comments/no-trailing-comments": ["error", { fix: true }]
 ```
 
 ### `message`

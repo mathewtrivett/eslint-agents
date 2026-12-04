@@ -5,6 +5,14 @@ import { createCommentClassifier, type Classification } from "../classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "../comment-types.js";
 import { createRule } from "../create-rule.js";
 import { isDirective } from "../directives.js";
+import {
+  createCommentReporter,
+  isFixableTarget,
+  REMOVE_MESSAGE,
+  REMOVE_MESSAGE_ID,
+  removalMeta,
+  type CommentMessageId,
+} from "../fix.js";
 import type { NoCommentsOptions } from "../options.js";
 import { CUSTOM_MESSAGE, messageSchema } from "../messages.js";
 import { readSettings } from "../settings.js";
@@ -19,7 +27,7 @@ interface Match {
 const within = (node: TSESTree.Node, comment: TSESTree.Comment): boolean =>
   comment.range[0] >= node.range[0] && comment.range[1] <= node.range[1];
 
-export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">({
+export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
   name: "no-comments",
   meta: {
     type: "suggestion",
@@ -27,6 +35,7 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
       description:
         "Disallow every comment, or the comments on and in the nodes that `contexts` selects",
     },
+    ...removalMeta(true),
     schema: [
       {
         type: "object",
@@ -59,8 +68,10 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
     ],
     defaultOptions: [{ contexts: [], commentTypes: [...ALL_COMMENT_TYPES] }],
     messages: {
-      comment: "Comments are not allowed here.",
+      comment:
+        "Remove this comment. If the intent is unclear, rename the identifier or extract a function.",
       custom: CUSTOM_MESSAGE,
+      [REMOVE_MESSAGE_ID]: REMOVE_MESSAGE,
     },
   },
   defaultOptions: [{ contexts: [], commentTypes: [...ALL_COMMENT_TYPES] }],
@@ -69,8 +80,8 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
     const { directives } = readSettings(context.settings);
     const commentTypes = new Set(options.commentTypes ?? ALL_COMMENT_TYPES);
     const ignores = options.ignores ?? [];
-    const classifier =
-      ignores.length === 0 ? undefined : createCommentClassifier(sourceCode, context.settings);
+    const reportComment = createCommentReporter(context);
+    const classifier = createCommentClassifier(sourceCode, context.settings);
     let classifications: ReadonlyMap<TSESTree.Comment, Classification> = new Map();
     const entries = (options.contexts ?? []).map((entry) =>
       typeof entry === "string" ? { context: entry } : entry,
@@ -88,7 +99,7 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
       !ignored(comment);
 
     const classify = (): void => {
-      if (classifier) classifications = classifier.classify();
+      classifications = classifier.classify();
     };
 
     const covers = (match: Match, comment: TSESTree.Comment): boolean =>
@@ -96,14 +107,15 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
       within(match.node, comment) ||
       match.attached.includes(comment);
 
+    const fixableTarget = (comment: TSESTree.Comment): boolean => {
+      const classification = classifications.get(comment);
+      return classification !== undefined && isFixableTarget(classification.target);
+    };
+
     const report = (comment: TSESTree.Comment, entry: number | undefined): void => {
       const message =
         (entry === undefined ? undefined : entries[entry]?.message) ?? options.message;
-      if (message === undefined) {
-        context.report({ loc: comment.loc, messageId: "comment" });
-      } else {
-        context.report({ loc: comment.loc, messageId: "custom", data: { message } });
-      }
+      reportComment({ comment, message, fixable: fixableTarget(comment) });
     };
 
     const reportAll = (): void => {
@@ -136,15 +148,13 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
         },
       ]),
     );
-    if (classifier) {
-      const matchAll = listeners["*"];
-      listeners["*"] = matchAll
-        ? (node) => {
-            classifier.visit(node);
-            matchAll(node);
-          }
-        : classifier.visit;
-    }
+    const matchAll = listeners["*"];
+    listeners["*"] = matchAll
+      ? (node) => {
+          classifier.visit(node);
+          matchAll(node);
+        }
+      : classifier.visit;
     return { ...listeners, "Program:exit": entries.length === 0 ? reportAll : reportMatched };
   },
 });

@@ -21,16 +21,37 @@ ruleTester.run("no-file-header-comments", noFileHeaderComments, {
   invalid: [
     {
       code: "// This module adds numbers.\n\nexport const a = 1;",
-      errors: [{ messageId: "comment", line: 1 }],
+      errors: [
+        {
+          messageId: "comment",
+          line: 1,
+          suggestions: [{ messageId: "remove", output: "export const a = 1;" }],
+        },
+      ],
     },
     {
       code: "/**\n * @fileoverview Helpers.\n */\n\n/** Adds. */\nexport function add() {}",
-      errors: [{ messageId: "comment", line: 1 }],
+      errors: [
+        {
+          messageId: "comment",
+          line: 1,
+          suggestions: [{ messageId: "remove", output: "/** Adds. */\nexport function add() {}" }],
+        },
+      ],
     },
     {
       code: '/* notes */\nimport a from "a";\nexport { a };',
-      errors: [{ messageId: "comment", line: 1 }],
+      errors: [
+        {
+          messageId: "comment",
+          line: 1,
+          suggestions: [{ messageId: "remove", output: 'import a from "a";\nexport { a };' }],
+        },
+      ],
     },
-    { code: "// only a comment", errors: [{ messageId: "comment" }] },
+    {
+      code: "// only a comment",
+      errors: [{ messageId: "comment", suggestions: [{ messageId: "remove", output: "" }] }],
+    },
   ],
 });

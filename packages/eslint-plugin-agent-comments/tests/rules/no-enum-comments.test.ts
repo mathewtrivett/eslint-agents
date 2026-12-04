@@ -8,7 +8,23 @@ ruleTester.run("no-enum-comments", noEnumComments, {
     { code: "/** Colours. */\nexport enum Color { Red }", options: [{ ignores: ["exported"] }] },
   ],
   invalid: [
-    { code: "/** Colours. */\nenum Color { Red }", errors: [{ messageId: "comment" }] },
-    { code: "// Colours.\nexport const enum Color { Red }", errors: [{ messageId: "comment" }] },
+    {
+      code: "/** Colours. */\nenum Color { Red }",
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [{ messageId: "remove", output: "enum Color { Red }" }],
+        },
+      ],
+    },
+    {
+      code: "// Colours.\nexport const enum Color { Red }",
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [{ messageId: "remove", output: "export const enum Color { Red }" }],
+        },
+      ],
+    },
   ],
 });

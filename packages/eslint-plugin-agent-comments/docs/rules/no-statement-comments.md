@@ -2,6 +2,10 @@
 
 📝 Disallow a comment inside a body or on code that is not a declaration.
 
+💼 This rule is enabled in the ✅ `recommended` config.
+
+🔧💡 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix) and manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
 <!-- end auto-generated rule header -->
 
 Reports the comments that are not on a declaration, not a file header and not trailing: narration inside function bodies, divider lines between statements, and comments on variables declared inside functions.
@@ -39,6 +43,10 @@ function total(items: Item[]) {
   return items.reduce((sum, item) => sum + item.price, 0);
 }
 ```
+
+## Fixing
+
+`--fix` removes the reported comments that take whole lines. Comments with code after them, block comments that span lines between code, JSX comment containers and JSDoc comments are only suggested. A comment below a next-line directive, such as `eslint-disable-next-line` or `@ts-expect-error`, with only blank lines or comments in between, gets no fix and no suggestion. Comments within the lines an `ignore next N` coverage directive covers, and a comment that is the only content of a block or literal, are only suggested. [Fixing existing comments](../../README.md#fixing-existing-comments) has the details.
 
 ## Options
 

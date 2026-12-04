@@ -6,6 +6,21 @@ Each rule bans the comments on one kind of thing: file headers, trailing comment
 
 A rule's `ignores` option leaves out declarations by trait, such as the ones a module exports, or classes that do not implement an interface. You choose the rules for each set of files with ESLint's usual `files`, `ignores` and severities. To require JSDoc, or check what it says, use [`eslint-plugin-jsdoc`](https://github.com/gajus/eslint-plugin-jsdoc) alongside it.
 
+## Quick start
+
+```sh
+npm install --save-dev eslint eslint-plugin-agent-comments
+```
+
+Requires ESLint 9 or 10 with flat config, and Node `^22.13.0 || >=24`.
+
+```js
+// eslint.config.js
+import agentComments from "eslint-plugin-agent-comments";
+
+export default [agentComments.configs.recommended];
+```
+
 ## Why this exists
 
 Agents love writing code. They also love writing comments.
@@ -18,17 +33,33 @@ Agents love writing code. They also love writing comments.
 - Comments can go stale.
 - Sometimes agents will read the comments and skip the code.
 
-## Install
-
-```sh
-npm install --save-dev eslint eslint-plugin-agent-comments
-```
-
-Requires ESLint 9 or 10 with flat config, and Node `^22.13.0 || >=24`.
-
 ## Usage
 
-There is no preset yet: a `recommended` set will come from how projects use the rules. This configuration allows JSDoc only on the contract a module offers (its exports, its interfaces and types, and the classes and members that are not already documented by an interface) and bans every comment in tests:
+### Configurations
+
+| Configuration | What it bans                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `recommended` | File headers, comments in bodies, trailing comments, and comments on declarations the module does not export. Only the exported contract keeps its comments. |
+| `strict`      | Every comment (`no-comments`).                                                                                                                               |
+
+Licence headers marked `@license`, `@preserve` or `/*!` are directives, so neither configuration reports them.
+
+Each registers the plugin, so it needs no `plugins` entry:
+
+```js
+// eslint.config.js
+import { defineConfig } from "eslint/config";
+import agentComments from "eslint-plugin-agent-comments";
+
+export default defineConfig(
+  { files: ["src/**/*.ts"], extends: [agentComments.configs.recommended] },
+  { files: ["**/*.test.ts"], extends: [agentComments.configs.strict] },
+);
+```
+
+### Choosing rules
+
+To choose the rules yourself, register the plugin and turn them on. This configuration allows JSDoc only on the contract a module offers (its exports, its interfaces and types, and the classes and members that are not already documented by an interface) and bans every comment in tests:
 
 ```js
 // eslint.config.js
@@ -64,21 +95,27 @@ export default defineConfig(
 
 <!-- begin auto-generated rules list -->
 
-| Name                                                               | Description                                                                                |
-| :----------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| [no-class-comments](docs/rules/no-class-comments.md)               | Disallow comments on classes                                                               |
-| [no-class-member-comments](docs/rules/no-class-member-comments.md) | Disallow comments on class members                                                         |
-| [no-comments](docs/rules/no-comments.md)                           | Disallow every comment, or the comments on and in the nodes that `contexts` selects        |
-| [no-enum-comments](docs/rules/no-enum-comments.md)                 | Disallow comments on enums                                                                 |
-| [no-enum-member-comments](docs/rules/no-enum-member-comments.md)   | Disallow comments on enum members                                                          |
-| [no-file-header-comments](docs/rules/no-file-header-comments.md)   | Disallow a comment before the file's first statement that is not attached to a declaration |
-| [no-function-comments](docs/rules/no-function-comments.md)         | Disallow comments on functions                                                             |
-| [no-namespace-comments](docs/rules/no-namespace-comments.md)       | Disallow comments on namespaces and module declarations                                    |
-| [no-statement-comments](docs/rules/no-statement-comments.md)       | Disallow a comment inside a body or on code that is not a declaration                      |
-| [no-trailing-comments](docs/rules/no-trailing-comments.md)         | Disallow a comment on the same line as code                                                |
-| [no-type-comments](docs/rules/no-type-comments.md)                 | Disallow comments on interfaces and type aliases                                           |
-| [no-type-member-comments](docs/rules/no-type-member-comments.md)   | Disallow comments on members of interfaces and type literals                               |
-| [no-variable-comments](docs/rules/no-variable-comments.md)         | Disallow comments on module-level variables                                                |
+💼 Configurations enabled in.\
+✅ Set in the `recommended` configuration.\
+🔒 Set in the `strict` configuration.\
+🔧 Automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/user-guide/command-line-interface#--fix).\
+💡 Manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
+| Name                                                               | Description                                                                                | 💼  | 🔧  | 💡  |
+| :----------------------------------------------------------------- | :----------------------------------------------------------------------------------------- | :-- | :-- | :-- |
+| [no-class-comments](docs/rules/no-class-comments.md)               | Disallow comments on classes                                                               | ✅  |     | 💡  |
+| [no-class-member-comments](docs/rules/no-class-member-comments.md) | Disallow comments on class members                                                         | ✅  |     | 💡  |
+| [no-comments](docs/rules/no-comments.md)                           | Disallow every comment, or the comments on and in the nodes that `contexts` selects        | 🔒  | 🔧  | 💡  |
+| [no-enum-comments](docs/rules/no-enum-comments.md)                 | Disallow comments on enums                                                                 | ✅  |     | 💡  |
+| [no-enum-member-comments](docs/rules/no-enum-member-comments.md)   | Disallow comments on enum members                                                          | ✅  |     | 💡  |
+| [no-file-header-comments](docs/rules/no-file-header-comments.md)   | Disallow a comment before the file's first statement that is not attached to a declaration | ✅  |     | 💡  |
+| [no-function-comments](docs/rules/no-function-comments.md)         | Disallow comments on functions                                                             | ✅  |     | 💡  |
+| [no-namespace-comments](docs/rules/no-namespace-comments.md)       | Disallow comments on namespaces and module declarations                                    | ✅  |     | 💡  |
+| [no-statement-comments](docs/rules/no-statement-comments.md)       | Disallow a comment inside a body or on code that is not a declaration                      | ✅  | 🔧  | 💡  |
+| [no-trailing-comments](docs/rules/no-trailing-comments.md)         | Disallow a comment on the same line as code                                                | ✅  | 🔧  | 💡  |
+| [no-type-comments](docs/rules/no-type-comments.md)                 | Disallow comments on interfaces and type aliases                                           | ✅  |     | 💡  |
+| [no-type-member-comments](docs/rules/no-type-member-comments.md)   | Disallow comments on members of interfaces and type literals                               | ✅  |     | 💡  |
+| [no-variable-comments](docs/rules/no-variable-comments.md)         | Disallow comments on module-level variables                                                | ✅  |     | 💡  |
 
 <!-- end auto-generated rules list -->
 
@@ -329,7 +366,7 @@ Every comment has exactly one target, so no two target rules report the same com
 
 `no-comments` is the exception: it reports by selector, so it can overlap the other rules.
 
-Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and Deno comments, coverage pragmas, bundler annotations, JSX pragmas, triple-slash references, licence comments (`/*!`, `@license`, `@preserve`) and shebangs.
+Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and Deno comments, coverage pragmas, bundler annotations, JSX pragmas, triple-slash references, licence comments (`/*!`, `@license`, `@preserve`), source map comments (`//# sourceMappingURL=`), region markers (`#region`, `#endregion`), the comments ESLint's `no-fallthrough` and `default-case` read (`// falls through`, `// no default`), `NOSONAR`, `nosemgrep`, `cspell:`, `noinspection`, `@refresh` and shebangs.
 
 ## Options
 
@@ -376,6 +413,35 @@ Every rule takes `message`, a custom message that replaces its own. Each rule's 
 
 `directives` adds regular expressions for further comments that tools read. Each is matched against the start of a comment's text, after any leading `*` and whitespace.
 
+## Fixing existing comments
+
+Fixing follows ESLint. `no-statement-comments`, `no-trailing-comments` and `no-comments` declare that they can fix, and ESLint applies their fixes when it runs with [`--fix`](https://eslint.org/docs/latest/use/command-line-interface#--fix). Without `--fix`, they only report. `no-comments` fixes only statement and trailing comments. Every rule also offers an editor suggestion that removes the comment it reports. `--fix` never applies suggestions.
+
+`--fix` removes two kinds of comment:
+
+- A comment that takes whole lines. Its lines go, and so does a blank line the removal would leave doubled or next to a bracket.
+- A comment that ends a line after code. The comment goes, and so does the whitespace before it.
+
+Other comments are only suggested, because removing them can change the code:
+
+- A comment on a declaration or a file header. It may document something, so a person decides.
+- A comment with code after it on the same line, such as `call(/* retries */ 3)`. Without the comment, the tokens on each side can run together: `return/* c */ x` would become `returnx`. The suggestion removes only the comment, and puts a space in its place when neither side has whitespace.
+- A block comment that spans lines between code, such as `return /*\n */ x`. The line break in it ends the `return`. The suggestion puts the file's line break in its place.
+- A JSX expression container that holds only the comment, such as `{/* note */}`. Removing it can join the text on each side. The suggestion removes the container, and its line when it stands alone. When the container sits next to text, or next to whitespace on the same line, there is no suggestion.
+- A JSDoc comment (`/** */`), which can carry types such as `/** @type {Size} */` casts.
+- A comment within the lines that a counted coverage directive, such as `/* c8 ignore next 3 */`, covers. Removing a line would move the lines it ignores.
+- A comment that is the only content of a block, a function body, a class body, a `switch` body, a namespace block, or an object or array literal. ESLint's `no-empty` accepts an empty block that holds a comment, so removing the comment would raise an error.
+
+Directives are never reported, so they are never removed. Some directives apply to the next line or node: `eslint-disable-next-line`, `oxlint-disable-next-line`, `@ts-expect-error`, `@ts-ignore`, `prettier-ignore`, `dprint-ignore`, `biome-ignore`, `deno-lint-ignore`, the coverage tools' `ignore next`, and every directive added with the `directives` setting. A comment below one of them, with only blank lines or other comments in between, gets no fix and no suggestion. In JSX, comment-only containers such as `{/* @ts-expect-error */}` count as comments. TypeScript looks back from an error past blank lines and `//` lines only, so removing a `//` comment there changes nothing for TypeScript. Removing a `/* */` or `{/* */}` line can make the directive start applying to code it did not cover before. The plugin applies one rule to every next-line directive and every kind of comment.
+
+Other markers your tools read go in the `directives` setting before you run `--fix`. If a project sets the `commentPattern` option of `no-fallthrough` or `default-case`, it must add that pattern to `settings["agent-comments"].directives`, because the plugin knows only the rules' default patterns. Each `directives` entry is matched at the start of a comment's text and is case-sensitive.
+
+To keep comments when you run `--fix`:
+
+- Preview the fixes with [`--fix-dry-run`](https://eslint.org/docs/latest/use/command-line-interface#--fix-dry-run).
+- Limit fixes by rule type with [`--fix-type`](https://eslint.org/docs/latest/use/command-line-interface#--fix-type). The rules are of type `suggestion`, so `--fix-type problem,layout` leaves comments alone. It also stops every other rule's `suggestion` fixes, such as those of `prefer-const`, `eqeqeq` and `curly`.
+- Run `--fix` with a separate config that turns these rules off, and lint with them on. The other rules keep fixing.
+
 ## Using it with eslint-plugin-jsdoc
 
 The two plugins attach JSDoc to declarations the same way. If you use `jsdoc/require-jsdoc`, make sure it asks only for JSDoc your configuration allows: its default requires JSDoc on every function declaration, which `no-function-comments` bans for functions a module does not export. Turn off its fixer too, which inserts empty blocks. For the configuration above:
@@ -388,7 +454,7 @@ The two plugins attach JSDoc to declarations the same way. If you use `jsdoc/req
 }],
 ```
 
-The rules report only: deleting a comment loses what it says, so none of them fix.
+`eslint --fix` removes statement and trailing comments. See [Fixing existing comments](#fixing-existing-comments).
 
 The reasoning behind the rules is in [docs/design.md](docs/design.md).
 

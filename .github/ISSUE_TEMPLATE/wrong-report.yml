@@ -1,0 +1,50 @@
+name: Wrong report
+description: A rule reports a comment it should leave alone, or leaves alone one it should report.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Reported, but should not be (false positive)
+        - Not reported, but should be (false negative)
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule
+      placeholder: agent-comments/no-statement-comments
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Rule options and settings
+      description: The rule's entry in your config, and `settings["agent-comments"]` if you set it.
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code
+      description: The smallest file that shows it. Say which comment, by line.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: The target you expected the comment to have, such as a declaration, trailing, a file header or a statement, and why.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: eslint-plugin-agent-comments 0.3.0, ESLint 10.16.0, typescript-eslint 8.74.0
+    validations:
+      required: true

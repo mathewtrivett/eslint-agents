@@ -22,12 +22,38 @@ export const DEFAULT_DIRECTIVES: readonly string[] = [
   "@jsx(?:ImportSource|Runtime|Frag)?\\b",
   "/\\s*<(?:reference|amd-module|amd-dependency)\\b",
   "@(?:license|preserve)\\b",
+  "[#@] source(?:Mapping)?URL=",
+  "#(?:end)?region\\b",
+  "NOSONAR\\b",
+  "nosemgrep\\b",
+  "cspell:",
+  "noinspection\\b",
+  "@refresh\\b",
   "!",
 ];
 
+export const CASE_INSENSITIVE_DIRECTIVES: readonly string[] = [
+  "[\\s\\S]*falls?\\s?through",
+  "no default\\s*$",
+];
+
+export const NEXT_LINE_DIRECTIVES: readonly string[] = [
+  "eslint-disable-next-line\\b",
+  "oxlint-disable-next-line\\b",
+  "@ts-(?:expect-error|ignore)\\b",
+  "(?:prettier|dprint|biome|deno-lint)-ignore(?!-)",
+  "(?:istanbul|c8|v8) ignore next\\b",
+];
+
+export const LINE_COUNT_DIRECTIVE = /^(?:istanbul|c8|v8) ignore next (\d+)/;
+
 export interface ResolvedSettings {
   directives: readonly RegExp[];
+  nextLineDirectives: readonly RegExp[];
 }
+
+const compile = (sources: readonly string[], flags = ""): RegExp[] =>
+  sources.map((source) => new RegExp(`^(?:${source})`, flags));
 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
@@ -37,8 +63,10 @@ export function readSettings(settings: TSESLint.SharedConfigurationSettings): Re
   const own: Record<string, unknown> = typeof raw === "object" && raw !== null ? { ...raw } : {};
   const extraDirectives = isStringArray(own.directives) ? own.directives : [];
   return {
-    directives: [...DEFAULT_DIRECTIVES, ...extraDirectives].map(
-      (source) => new RegExp(`^(?:${source})`),
-    ),
+    directives: [
+      ...compile([...DEFAULT_DIRECTIVES, ...extraDirectives]),
+      ...compile(CASE_INSENSITIVE_DIRECTIVES, "i"),
+    ],
+    nextLineDirectives: compile([...NEXT_LINE_DIRECTIVES, ...extraDirectives]),
   };
 }

@@ -1,11 +1,19 @@
-import { AST_NODE_TYPES, type TSESLint, type TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, type TSESTree } from "@typescript-eslint/utils";
 
 import { attachedComments } from "../attachment.js";
-import { createCommentClassifier, Targets, type Classification } from "../classifier.js";
+import { createCommentClassifier, type Classification } from "../classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "../comment-types.js";
 import { createRule } from "../create-rule.js";
 import { isDirective } from "../directives.js";
-import { commentRemover, fixSchema, REMOVE_MESSAGE, REMOVE_MESSAGE_ID } from "../fix.js";
+import {
+  createCommentReporter,
+  fixSchema,
+  isFixableTarget,
+  REMOVE_MESSAGE,
+  REMOVE_MESSAGE_ID,
+  removalMeta,
+  type CommentMessageId,
+} from "../fix.js";
 import type { NoCommentsOptions } from "../options.js";
 import { CUSTOM_MESSAGE, messageSchema } from "../messages.js";
 import { readSettings } from "../settings.js";
@@ -17,14 +25,10 @@ interface Match {
   attached: readonly TSESTree.Comment[];
 }
 
-type MessageId = "comment" | "custom" | typeof REMOVE_MESSAGE_ID;
-
-const FIXABLE_TARGETS: ReadonlySet<string> = new Set([Targets.Statement, Targets.Trailing]);
-
 const within = (node: TSESTree.Node, comment: TSESTree.Comment): boolean =>
   comment.range[0] >= node.range[0] && comment.range[1] <= node.range[1];
 
-export const noComments = createRule<[NoCommentsOptions], MessageId>({
+export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
   name: "no-comments",
   meta: {
     type: "suggestion",
@@ -32,8 +36,7 @@ export const noComments = createRule<[NoCommentsOptions], MessageId>({
       description:
         "Disallow every comment, or the comments on and in the nodes that `contexts` selects",
     },
-    fixable: "code",
-    hasSuggestions: true,
+    ...removalMeta(true),
     schema: [
       {
         type: "object",
@@ -79,6 +82,7 @@ export const noComments = createRule<[NoCommentsOptions], MessageId>({
     const commentTypes = new Set(options.commentTypes ?? ALL_COMMENT_TYPES);
     const ignores = options.ignores ?? [];
     const fixing = options.fix === true;
+    const reportComment = createCommentReporter(context);
     const classifier =
       ignores.length === 0 && !fixing
         ? undefined
@@ -110,25 +114,13 @@ export const noComments = createRule<[NoCommentsOptions], MessageId>({
 
     const fixableTarget = (comment: TSESTree.Comment): boolean => {
       const classification = classifications.get(comment);
-      return classification !== undefined && FIXABLE_TARGETS.has(classification.target);
+      return classification !== undefined && isFixableTarget(classification.target);
     };
 
     const report = (comment: TSESTree.Comment, entry: number | undefined): void => {
       const message =
         (entry === undefined ? undefined : entries[entry]?.message) ?? options.message;
-      const remove = commentRemover(sourceCode, comment, directives);
-      const suggest: TSESLint.ReportSuggestionArray<MessageId> = remove
-        ? [{ messageId: REMOVE_MESSAGE_ID, fix: remove }]
-        : [];
-      const remedy = {
-        suggest,
-        ...(fixing && remove && fixableTarget(comment) ? { fix: remove } : {}),
-      };
-      if (message === undefined) {
-        context.report({ loc: comment.loc, messageId: "comment", ...remedy });
-      } else {
-        context.report({ loc: comment.loc, messageId: "custom", data: { message }, ...remedy });
-      }
+      reportComment({ comment, message, fix: fixing && fixableTarget(comment) });
     };
 
     const reportAll = (): void => {

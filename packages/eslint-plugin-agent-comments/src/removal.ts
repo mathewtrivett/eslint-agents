@@ -1,6 +1,11 @@
-import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, type TSESLint, type TSESTree } from "@typescript-eslint/utils";
 
-type SourceCode = Readonly<TSESLint.SourceCode>;
+import { isInlineWithCode, surroundingText, type SourceCode } from "./source-code.js";
+
+export interface Removal {
+  range: TSESLint.AST.Range;
+  text: string;
+}
 
 const isBlank = (line: string | undefined): boolean => line !== undefined && line.trim() === "";
 
@@ -18,43 +23,72 @@ const lineStartIndex = (sourceCode: SourceCode, line: number): number =>
 const lineOf = (sourceCode: SourceCode, line: number): string | undefined =>
   sourceCode.lines[line - 1];
 
-const wholeLinesRange = (sourceCode: SourceCode, comment: TSESTree.Comment): TSESLint.AST.Range => {
-  const firstLine = comment.loc.start.line;
-  const lastLine = comment.loc.end.line;
+const leadingSpace = (text: string): number => text.length - text.trimStart().length;
+
+const trailingSpace = (text: string): number => text.length - text.trimEnd().length;
+
+const wholeLines = (sourceCode: SourceCode, span: TSESTree.NodeOrTokenData): Removal => {
+  const firstLine = span.loc.start.line;
+  const lastLine = span.loc.end.line;
   const previous = lineOf(sourceCode, firstLine - 1);
   const next = lineOf(sourceCode, lastLine + 1);
   if (isBlank(next) && (isBlank(previous) || opensBlock(previous))) {
-    return [lineStartIndex(sourceCode, firstLine), lineStartIndex(sourceCode, lastLine + 2)];
+    return {
+      range: [lineStartIndex(sourceCode, firstLine), lineStartIndex(sourceCode, lastLine + 2)],
+      text: "",
+    };
   }
   if (isBlank(previous) && closesBlock(next)) {
-    return [lineStartIndex(sourceCode, firstLine - 1), lineStartIndex(sourceCode, lastLine + 1)];
+    return {
+      range: [lineStartIndex(sourceCode, firstLine - 1), lineStartIndex(sourceCode, lastLine + 1)],
+      text: "",
+    };
   }
-  return [lineStartIndex(sourceCode, firstLine), lineStartIndex(sourceCode, lastLine + 1)];
+  return {
+    range: [lineStartIndex(sourceCode, firstLine), lineStartIndex(sourceCode, lastLine + 1)],
+    text: "",
+  };
 };
 
-export const startsAndEndsOwnLine = (
-  sourceCode: SourceCode,
-  comment: TSESTree.Comment,
-): boolean => {
-  const before = (lineOf(sourceCode, comment.loc.start.line) ?? "").slice(
-    0,
-    comment.loc.start.column,
-  );
-  const after = (lineOf(sourceCode, comment.loc.end.line) ?? "").slice(comment.loc.end.column);
-  return before.trim() === "" && after.trim() === "";
-};
-
-export function removalRange(
-  sourceCode: SourceCode,
-  comment: TSESTree.Comment,
-): TSESLint.AST.Range {
-  if (startsAndEndsOwnLine(sourceCode, comment)) return wholeLinesRange(sourceCode, comment);
+const inline = (sourceCode: SourceCode, comment: TSESTree.Comment): Removal => {
   const [start, end] = comment.range;
-  const before = (lineOf(sourceCode, comment.loc.start.line) ?? "").slice(
-    0,
-    comment.loc.start.column,
-  );
-  const after = (lineOf(sourceCode, comment.loc.end.line) ?? "").slice(comment.loc.end.column);
-  if (after.trim() === "") return [start - (before.length - before.trimEnd().length), end];
-  return [start, end + (after.length - after.trimStart().length)];
+  const { before, after } = surroundingText(sourceCode.lines, comment);
+  const spaceBefore = trailingSpace(before);
+  const spaceAfter = leadingSpace(after);
+  if (after.trim() === "") return { range: [start - spaceBefore, end], text: "" };
+  if (before.trim() === "") return { range: [start, end + spaceAfter], text: "" };
+  if (comment.loc.start.line !== comment.loc.end.line) {
+    return { range: [start - spaceBefore, end], text: "\n" };
+  }
+  if (spaceAfter > 0) return { range: [start, end + spaceAfter], text: "" };
+  if (spaceBefore > 0) return { range: [start - spaceBefore, end], text: "" };
+  return { range: [start, end], text: " " };
+};
+
+const emptyJsxContainer = (
+  sourceCode: SourceCode,
+  comment: TSESTree.Comment,
+): TSESTree.JSXExpressionContainer | undefined => {
+  const node = sourceCode.getNodeByRangeIndex(comment.range[0]);
+  const container = node?.type === AST_NODE_TYPES.JSXEmptyExpression ? node.parent : node;
+  if (
+    container?.type !== AST_NODE_TYPES.JSXExpressionContainer ||
+    container.expression.type !== AST_NODE_TYPES.JSXEmptyExpression ||
+    sourceCode.getCommentsInside(container).length !== 1
+  ) {
+    return undefined;
+  }
+  return container;
+};
+
+export function removalOf(sourceCode: SourceCode, comment: TSESTree.Comment): Removal {
+  const container = emptyJsxContainer(sourceCode, comment);
+  if (container) {
+    return isInlineWithCode(sourceCode.lines, container)
+      ? { range: container.range, text: "" }
+      : wholeLines(sourceCode, container);
+  }
+  return isInlineWithCode(sourceCode.lines, comment)
+    ? inline(sourceCode, comment)
+    : wholeLines(sourceCode, comment);
 }

@@ -10,6 +10,10 @@ ruleTester.run("no-comments", noComments, {
     "const a = 1;",
     "// eslint-disable-next-line no-console\nconsole.log(1);",
     "#!/usr/bin/env node\nconst a = 1;",
+    "const a = 1;\n//# sourceMappingURL=a.js.map",
+    "const a = 1;\n//@ sourceURL=a.js",
+    "/*# sourceMappingURL=data:application/json;base64,e30= */",
+    "function f() {\n  // #region helpers\n  g();\n  // #endregion\n}",
     {
       code: "// a note\n/* a block */\nconst a = 1;",
       options: [{ commentTypes: ["jsdoc"] }],

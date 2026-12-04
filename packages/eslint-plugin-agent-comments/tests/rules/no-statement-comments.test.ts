@@ -16,6 +16,42 @@ ruleTester.run("no-statement-comments", noStatementComments, {
   ],
   invalid: [
     {
+      code: "function f() {\n  /** @type {number} */\n  let n = 1;\n  return n;\n}",
+      options: [{ fix: true }],
+      errors: [
+        {
+          messageId: "comment",
+          line: 2,
+          suggestions: [
+            { messageId: "remove", output: "function f() {\n  let n = 1;\n  return n;\n}" },
+          ],
+        },
+      ],
+    },
+    {
+      code: "function f() {\n  /* eslint-disable no-console */\n  // why\n  console.log(1);\n}",
+      options: [{ fix: true }],
+      output: "function f() {\n  /* eslint-disable no-console */\n  console.log(1);\n}",
+      errors: [
+        {
+          messageId: "comment",
+          line: 3,
+          suggestions: [
+            {
+              messageId: "remove",
+              output: "function f() {\n  /* eslint-disable no-console */\n  console.log(1);\n}",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      code: "function f() {\n  // keep-next\n  // why\n  g();\n}",
+      options: [{ fix: true }],
+      settings: { "agent-comments": { directives: ["keep-next"] } },
+      errors: [{ messageId: "comment", line: 3, suggestions: [] }],
+    },
+    {
       code: "function f() {\n  const a = 1;\n  // add one\n  return a + 1;\n}",
       options: [{ fix: true }],
       output: "function f() {\n  const a = 1;\n  return a + 1;\n}",

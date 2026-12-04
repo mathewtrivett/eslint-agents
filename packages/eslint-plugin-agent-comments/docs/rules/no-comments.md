@@ -65,7 +65,7 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 
 ### `fix`
 
-Remove reported statement and trailing comments when ESLint runs with `--fix`. Comments on declarations and file headers are never fixed. Defaults to `false`, because removing a comment loses what it says. Removal is also offered as an editor suggestion, whatever `fix` is set to.
+Remove reported statement and trailing comments when ESLint runs with `--fix`. Comments on declarations and file headers are never fixed, and neither are JSDoc comments. Defaults to `false`, because removing a comment loses what it says. Removal is also offered as an editor suggestion, whatever `fix` is set to.
 
 ```js
 "agent-comments/no-comments": ["error", { fix: true }]

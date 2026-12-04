@@ -37,6 +37,12 @@ const annotated = [
   "  return 2;",
   "}",
   "",
+  "// #region helpers",
+  "export const helper = () => 1;",
+  "// #endregion",
+  "",
+  "//# sourceMappingURL=fixture.js.map",
+  "",
 ].join("\n");
 
 describe("fix", () => {

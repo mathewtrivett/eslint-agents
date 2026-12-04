@@ -330,7 +330,7 @@ Every comment has exactly one target, so no two target rules report the same com
 
 `no-comments` is the exception: it reports by selector, so it can overlap the other rules.
 
-Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and Deno comments, coverage pragmas, bundler annotations, JSX pragmas, triple-slash references, licence comments (`/*!`, `@license`, `@preserve`) and shebangs.
+Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and Deno comments, coverage pragmas, bundler annotations, JSX pragmas, triple-slash references, licence comments (`/*!`, `@license`, `@preserve`), source map comments (`//# sourceMappingURL=`), region markers (`#region`, `#endregion`) and shebangs.
 
 ## Options
 
@@ -383,7 +383,7 @@ Every rule takes `message`, a custom message that replaces its own. Each rule's 
 
 Every rule offers an editor suggestion that removes the comment it reports. `--fix` never applies suggestions.
 
-`no-statement-comments`, `no-trailing-comments` and `no-comments` also take `fix: true`, which removes the comments they report when ESLint runs with `--fix`. `no-comments` fixes only statement comments and trailing comments. Comments on declarations and file headers are never fixed.
+`no-statement-comments`, `no-trailing-comments` and `no-comments` also take `fix: true`, which removes the comments they report when ESLint runs with `--fix`. `no-comments` fixes only statement comments and trailing comments. Comments on declarations and file headers are never fixed, and neither are JSDoc comments (`/** */`), which can carry types such as `/** @type {Size} */` casts.
 
 Fixing is off by default, because removing a comment loses what it says. To turn it on:
 
@@ -398,7 +398,9 @@ Fixing is off by default, because removing a comment loses what it says. To turn
 }
 ```
 
-Removing a comment also removes the blank line it leaves behind. Directives are never reported, so they are never removed. A comment directly after a directive, on the line below or the same line, is reported with no fix or suggestion, because removing it would change the line the directive applies to.
+Removing a comment also removes the blank line it leaves behind. A comment between two tokens is replaced with a space, or with a line break when it spans lines, so the tokens stay apart. In JSX, an expression container that holds only the comment, such as `{/* note */}`, is removed with it.
+
+Directives are never reported, so they are never removed. A comment directly after a directive that applies to the next line or node, on the line below or the same line, is reported with no fix or suggestion, because removing it would change what the directive applies to. Those directives are `eslint-disable-next-line`, `oxlint-disable-next-line`, `@ts-expect-error`, `@ts-ignore`, `prettier-ignore`, `dprint-ignore`, `biome-ignore`, `deno-lint-ignore`, the coverage tools' `ignore next`, and every directive added with the `directives` setting.
 
 ## Using it with eslint-plugin-jsdoc
 

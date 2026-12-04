@@ -11,6 +11,90 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
   ],
   invalid: [
     {
+      code: "function f(x) {\n  return/* a */x;\n}",
+      options: [{ fix: true }],
+      output: "function f(x) {\n  return x;\n}",
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [{ messageId: "remove", output: "function f(x) {\n  return x;\n}" }],
+        },
+      ],
+    },
+    {
+      code: "function f() {\n  const/**/x = 1;\n  return x;\n}",
+      options: [{ fix: true }],
+      output: "function f() {\n  const x = 1;\n  return x;\n}",
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [
+            { messageId: "remove", output: "function f() {\n  const x = 1;\n  return x;\n}" },
+          ],
+        },
+      ],
+    },
+    {
+      code: "function f(x) {\n  return /*\n */ x;\n}",
+      options: [{ fix: true }],
+      output: "function f(x) {\n  return\n x;\n}",
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [{ messageId: "remove", output: "function f(x) {\n  return\n x;\n}" }],
+        },
+      ],
+    },
+    {
+      code: "call(a /* retries */);",
+      options: [{ fix: true }],
+      output: "call(a);",
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [{ messageId: "remove", output: "call(a);" }],
+        },
+      ],
+    },
+    {
+      code: "const el = (\n  <div>\n    {/* c */}\n    <span />\n  </div>\n);",
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      filename: "component.tsx",
+      options: [{ fix: true }],
+      output: "const el = (\n  <div>\n    <span />\n  </div>\n);",
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [
+            { messageId: "remove", output: "const el = (\n  <div>\n    <span />\n  </div>\n);" },
+          ],
+        },
+      ],
+    },
+    {
+      code: "const el = <p>a{/* c */}b</p>;",
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      filename: "component.tsx",
+      options: [{ fix: true }],
+      output: "const el = <p>ab</p>;",
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [{ messageId: "remove", output: "const el = <p>ab</p>;" }],
+        },
+      ],
+    },
+    {
+      code: "const x = /** @type {Size} */ (y);",
+      options: [{ fix: true }],
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [{ messageId: "remove", output: "const x = (y);" }],
+        },
+      ],
+    },
+    {
       code: "function f() {\n  return 30; // seconds\n}",
       options: [{ fix: true }],
       output: "function f() {\n  return 30;\n}",

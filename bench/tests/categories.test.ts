@@ -1,16 +1,16 @@
 import agentComments from "eslint-plugin-agent-comments";
 import { describe, expect, it } from "vitest";
 
-import { CATEGORIES } from "../src/categories.js";
+import { CATEGORIES, targetOf } from "../src/categories.js";
 
 describe("CATEGORIES", () => {
   it("has one category for each rule that names a target, counted with that rule", () => {
-    const targetRules = Object.entries(agentComments.rules).filter(
-      ([, rule]) => rule.meta.docs?.target !== undefined,
+    const targetRules = Object.entries(agentComments.rules ?? {}).filter(
+      ([, rule]) => targetOf(rule) !== undefined,
     );
     expect(CATEGORIES).toEqual(
       targetRules.map(([ruleName, rule]) => ({
-        name: rule.meta.docs?.target,
+        name: targetOf(rule),
         ruleId: `agent-comments/${ruleName}`,
       })),
     );

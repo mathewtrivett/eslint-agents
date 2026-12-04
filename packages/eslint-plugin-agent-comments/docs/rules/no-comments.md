@@ -2,6 +2,10 @@
 
 📝 Disallow every comment, or the comments on and in the nodes that `contexts` selects.
 
+💼 This rule is enabled in the 🔒 `strict` config.
+
+🔧💡 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix) and manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
 <!-- end auto-generated rule header -->
 
 With no options, reports every comment in the file, for files that should have none, such as tests, fixtures, stories and generated code. With `contexts`, reports only the comments on and in the nodes the selectors match. Directives always pass.
@@ -25,6 +29,10 @@ it("adds the prices", () => {
   expect(total(items)).toBe(300);
 });
 ```
+
+## Fixing
+
+`--fix` removes reported statement and trailing comments that take whole lines or end a line after code. Comments on declarations and file headers are only suggested. Comments with code after them, block comments that span lines between code, JSX comment containers and JSDoc comments are only suggested. A comment below a next-line directive, such as `eslint-disable-next-line` or `@ts-expect-error`, with only blank lines or comments in between, gets no fix and no suggestion. Comments within the lines an `ignore next N` coverage directive covers, and a comment that is the only content of a block or literal, are only suggested. [Fixing existing comments](../../README.md#fixing-existing-comments) has the details.
 
 ## Options
 
@@ -65,7 +73,11 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 
 Agents read the message in their tool output and people in their editor, so use it to say what your codebase does instead, such as where the docs belong.
 
-The message to report in place of "Comments are not allowed here.". A `contexts` entry's own `message` takes precedence for the comments that entry matches, so `message` is the fallback for the rest.
+The message to report in place of the rule's own, which is:
+
+> Remove this comment. If the intent is unclear, rename the identifier or extract a function.
+
+A `contexts` entry's own `message` takes precedence for the comments that entry matches, so `message` is the fallback for the rest.
 
 ```js
 "agent-comments/no-comments": ["error", {

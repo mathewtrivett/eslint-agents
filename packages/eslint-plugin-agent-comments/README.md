@@ -398,9 +398,19 @@ Fixing is off by default, because removing a comment loses what it says. To turn
 }
 ```
 
-Removing a comment also removes the blank line it leaves behind. A comment between two tokens is replaced with a space, or with a line break when it spans lines, so the tokens stay apart. In JSX, an expression container that holds only the comment, such as `{/* note */}`, is removed with it.
+`fix` removes two kinds of comment:
 
-Directives are never reported, so they are never removed. A comment directly after a directive that applies to the next line or node, on the line below or the same line, is reported with no fix or suggestion, because removing it would change what the directive applies to. Those directives are `eslint-disable-next-line`, `oxlint-disable-next-line`, `@ts-expect-error`, `@ts-ignore`, `prettier-ignore`, `dprint-ignore`, `biome-ignore`, `deno-lint-ignore`, the coverage tools' `ignore next`, and every directive added with the `directives` setting.
+- A comment that takes whole lines. Its lines go, and so does a blank line the removal would leave doubled or next to a bracket.
+- A comment that ends a line after code. The comment goes, and so does the whitespace before it.
+
+Other comments are only suggested, because removing them can change the code:
+
+- A comment with code after it on the same line, such as `call(/* retries */ 3)`. Without the comment, the tokens on each side can run together: `return/* c */ x` would become `returnx`. The suggestion removes only the comment, and puts a space in its place when neither side has whitespace.
+- A block comment that spans lines between code, such as `return /*\n */ x`. The line break in it ends the `return`. The suggestion puts the file's line break in its place.
+- A JSX expression container that holds only the comment, such as `{/* note */}`. Removing it can join the text on each side. The suggestion removes the container, and its line when it stands alone. When the container sits next to text, there is no suggestion.
+- A JSDoc comment (`/** */`), which can carry types such as `/** @type {Size} */` casts.
+
+Directives are never reported, so they are never removed. Some directives apply to the next line or node: `eslint-disable-next-line`, `oxlint-disable-next-line`, `@ts-expect-error`, `@ts-ignore`, `prettier-ignore`, `dprint-ignore`, `biome-ignore`, `deno-lint-ignore`, the coverage tools' `ignore next`, and every directive added with the `directives` setting. A comment below one of them, with only blank lines or other comments in between, gets no fix and no suggestion. TypeScript looks back from an error past blank lines and comments, so removing such a comment can change which line `@ts-expect-error` suppresses. The plugin applies the same rule to every next-line directive.
 
 ## Using it with eslint-plugin-jsdoc
 

@@ -13,7 +13,7 @@ export interface TargetRuleOptions {
 
 /** The options of `no-statement-comments` and `no-trailing-comments`, which can fix what they report. */
 export interface FixableTargetRuleOptions extends TargetRuleOptions {
-  /** Remove reported comments with `--fix`, except JSDoc comments. Defaults to `false`, because removing a comment loses what it says. Rules also suggest removal, whatever this is set to. */
+  /** Remove reported comments with `--fix`, when they take whole lines or end a line after code. JSDoc comments are only suggested. Defaults to `false`, because removing a comment loses what it says. Rules also suggest removal, whatever this is set to. */
   fix?: boolean;
 }
 
@@ -30,7 +30,7 @@ export interface NoCommentsOptions {
   message?: string;
   /** The comment types to report: `line` (`//`), `block` (`/* *\/`) and `jsdoc` (`/** *\/`). Defaults to all three. */
   commentTypes?: CommentType[];
-  /** Remove reported comments with `--fix`, when they are statement or trailing comments. Comments on declarations and file headers, and JSDoc comments, are never fixed. Defaults to `false`, because removing a comment loses what it says. */
+  /** Remove reported comments with `--fix`, when they are statement or trailing comments. Comments on declarations and file headers are never fixed. Comments with code after them, JSX comment containers and JSDoc comments are only suggested. Defaults to `false`, because removing a comment loses what it says. */
   fix?: boolean;
 }
 

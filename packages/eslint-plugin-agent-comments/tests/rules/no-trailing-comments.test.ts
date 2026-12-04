@@ -13,7 +13,6 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     {
       code: "function f(x) {\n  return/* a */x;\n}",
       options: [{ fix: true }],
-      output: "function f(x) {\n  return x;\n}",
       errors: [
         {
           messageId: "comment",
@@ -22,9 +21,58 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
       ],
     },
     {
+      code: "function f(x) {\n  return/* c */ x;\n}",
+      options: [{ fix: true }],
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [{ messageId: "remove", output: "function f(x) {\n  return x;\n}" }],
+        },
+      ],
+    },
+    {
+      code: "const t = typeof/* c */ x;",
+      options: [{ fix: true }],
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [{ messageId: "remove", output: "const t = typeof x;" }],
+        },
+      ],
+    },
+    {
+      code: "const i = a/* c */ instanceof B;",
+      options: [{ fix: true }],
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [{ messageId: "remove", output: "const i = a instanceof B;" }],
+        },
+      ],
+    },
+    {
+      code: "for (const k/* c */ in o) g(k);",
+      options: [{ fix: true }],
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [{ messageId: "remove", output: "for (const k in o) g(k);" }],
+        },
+      ],
+    },
+    {
+      code: "const s = 1 /* c */.toString();",
+      options: [{ fix: true }],
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [{ messageId: "remove", output: "const s = 1 .toString();" }],
+        },
+      ],
+    },
+    {
       code: "function f() {\n  const/**/x = 1;\n  return x;\n}",
       options: [{ fix: true }],
-      output: "function f() {\n  const x = 1;\n  return x;\n}",
       errors: [
         {
           messageId: "comment",
@@ -37,23 +85,37 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     {
       code: "function f(x) {\n  return /*\n */ x;\n}",
       options: [{ fix: true }],
-      output: "function f(x) {\n  return\n x;\n}",
       errors: [
         {
           messageId: "comment",
-          suggestions: [{ messageId: "remove", output: "function f(x) {\n  return\n x;\n}" }],
+          suggestions: [{ messageId: "remove", output: "function f(x) {\n  return \n x;\n}" }],
+        },
+      ],
+    },
+    {
+      code: "function f(x) {\r\n  return /*\r\n */ x;\r\n}",
+      options: [{ fix: true }],
+      errors: [
+        {
+          messageId: "comment",
+          suggestions: [
+            { messageId: "remove", output: "function f(x) {\r\n  return \r\n x;\r\n}" },
+          ],
         },
       ],
     },
     {
       code: "call(a /* retries */);",
       options: [{ fix: true }],
-      output: "call(a);",
       errors: [
-        {
-          messageId: "comment",
-          suggestions: [{ messageId: "remove", output: "call(a);" }],
-        },
+        { messageId: "comment", suggestions: [{ messageId: "remove", output: "call(a );" }] },
+      ],
+    },
+    {
+      code: "const x = /** @type {Size} */ (y);",
+      options: [{ fix: true }],
+      errors: [
+        { messageId: "comment", suggestions: [{ messageId: "remove", output: "const x =  (y);" }] },
       ],
     },
     {
@@ -61,7 +123,6 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       filename: "component.tsx",
       options: [{ fix: true }],
-      output: "const el = (\n  <div>\n    <span />\n  </div>\n);",
       errors: [
         {
           messageId: "comment",
@@ -72,25 +133,39 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
       ],
     },
     {
-      code: "const el = <p>a{/* c */}b</p>;",
+      code: "const el = <p><b />{/* c */}<i /></p>;",
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       filename: "component.tsx",
       options: [{ fix: true }],
-      output: "const el = <p>ab</p>;",
       errors: [
         {
           messageId: "comment",
-          suggestions: [{ messageId: "remove", output: "const el = <p>ab</p>;" }],
+          suggestions: [{ messageId: "remove", output: "const el = <p><b /><i /></p>;" }],
         },
       ],
     },
     {
-      code: "const x = /** @type {Size} */ (y);",
+      code: "const el = <p>one{/* c */}\n  two</p>;",
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      filename: "component.tsx",
       options: [{ fix: true }],
+      errors: [{ messageId: "comment", suggestions: [] }],
+    },
+    {
+      code: "const el = <p><b />{/* c */}two</p>;",
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      filename: "component.tsx",
+      options: [{ fix: true }],
+      errors: [{ messageId: "comment", suggestions: [] }],
+    },
+    {
+      code: "function f() {\n  return 30; /* a\n  b */\n}",
+      options: [{ fix: true }],
+      output: "function f() {\n  return 30;\n}",
       errors: [
         {
           messageId: "comment",
-          suggestions: [{ messageId: "remove", output: "const x = (y);" }],
+          suggestions: [{ messageId: "remove", output: "function f() {\n  return 30;\n}" }],
         },
       ],
     },
@@ -116,9 +191,8 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     {
       code: "call(/* retries */ 3);",
       options: [{ fix: true }],
-      output: "call(3);",
       errors: [
-        { messageId: "comment", suggestions: [{ messageId: "remove", output: "call(3);" }] },
+        { messageId: "comment", suggestions: [{ messageId: "remove", output: "call( 3);" }] },
       ],
     },
     {
@@ -144,7 +218,7 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     {
       code: "call(/* retries */ 3);",
       errors: [
-        { messageId: "comment", suggestions: [{ messageId: "remove", output: "call(3);" }] },
+        { messageId: "comment", suggestions: [{ messageId: "remove", output: "call( 3);" }] },
       ],
     },
     {

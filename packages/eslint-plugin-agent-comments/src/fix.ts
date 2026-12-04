@@ -16,7 +16,7 @@ export type CommentMessageId = "comment" | "custom" | typeof REMOVE_MESSAGE_ID;
 export const fixSchema = {
   type: "boolean",
   description:
-    "Remove reported comments with `--fix`, except JSDoc comments. Off by default, because removing a comment loses what it says.",
+    "Remove reported comments that take whole lines or end a line after code with `--fix`. Off by default, because removing a comment loses what it says.",
 } as const;
 
 const FIXABLE_TARGETS: ReadonlySet<Target> = new Set([Targets.Statement, Targets.Trailing]);
@@ -39,17 +39,17 @@ export interface CommentReport {
 const isComment = (token: TSESTree.Token | null): token is TSESTree.Comment =>
   token?.type === "Line" || token?.type === "Block";
 
-const followsDirective = (
+const followsNextLineDirective = (
   sourceCode: SourceCode,
   comment: TSESTree.Comment,
-  directives: readonly RegExp[],
+  nextLineDirectives: readonly RegExp[],
 ): boolean => {
-  const previous = sourceCode.getTokenBefore(comment, { includeComments: true });
-  return (
-    isComment(previous) &&
-    previous.loc.end.line >= comment.loc.start.line - 1 &&
-    isDirective(previous, directives)
-  );
+  let previous = sourceCode.getTokenBefore(comment, { includeComments: true });
+  while (isComment(previous)) {
+    if (isDirective(previous, nextLineDirectives)) return true;
+    previous = sourceCode.getTokenBefore(previous, { includeComments: true });
+  }
+  return false;
 };
 
 export function createCommentReporter(
@@ -58,17 +58,14 @@ export function createCommentReporter(
   const { sourceCode } = context;
   const { nextLineDirectives } = readSettings(context.settings);
   return ({ comment, message, fix }) => {
-    const remove: TSESLint.ReportFixFunction | undefined = followsDirective(
-      sourceCode,
-      comment,
-      nextLineDirectives,
-    )
+    const removal = followsNextLineDirective(sourceCode, comment, nextLineDirectives)
       ? undefined
-      : (fixer) => {
-          const { range, text } = removalOf(sourceCode, comment);
-          return fixer.replaceTextRange(range, text);
-        };
-    const fixing = fix && commentTypeOf(comment) !== CommentTypes.JSDoc;
+      : removalOf(sourceCode, comment);
+    const remove: TSESLint.ReportFixFunction | undefined = removal
+      ? (fixer) => fixer.replaceTextRange(removal.range, removal.text)
+      : undefined;
+    const fixing =
+      fix && removal?.automatic === true && commentTypeOf(comment) !== CommentTypes.JSDoc;
     const suggest: TSESLint.ReportSuggestionArray<CommentMessageId> = remove
       ? [{ messageId: REMOVE_MESSAGE_ID, fix: remove }]
       : [];

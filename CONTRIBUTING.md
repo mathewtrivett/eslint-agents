@@ -28,7 +28,7 @@ pnpm --filter eslint-plugin-agent-comments test
 pnpm --filter eslint-plugin-agent-comments exec vitest run tests/rules/no-trailing-comments.test.ts
 ```
 
-Rule tests use `ruleTester` from `tests/rule-tester.ts`. Every invalid case lists its `suggestions` and its `output`, which is `null` when the rule does not fix the comment.
+Rule tests use `ruleTester` from `tests/rule-tester.ts`. Every invalid case lists its `suggestions`. In a rule that can fix, each invalid case also gives its `output`, which is `null` when the comment is not fixed.
 
 ## Adding a rule
 

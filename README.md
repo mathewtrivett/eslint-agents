@@ -10,9 +10,9 @@ ESLint plugins for codebases that coding agents work in.
 
 ## Packages
 
-| Package                                                                 | Description                                                                                            |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| [`eslint-plugin-agent-comments`](packages/eslint-plugin-agent-comments) | Rules that ban comments by what they are on, so each set of files allows only the comments you choose. |
+| Package                                                                 | Description                                               |
+| ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| [`eslint-plugin-agent-comments`](packages/eslint-plugin-agent-comments) | ESLint rules for the comments coding agents leave behind. |
 
 Each package is published to npm on its own, has its own README and changelog, and is versioned independently.
 

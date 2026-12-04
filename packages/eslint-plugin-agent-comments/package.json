@@ -1,7 +1,7 @@
 {
   "name": "eslint-plugin-agent-comments",
   "version": "0.2.0",
-  "description": "ESLint rules that ban comments by what they are on, for codebases that coding agents work in",
+  "description": "ESLint rules for the comments coding agents leave behind",
   "keywords": [
     "eslint",
     "eslintplugin",

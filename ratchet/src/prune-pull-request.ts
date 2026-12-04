@@ -1,5 +1,6 @@
 import type { GitHubClient, PullRequestLink } from "./github-client.js";
-import type { RuleChange } from "./ratchet.js";
+import type { SuppressionDiff } from "./ratchet.js";
+import { renderDiffTable } from "./report.js";
 
 export interface PruneRequest {
   branch: string;
@@ -8,20 +9,32 @@ export interface PruneRequest {
   path: string;
   blobSha: string;
   content: string;
-  changes: readonly RuleChange[];
+  diff: SuppressionDiff;
 }
 
 export const PRUNE_TITLE = "Prune ESLint suppressions";
 
-export const renderPruneBody = (path: string, changes: readonly RuleChange[]): string =>
+export const renderPruneBody = (path: string, diff: SuppressionDiff): string =>
   [
     `\`eslint --prune-suppressions\` removed suppressions that no longer occur from \`${path}\`.`,
     "",
-    "| Rule | Before | After |",
-    "| --- | ---: | ---: |",
-    ...changes.map((change) => `| \`${change.rule}\` | ${change.base} | ${change.head} |`),
+    ...renderDiffTable(diff),
     "",
   ].join("\n");
+
+export async function pruneBranchProblem(
+  client: GitHubClient,
+  branch: string,
+  defaultBranch: string,
+): Promise<string | undefined> {
+  if (branch === defaultBranch) {
+    return `prune-branch is the default branch, ${defaultBranch}. Auto-prune resets its branch, so it needs a branch of its own.`;
+  }
+  const isProtected = await client.isProtectedBranch(branch);
+  return isProtected
+    ? `prune-branch ${branch} is protected. Auto-prune resets its branch, so it needs an unprotected branch of its own.`
+    : undefined;
+}
 
 async function pointBranchAt(client: GitHubClient, branch: string, sha: string): Promise<void> {
   const current = await client.findBranchSha(branch);
@@ -51,7 +64,7 @@ export async function openPrunePullRequest(
       head: request.branch,
       base: request.baseBranch,
       title: PRUNE_TITLE,
-      body: renderPruneBody(request.path, request.changes),
+      body: renderPruneBody(request.path, request.diff),
     })
   );
 }

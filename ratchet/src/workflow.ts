@@ -21,7 +21,10 @@ export const createWorkflowLogger = (write: (line: string) => void): Logger => (
   error: (message) => write(`::error::${escapeAnnotation(message)}`),
 });
 
-export function writeOutputs(files: WorkflowFiles, outputs: Readonly<Record<string, number>>) {
+export function writeOutputs(
+  files: WorkflowFiles,
+  outputs: Readonly<Record<string, number | string>>,
+) {
   if (files.outputPath === undefined) {
     return;
   }

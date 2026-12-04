@@ -1,20 +1,17 @@
+import { ACTION_ID } from "./action-id.js";
 import { MODES, type Mode } from "./inputs.js";
-import type { Increase, RuleChange } from "./ratchet.js";
-import { AGENT_COMMENTS_RULE_PREFIX, SCOPES, type Scope } from "./suppressions.js";
-import { CHARACTERS_PER_TOKEN } from "./tokens.js";
+import type { Increase, SuppressionDiff } from "./ratchet.js";
+import type { RuleFilter } from "./suppressions.js";
 
-export const REPORT_MARKER = "<!-- eslint-ratchet -->";
+export const REPORT_MARKER = `<!-- ${ACTION_ID} -->`;
 
 export interface Report {
-  scope: Scope;
+  rules: RuleFilter;
   suppressionsLocation: string;
   mode: Mode;
-  changes: readonly RuleChange[];
+  diff: SuppressionDiff;
   increases: readonly Increase[];
   unpruned: number;
-  remaining: number;
-  commentCharactersRemoved: number;
-  tokens: number;
 }
 
 const plural = (count: number, one: string, many: string): string =>
@@ -22,22 +19,19 @@ const plural = (count: number, one: string, many: string): string =>
 
 const signed = (value: number): string => (value > 0 ? `+${value}` : `${value}`);
 
-const scopeLine = (scope: Scope): string =>
-  scope === SCOPES.all
-    ? "Scope: every rule."
-    : `Scope: rules that start with \`${AGENT_COMMENTS_RULE_PREFIX}\`.`;
+const filterLine = (rules: RuleFilter): string =>
+  rules.length === 0
+    ? "Rules: every rule."
+    : `Rules: ${rules.map((rule) => `\`${rule}\``).join(", ")}.`;
 
-function changesTable(changes: readonly RuleChange[]): string[] {
-  if (changes.length === 0) {
-    return ["No suppression counts changed."];
-  }
+export function renderDiffTable(diff: SuppressionDiff): string[] {
   return [
-    "| Rule | Base | Head | Change |",
+    "| Rule | Before | After | Change |",
     "| --- | ---: | ---: | ---: |",
-    ...changes.map(
-      (change) =>
-        `| \`${change.rule}\` | ${change.base} | ${change.head} | ${signed(change.head - change.base)} |`,
+    ...diff.rules.map(
+      (row) => `| \`${row.rule}\` | ${row.before} | ${row.after} | ${signed(row.change)} |`,
     ),
+    `| **Total** | ${diff.total.before} | ${diff.total.after} | ${signed(diff.total.change)} |`,
   ];
 }
 
@@ -66,12 +60,10 @@ export const renderReport = (report: Report): string =>
     REPORT_MARKER,
     "## ESLint suppressions",
     "",
-    scopeLine(report.scope),
+    filterLine(report.rules),
+    "Before is the merge base. After is this branch once ESLint prunes suppressions that no longer occur.",
     "",
-    ...changesTable(report.changes),
-    "",
-    `Remaining: ${plural(report.remaining, "suppressed violation", "suppressed violations")}.`,
-    `Comment tokens removed: about ${report.tokens} (${plural(report.commentCharactersRemoved, "character", "characters")} / ${CHARACTERS_PER_TOKEN}).`,
+    ...renderDiffTable(report.diff),
     ...problems(report),
     "",
   ].join("\n");

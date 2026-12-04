@@ -1,13 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, relative, resolve, sep } from "node:path";
-import {
-  ESLINT_EXIT_CODES,
-  findEslint,
-  lintAndPrune,
-  unsupportedVersionMessage,
-  type InstalledEslint,
-} from "./eslint.js";
+import { posix } from "node:path";
 import {
   EVENT_KINDS,
   isPushToDefaultBranch,
@@ -15,37 +6,36 @@ import {
   type PullRequestEvent,
   type PushEvent,
 } from "./event.js";
-import { blobSha, ensureCommit, readFileAtCommit, repositoryPath } from "./git.js";
 import {
   GitHubRequestError,
   PERMISSION_DENIED_STATUSES,
   type GitHubClient,
 } from "./github-client.js";
 import { MODES, type Inputs } from "./inputs.js";
-import { openPrunePullRequest } from "./prune-pull-request.js";
+import { unsupportedVersionMessage } from "./installed-eslint.js";
+import { openPrunePullRequest, pruneBranchProblem } from "./prune-pull-request.js";
 import {
-  compareRules,
-  filesWithFewerSuppressions,
+  diffByRule,
   findIncreases,
+  followRenames,
   sameSuppressions,
+  type SuppressionDiff,
 } from "./ratchet.js";
 import { renderReport, REPORT_MARKER } from "./report.js";
+import type { SourceHistory } from "./source-history.js";
 import { upsertStickyComment } from "./sticky-comment.js";
-import {
-  inScope,
-  parseSuppressions,
-  SCOPES,
-  totalCount,
-  type Suppressions,
-} from "./suppressions.js";
-import { commentCharactersRemoved, estimateTokens } from "./tokens.js";
+import { ESLINT_EXIT_CODES, type SuppressionLinter } from "./suppression-linter.js";
+import { parseSuppressions, selectRules, totalCount, type Suppressions } from "./suppressions.js";
 import { writeSummary, type Logger, type WorkflowFiles } from "./workflow.js";
+import type { WorkingTree } from "./working-tree.js";
 
 export interface RunContext {
-  cwd: string;
   inputs: Inputs;
   event: ActionEvent;
   github: GitHubClient;
+  history: SourceHistory;
+  workingTree: WorkingTree;
+  suppressionLinter: SuppressionLinter;
   logger: Logger;
   files: WorkflowFiles;
 }
@@ -53,13 +43,7 @@ export interface RunContext {
 export interface RunOutcome {
   failed: boolean;
   remaining: number;
-  tokens: number;
-}
-
-interface LintResult {
-  exitCode: number;
-  committedText: string | undefined;
-  prunedText: string;
+  diff: SuppressionDiff;
 }
 
 interface Suppressed {
@@ -72,54 +56,12 @@ interface Suppressed {
 
 const EMPTY_SUPPRESSIONS = "{}";
 
-const toCwdPath = (cwd: string, path: string): string =>
-  relative(cwd, resolve(cwd, path)).split(sep).join("/");
+const EMPTY_DIFF: SuppressionDiff = { rules: [], total: { before: 0, after: 0, change: 0 } };
 
-const readOptional = (path: string): string | undefined =>
-  existsSync(path) ? readFileSync(path, "utf8") : undefined;
+const FAILED: RunOutcome = { failed: true, remaining: 0, diff: EMPTY_DIFF };
 
-function lintWithPrunedCopy(
-  eslint: InstalledEslint,
-  context: RunContext,
-  location: string,
-): LintResult {
-  const committedText = readOptional(join(context.cwd, location));
-  const directory = mkdtempSync(join(tmpdir(), "eslint-ratchet-"));
-  try {
-    const copy = join(directory, "eslint-suppressions.json");
-    writeFileSync(copy, committedText ?? EMPTY_SUPPRESSIONS);
-    const result = lintAndPrune(eslint, context.cwd, copy);
-    const output = `${result.stdout}${result.stderr}`.trimEnd();
-    if (output !== "") {
-      context.logger.info(output);
-    }
-    return { exitCode: result.exitCode, committedText, prunedText: readFileSync(copy, "utf8") };
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-}
-
-function commentTokens(
-  context: RunContext,
-  baseSha: string,
-  base: Suppressions,
-  head: Suppressions,
-) {
-  const files = filesWithFewerSuppressions(
-    inScope(base, SCOPES.agentComments),
-    inScope(head, SCOPES.agentComments),
-  );
-  const characters = files.reduce(
-    (total, file) =>
-      total +
-      commentCharactersRemoved({
-        base: readFileAtCommit(context.cwd, baseSha, file),
-        head: readOptional(join(context.cwd, file)),
-      }),
-    0,
-  );
-  return { characters, tokens: estimateTokens(characters) };
-}
+export const normalizeLocation = (location: string): string =>
+  posix.normalize(location.replaceAll("\\", "/")).replace(/^\.\//, "");
 
 async function publishReport(context: RunContext, issueNumber: number, markdown: string) {
   if (context.inputs.comment) {
@@ -148,40 +90,44 @@ async function publishReport(context: RunContext, issueNumber: number, markdown:
   }
 }
 
+const unprunedCount = (suppressed: Suppressed, inputs: Inputs): number =>
+  totalCount(selectRules(suppressed.committed, inputs.rules)) -
+  totalCount(selectRules(suppressed.pruned, inputs.rules));
+
+function readMergeBase(context: RunContext, event: PullRequestEvent, location: string) {
+  const mergeBase = context.history.mergeBase(event.baseSha);
+  const text = context.history.readFile(mergeBase, location);
+  return followRenames(
+    parseSuppressions(text ?? EMPTY_SUPPRESSIONS, `${location} at ${mergeBase}`),
+    context.history.renames(mergeBase),
+  );
+}
+
 async function checkPullRequest(
   context: RunContext,
   event: PullRequestEvent,
   suppressed: Suppressed,
-): Promise<{ failed: boolean; tokens: number }> {
-  const { scope, mode, suppressionsLocation } = context.inputs;
-  ensureCommit(context.cwd, event.baseSha);
-  const baseText = readFileAtCommit(context.cwd, event.baseSha, suppressed.location);
-  const base = parseSuppressions(baseText ?? EMPTY_SUPPRESSIONS, `${suppressed.location} on base`);
-  const increases = findIncreases(inScope(base, scope), inScope(suppressed.committed, scope));
+): Promise<{ failed: boolean; diff: SuppressionDiff }> {
+  const { inputs } = context;
+  const base = selectRules(readMergeBase(context, event, suppressed.location), inputs.rules);
+  const increases = findIncreases(base, selectRules(suppressed.committed, inputs.rules));
   for (const increase of increases) {
     context.logger.error(
       `${increase.file}: ${increase.rule} suppressions went from ${increase.base} to ${increase.head}. Fix the new violations instead of suppressing them.`,
     );
   }
-  const comments = commentTokens(context, event.baseSha, base, suppressed.pruned);
+  const diff = diffByRule(base, selectRules(suppressed.pruned, inputs.rules));
   const markdown = renderReport({
-    scope,
-    suppressionsLocation,
-    mode,
-    changes: compareRules(inScope(base, scope), inScope(suppressed.pruned, scope)),
+    rules: inputs.rules,
+    suppressionsLocation: suppressed.location,
+    mode: inputs.mode,
+    diff,
     increases,
-    unpruned: unprunedCount(suppressed, context.inputs),
-    remaining: totalCount(inScope(suppressed.pruned, scope)),
-    commentCharactersRemoved: comments.characters,
-    tokens: comments.tokens,
+    unpruned: unprunedCount(suppressed, inputs),
   });
   await publishReport(context, event.number, markdown);
-  return { failed: increases.length > 0, tokens: comments.tokens };
+  return { failed: increases.length > 0, diff };
 }
-
-const unprunedCount = (suppressed: Suppressed, inputs: Inputs): number =>
-  totalCount(inScope(suppressed.committed, inputs.scope)) -
-  totalCount(inScope(suppressed.pruned, inputs.scope));
 
 function checkUnpruned(context: RunContext, suppressed: Suppressed): boolean {
   const unpruned = unprunedCount(suppressed, context.inputs);
@@ -201,24 +147,31 @@ async function autoPrune(
   context: RunContext,
   event: PushEvent,
   suppressed: Suppressed,
-): Promise<void> {
+): Promise<boolean> {
+  const branch = context.inputs.pruneBranch;
+  const problem = await pruneBranchProblem(context.github, branch, event.defaultBranch);
+  if (problem !== undefined) {
+    context.logger.error(problem);
+    return true;
+  }
   if (
     suppressed.committedText === undefined ||
     sameSuppressions(suppressed.committed, suppressed.pruned)
   ) {
     context.logger.info("No suppressions to prune.");
-    return;
+    return false;
   }
   const pullRequest = await openPrunePullRequest(context.github, {
-    branch: context.inputs.pruneBranch,
+    branch,
     baseBranch: event.defaultBranch,
     baseSha: event.sha,
-    path: repositoryPath(context.cwd, suppressed.location),
-    blobSha: blobSha(context.cwd, event.sha, suppressed.location),
+    path: context.history.repositoryPath(suppressed.location),
+    blobSha: context.history.blobSha(event.sha, suppressed.location),
     content: suppressed.prunedText,
-    changes: compareRules(suppressed.committed, suppressed.pruned),
+    diff: diffByRule(suppressed.committed, suppressed.pruned),
   });
   context.logger.info(`Opened ${pullRequest.url} to prune suppressions.`);
+  return false;
 }
 
 function lintFailure(exitCode: number): string | undefined {
@@ -232,42 +185,48 @@ function lintFailure(exitCode: number): string | undefined {
 }
 
 export async function runRatchet(context: RunContext): Promise<RunOutcome> {
-  const eslint = findEslint(context.cwd);
-  const versionProblem = unsupportedVersionMessage(eslint.version);
+  const versionProblem = unsupportedVersionMessage(context.suppressionLinter.version);
   if (versionProblem !== undefined) {
     context.logger.error(versionProblem);
-    return { failed: true, remaining: 0, tokens: 0 };
+    return FAILED;
   }
-  const location = toCwdPath(context.cwd, context.inputs.suppressionsLocation);
-  const lint = lintWithPrunedCopy(eslint, context, location);
+  const location = normalizeLocation(context.inputs.suppressionsLocation);
+  const committedText = context.workingTree.read(location);
+  const lint = context.suppressionLinter.lintAndPrune(committedText ?? EMPTY_SUPPRESSIONS);
+  if (lint.output !== "") {
+    context.logger.info(lint.output);
+  }
   const lintProblem = lintFailure(lint.exitCode);
   if (lintProblem !== undefined) {
     context.logger.error(lintProblem);
   }
   if (lint.exitCode !== ESLINT_EXIT_CODES.clean && lint.exitCode !== ESLINT_EXIT_CODES.violations) {
-    return { failed: true, remaining: 0, tokens: 0 };
+    return FAILED;
   }
   const suppressed: Suppressed = {
     location,
-    committedText: lint.committedText,
+    committedText,
     prunedText: lint.prunedText,
-    committed: parseSuppressions(lint.committedText ?? EMPTY_SUPPRESSIONS, location),
+    committed: parseSuppressions(committedText ?? EMPTY_SUPPRESSIONS, location),
     pruned: parseSuppressions(lint.prunedText, `${location} after pruning`),
   };
-  const remaining = totalCount(inScope(suppressed.pruned, context.inputs.scope));
-  const { event } = context;
-  const pruneOnPush = context.inputs.autoPrune && isPushToDefaultBranch(event);
+  const { event, inputs } = context;
+  const pruneOnPush = inputs.autoPrune && isPushToDefaultBranch(event);
   const unprunedFailed = pruneOnPush ? false : checkUnpruned(context, suppressed);
-  if (pruneOnPush) {
-    await autoPrune(context, event, suppressed);
-  }
+  const pruneFailed = pruneOnPush ? await autoPrune(context, event, suppressed) : false;
   const pullRequest =
     event.kind === EVENT_KINDS.pullRequest
       ? await checkPullRequest(context, event, suppressed)
-      : { failed: false, tokens: 0 };
+      : {
+          failed: false,
+          diff: diffByRule(
+            selectRules(suppressed.committed, inputs.rules),
+            selectRules(suppressed.pruned, inputs.rules),
+          ),
+        };
   return {
-    failed: lintProblem !== undefined || unprunedFailed || pullRequest.failed,
-    remaining,
-    tokens: pullRequest.tokens,
+    failed: lintProblem !== undefined || unprunedFailed || pruneFailed || pullRequest.failed,
+    remaining: totalCount(selectRules(suppressed.pruned, inputs.rules)),
+    diff: pullRequest.diff,
   };
 }

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { openPrunePullRequest, type PruneRequest } from "../src/prune-pull-request.js";
+import {
+  openPrunePullRequest,
+  pruneBranchProblem,
+  type PruneRequest,
+} from "../src/prune-pull-request.js";
 import { createInMemoryGitHub } from "./in-memory-github-client.js";
 
 const request: PruneRequest = {
@@ -9,8 +13,36 @@ const request: PruneRequest = {
   path: "app/eslint-suppressions.json",
   blobSha: "blob123",
   content: "{}",
-  changes: [{ rule: "no-console", base: 3, head: 1 }],
+  diff: {
+    rules: [{ rule: "no-console", before: 3, after: 1, change: -2 }],
+    total: { before: 3, after: 1, change: -2 },
+  },
 };
+
+describe("pruneBranchProblem", () => {
+  it("refuses the default branch", async () => {
+    const github = createInMemoryGitHub();
+
+    expect(await pruneBranchProblem(github.client, "main", "main")).toContain(
+      "prune-branch is the default branch, main.",
+    );
+  });
+
+  it("refuses a protected branch", async () => {
+    const github = createInMemoryGitHub();
+    github.protectedBranches.add("release");
+
+    expect(await pruneBranchProblem(github.client, "release", "main")).toContain(
+      "prune-branch release is protected.",
+    );
+  });
+
+  it("accepts an unprotected branch of its own", async () => {
+    const github = createInMemoryGitHub();
+
+    expect(await pruneBranchProblem(github.client, request.branch, "main")).toBeUndefined();
+  });
+});
 
 describe("openPrunePullRequest", () => {
   it("creates the branch, commits the file and opens a pull request", async () => {
@@ -29,7 +61,7 @@ describe("openPrunePullRequest", () => {
       },
     ]);
     expect(pullRequest.number).toBe(1);
-    expect(github.pullRequests[0]?.body).toContain("| `no-console` | 3 | 1 |");
+    expect(github.pullRequests[0]?.body).toContain("| `no-console` | 3 | 1 | -2 |");
   });
 
   it("resets an existing branch and reuses its open pull request", async () => {

@@ -1,16 +1,14 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { runCommand, type CommandResult } from "./command.js";
 import { isRecord, readPath, readString } from "./json.js";
 import { formatVersion, isAtLeast, parseVersion, type Version } from "./version.js";
 
 export const MINIMUM_ESLINT_VERSION: Version = { major: 9, minor: 24, patch: 0 };
 
-export const ESLINT_EXIT_CODES = { clean: 0, violations: 1, failure: 2 } as const;
-
 export interface InstalledEslint {
   binPath: string;
+  entryPath: string;
   version: string;
 }
 
@@ -23,9 +21,9 @@ function readBin(manifest: unknown): string {
   return path;
 }
 
-function resolveManifest(cwd: string): string {
+function resolveFrom(cwd: string, request: string): string {
   try {
-    return createRequire(join(cwd, "package.json")).resolve("eslint/package.json");
+    return createRequire(join(cwd, "package.json")).resolve(request);
   } catch {
     throw new Error(
       `ESLint is not installed in ${cwd}. Install your dependencies before this action runs.`,
@@ -33,11 +31,12 @@ function resolveManifest(cwd: string): string {
   }
 }
 
-export function findEslint(cwd: string): InstalledEslint {
-  const manifestPath = resolveManifest(cwd);
+export function findInstalledEslint(cwd: string): InstalledEslint {
+  const manifestPath = resolveFrom(cwd, "eslint/package.json");
   const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
   return {
     binPath: join(dirname(manifestPath), readBin(manifest)),
+    entryPath: resolveFrom(cwd, "eslint"),
     version: readString(manifest, ["version"], "ESLint's package.json"),
   };
 }
@@ -49,14 +48,3 @@ export function unsupportedVersionMessage(installed: string): string | undefined
   }
   return `ESLint ${installed} is installed. This action needs ESLint ${formatVersion(MINIMUM_ESLINT_VERSION)} or later, the first version with bulk suppressions.`;
 }
-
-export const lintAndPrune = (
-  eslint: InstalledEslint,
-  cwd: string,
-  suppressionsLocation: string,
-): CommandResult =>
-  runCommand(
-    process.execPath,
-    [eslint.binPath, "--prune-suppressions", "--suppressions-location", suppressionsLocation, "."],
-    cwd,
-  );

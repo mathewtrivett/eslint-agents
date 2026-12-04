@@ -1,10 +1,8 @@
 import { isRecord } from "./json.js";
 
-export const SCOPES = { agentComments: "agent-comments", all: "all" } as const;
+export type RuleFilter = readonly string[];
 
-export type Scope = (typeof SCOPES)[keyof typeof SCOPES];
-
-export const AGENT_COMMENTS_RULE_PREFIX = "agent-comments/";
+const PLUGIN_PREFIX_END = "/";
 
 export interface SuppressionEntry {
   file: string;
@@ -40,11 +38,20 @@ export function parseSuppressions(text: string, source: string): Suppressions {
   return Object.entries(parsed).flatMap(([file, rules]) => parseFileEntries(file, rules, source));
 }
 
-export const isRuleInScope = (rule: string, scope: Scope): boolean =>
-  scope === SCOPES.all || rule.startsWith(AGENT_COMMENTS_RULE_PREFIX);
+export const parseRuleFilter = (text: string): RuleFilter =>
+  text
+    .split(/[\s,]+/)
+    .map((rule) => rule.trim())
+    .filter((rule) => rule !== "");
 
-export const inScope = (suppressions: Suppressions, scope: Scope): Suppressions =>
-  suppressions.filter((entry) => isRuleInScope(entry.rule, scope));
+const matchesFilterEntry = (rule: string, entry: string): boolean =>
+  entry.endsWith(PLUGIN_PREFIX_END) ? rule.startsWith(entry) : rule === entry;
+
+export const isSelected = (rule: string, filter: RuleFilter): boolean =>
+  filter.length === 0 || filter.some((entry) => matchesFilterEntry(rule, entry));
+
+export const selectRules = (suppressions: Suppressions, filter: RuleFilter): Suppressions =>
+  suppressions.filter((entry) => isSelected(entry.rule, filter));
 
 export const totalCount = (suppressions: Suppressions): number =>
   suppressions.reduce((total, entry) => total + entry.count, 0);

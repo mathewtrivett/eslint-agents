@@ -1,5 +1,6 @@
 import {
   GitHubRequestError,
+  type CommentAuthor,
   type FileUpdate,
   type GitHubClient,
   type IssueComment,
@@ -7,23 +8,30 @@ import {
   type PullRequestRequest,
 } from "../src/github-client.js";
 
+export const ACTIONS_BOT: CommentAuthor = { login: "github-actions[bot]", type: "Bot" };
+
 export interface InMemoryGitHub {
   client: GitHubClient;
   comments: IssueComment[];
   branches: Map<string, string>;
+  protectedBranches: Set<string>;
   fileUpdates: FileUpdate[];
   pullRequests: (PullRequestRequest & PullRequestLink)[];
 }
 
 export interface InMemoryGitHubOptions {
   writeStatus?: number;
+  tokenLogin?: string;
 }
 
 export function createInMemoryGitHub(options: InMemoryGitHubOptions = {}): InMemoryGitHub {
   const comments: IssueComment[] = [];
   const branches = new Map<string, string>();
+  const protectedBranches = new Set<string>();
   const fileUpdates: FileUpdate[] = [];
   const pullRequests: (PullRequestRequest & PullRequestLink)[] = [];
+  const author: CommentAuthor =
+    options.tokenLogin === undefined ? ACTIONS_BOT : { login: options.tokenLogin, type: "User" };
 
   const write = () => {
     if (options.writeStatus !== undefined) {
@@ -32,12 +40,15 @@ export function createInMemoryGitHub(options: InMemoryGitHubOptions = {}): InMem
   };
 
   const client: GitHubClient = {
+    async findAuthenticatedLogin() {
+      return options.tokenLogin;
+    },
     async listIssueComments() {
       return comments.map((comment) => ({ ...comment }));
     },
     async createIssueComment(_issueNumber, body) {
       write();
-      comments.push({ id: comments.length + 1, body });
+      comments.push({ id: comments.length + 1, body, author });
     },
     async updateIssueComment(commentId, body) {
       write();
@@ -49,6 +60,9 @@ export function createInMemoryGitHub(options: InMemoryGitHubOptions = {}): InMem
     },
     async findBranchSha(branch) {
       return branches.get(branch);
+    },
+    async isProtectedBranch(branch) {
+      return protectedBranches.has(branch);
     },
     async createBranch(branch, sha) {
       write();
@@ -74,5 +88,5 @@ export function createInMemoryGitHub(options: InMemoryGitHubOptions = {}): InMem
     },
   };
 
-  return { client, comments, branches, fileUpdates, pullRequests };
+  return { client, comments, branches, protectedBranches, fileUpdates, pullRequests };
 }

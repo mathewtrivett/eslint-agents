@@ -6,7 +6,14 @@ import { dirname, join } from "node:path";
 
 const require = createRequire(import.meta.url);
 
+export const ESLINT_PACKAGES = ["eslint", "eslint-v9"] as const;
+
+export type EslintPackage = (typeof ESLINT_PACKAGES)[number];
+
 const packageDirectory = (name: string): string => dirname(require.resolve(`${name}/package.json`));
+
+export const eslintVersion = (eslintPackage: EslintPackage): string =>
+  JSON.parse(readFileSync(join(packageDirectory(eslintPackage), "package.json"), "utf8")).version;
 
 const ESLINT_CONFIG = `import agentComments from "eslint-plugin-agent-comments";
 
@@ -19,12 +26,20 @@ export default [
 ];
 `;
 
+export interface FixtureOptions {
+  eslintPackage: EslintPackage;
+  projectDirectory?: string;
+}
+
 export interface FixtureRepository {
-  directory: string;
+  root: string;
+  project: string;
   write(path: string, content: string): void;
   read(path: string): string;
   eslint(...args: string[]): number;
+  git(...args: string[]): string;
   commit(message: string): string;
+  shallowClone(branch: string): FixtureRepository;
   remove(): void;
 }
 
@@ -36,7 +51,7 @@ function run(command: string, args: readonly string[], cwd: string) {
   return result;
 }
 
-function git(cwd: string, ...args: string[]): string {
+function runGit(cwd: string, args: readonly string[]): string {
   const result = run("git", args, cwd);
   if (result.status !== 0) {
     throw new Error(`git ${args.join(" ")} failed: ${result.stderr}`);
@@ -44,38 +59,69 @@ function git(cwd: string, ...args: string[]): string {
   return result.stdout.trim();
 }
 
-export function createFixtureRepository(): FixtureRepository {
-  const directory = mkdtempSync(join(tmpdir(), "eslint-ratchet-fixture-"));
-  mkdirSync(join(directory, "node_modules"));
-  symlinkSync(packageDirectory("eslint"), join(directory, "node_modules", "eslint"), "dir");
+function linkPackages(project: string, eslintPackage: EslintPackage): void {
+  mkdirSync(join(project, "node_modules"), { recursive: true });
+  symlinkSync(packageDirectory(eslintPackage), join(project, "node_modules", "eslint"), "dir");
   symlinkSync(
     packageDirectory("eslint-plugin-agent-comments"),
-    join(directory, "node_modules", "eslint-plugin-agent-comments"),
+    join(project, "node_modules", "eslint-plugin-agent-comments"),
     "dir",
   );
-  writeFileSync(join(directory, "package.json"), '{ "private": true, "type": "module" }\n');
-  writeFileSync(join(directory, "eslint.config.js"), ESLINT_CONFIG);
-  writeFileSync(join(directory, ".gitignore"), "node_modules/\n");
-  git(directory, "init", "--quiet", "--initial-branch=main");
-  git(directory, "config", "user.email", "fixture@example.test");
-  git(directory, "config", "user.name", "Fixture");
-  git(directory, "config", "commit.gpgsign", "false");
+}
 
-  const eslintBin = join(packageDirectory("eslint"), "bin", "eslint.js");
+function configureGit(root: string): void {
+  runGit(root, ["config", "user.email", "fixture@example.test"]);
+  runGit(root, ["config", "user.name", "Fixture"]);
+  runGit(root, ["config", "commit.gpgsign", "false"]);
+}
 
+function openFixture(root: string, options: FixtureOptions): FixtureRepository {
+  const project = join(root, options.projectDirectory ?? ".");
+  const eslintBin = join(packageDirectory(options.eslintPackage), "bin", "eslint.js");
+  const git = (...args: string[]) => runGit(root, args);
   return {
-    directory,
+    root,
+    project,
     write(path, content) {
-      mkdirSync(dirname(join(directory, path)), { recursive: true });
-      writeFileSync(join(directory, path), content);
+      mkdirSync(dirname(join(project, path)), { recursive: true });
+      writeFileSync(join(project, path), content);
     },
-    read: (path) => readFileSync(join(directory, path), "utf8"),
-    eslint: (...args) => run(process.execPath, [eslintBin, ...args], directory).status ?? 1,
+    read: (path) => readFileSync(join(project, path), "utf8"),
+    eslint: (...args) => run(process.execPath, [eslintBin, ...args], project).status ?? 1,
+    git,
     commit(message) {
-      git(directory, "add", "--all");
-      git(directory, "commit", "--quiet", "--message", message);
-      return git(directory, "rev-parse", "HEAD");
+      git("add", "--all");
+      git("commit", "--quiet", "--message", message);
+      return git("rev-parse", "HEAD");
     },
-    remove: () => rmSync(directory, { recursive: true, force: true }),
+    shallowClone(branch) {
+      const cloneRoot = mkdtempSync(join(tmpdir(), "eslint-ratchet-clone-"));
+      runGit(cloneRoot, [
+        "clone",
+        "--quiet",
+        "--depth=1",
+        "--branch",
+        branch,
+        `file://${root}`,
+        ".",
+      ]);
+      configureGit(cloneRoot);
+      const clone = openFixture(cloneRoot, options);
+      linkPackages(clone.project, options.eslintPackage);
+      return clone;
+    },
+    remove: () => rmSync(root, { recursive: true, force: true }),
   };
+}
+
+export function createFixtureRepository(options: FixtureOptions): FixtureRepository {
+  const root = mkdtempSync(join(tmpdir(), "eslint-ratchet-fixture-"));
+  runGit(root, ["init", "--quiet", "--initial-branch=main"]);
+  configureGit(root);
+  writeFileSync(join(root, ".gitignore"), "node_modules/\n");
+  const fixture = openFixture(root, options);
+  fixture.write("package.json", '{ "private": true, "type": "module" }\n');
+  fixture.write("eslint.config.js", ESLINT_CONFIG);
+  linkPackages(fixture.project, options.eslintPackage);
+  return fixture;
 }

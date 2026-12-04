@@ -1,5 +1,5 @@
 // src/index.ts
-import { readFileSync as readFileSync3 } from "fs";
+import { readFileSync as readFileSync4 } from "fs";
 
 // src/json.ts
 var isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -66,22 +66,29 @@ var GitHubRequestError = class extends Error {
   status;
 };
 var PERMISSION_DENIED_STATUSES = [401, 403, 404];
+var NOT_FOUND_STATUSES = [404];
 var PAGE_SIZE = 100;
 var RESPONSE = "The GitHub API response";
 var encodePath = (path) => path.split("/").map(encodeURIComponent).join("/");
 var toArray = (value) => Array.isArray(value) ? value : [];
+var toAuthor = (value) => {
+  const login = readPath(value, ["login"]);
+  const type = readPath(value, ["type"]);
+  return typeof login === "string" && typeof type === "string" ? { login, type } : void 0;
+};
 var toIssueComment = (value) => ({
   id: readNumber(value, ["id"], RESPONSE),
-  body: isRecord(value) && typeof value.body === "string" ? value.body : ""
+  body: isRecord(value) && typeof value.body === "string" ? value.body : "",
+  author: toAuthor(readPath(value, ["user"]))
 });
 var toPullRequestLink = (value) => ({
   number: readNumber(value, ["number"], RESPONSE),
   url: readString(value, ["html_url"], RESPONSE)
 });
 function createRestGitHubClient({ repository, token }) {
-  const repositoryUrl = `${repository.apiUrl}/repos/${repository.owner}/${repository.name}`;
+  const repositoryPath = `/repos/${repository.owner}/${repository.name}`;
   async function request(method, path, body) {
-    const response = await fetch(`${repositoryUrl}${path}`, {
+    const response = await fetch(`${repository.apiUrl}${path}`, {
       method,
       headers: {
         Accept: "application/vnd.github+json",
@@ -99,12 +106,13 @@ function createRestGitHubClient({ repository, token }) {
     }
     return text === "" ? void 0 : JSON.parse(text);
   }
+  const inRepository = (path) => `${repositoryPath}${path}`;
   async function listIssueComments(issueNumber) {
     const comments = [];
     for (let page = 1; ; page += 1) {
       const response = await request(
         "GET",
-        `/issues/${issueNumber}/comments?per_page=${PAGE_SIZE}&page=${page}`
+        inRepository(`/issues/${issueNumber}/comments?per_page=${PAGE_SIZE}&page=${page}`)
       );
       const pageComments = toArray(response).map(toIssueComment);
       comments.push(...pageComments);
@@ -113,36 +121,56 @@ function createRestGitHubClient({ repository, token }) {
       }
     }
   }
+  async function findOrUndefined(read, missingStatuses = NOT_FOUND_STATUSES) {
+    try {
+      return await read();
+    } catch (error) {
+      if (error instanceof GitHubRequestError && missingStatuses.includes(error.status)) {
+        return void 0;
+      }
+      throw error;
+    }
+  }
   return {
+    async findAuthenticatedLogin() {
+      return findOrUndefined(async () => {
+        const response = await request("GET", "/user");
+        return readString(response, ["login"], RESPONSE);
+      }, PERMISSION_DENIED_STATUSES);
+    },
     listIssueComments,
     async createIssueComment(issueNumber, body) {
-      await request("POST", `/issues/${issueNumber}/comments`, { body });
+      await request("POST", inRepository(`/issues/${issueNumber}/comments`), { body });
     },
     async updateIssueComment(commentId, body) {
-      await request("PATCH", `/issues/comments/${commentId}`, { body });
+      await request("PATCH", inRepository(`/issues/comments/${commentId}`), { body });
     },
     async findBranchSha(branch) {
-      try {
-        const response = await request("GET", `/git/ref/heads/${encodePath(branch)}`);
+      return findOrUndefined(async () => {
+        const response = await request("GET", inRepository(`/git/ref/heads/${encodePath(branch)}`));
         return readString(response, ["object", "sha"], RESPONSE);
-      } catch (error) {
-        if (error instanceof GitHubRequestError && error.status === 404) {
-          return void 0;
-        }
-        throw error;
-      }
+      });
+    },
+    async isProtectedBranch(branch) {
+      const found = await findOrUndefined(
+        () => request("GET", inRepository(`/branches/${encodePath(branch)}`))
+      );
+      return readPath(found, ["protected"]) === true;
     },
     async createBranch(branch, sha) {
-      await request("POST", "/git/refs", { ref: `refs/heads/${branch}`, sha });
+      await request("POST", inRepository("/git/refs"), { ref: `refs/heads/${branch}`, sha });
     },
     async resetBranch(branch, sha) {
-      await request("PATCH", `/git/refs/heads/${encodePath(branch)}`, { sha, force: true });
+      await request("PATCH", inRepository(`/git/refs/heads/${encodePath(branch)}`), {
+        sha,
+        force: true
+      });
     },
-    async updateFile({ path, branch, content, blobSha: blobSha2, message }) {
-      await request("PUT", `/contents/${encodePath(path)}`, {
+    async updateFile({ path, branch, content, blobSha, message }) {
+      await request("PUT", inRepository(`/contents/${encodePath(path)}`), {
         message,
         content: Buffer.from(content, "utf8").toString("base64"),
-        sha: blobSha2,
+        sha: blobSha,
         branch
       });
     },
@@ -152,20 +180,19 @@ function createRestGitHubClient({ repository, token }) {
         head: `${repository.owner}:${head}`,
         base
       });
-      const response = await request("GET", `/pulls?${query.toString()}`);
+      const response = await request("GET", inRepository(`/pulls?${query.toString()}`));
       const [first] = toArray(response);
       return first === void 0 ? void 0 : toPullRequestLink(first);
     },
     async createPullRequest(pullRequest) {
-      const response = await request("POST", "/pulls", pullRequest);
+      const response = await request("POST", inRepository("/pulls"), pullRequest);
       return toPullRequestLink(response);
     }
   };
 }
 
 // src/suppressions.ts
-var SCOPES = { agentComments: "agent-comments", all: "all" };
-var AGENT_COMMENTS_RULE_PREFIX = "agent-comments/";
+var PLUGIN_PREFIX_END = "/";
 var isCount = (value) => typeof value === "number" && Number.isInteger(value) && value >= 0;
 function parseRuleEntry(file, rule, value, source) {
   const count = isRecord(value) ? value.count : void 0;
@@ -187,8 +214,10 @@ function parseSuppressions(text, source) {
   }
   return Object.entries(parsed).flatMap(([file, rules]) => parseFileEntries(file, rules, source));
 }
-var isRuleInScope = (rule, scope) => scope === SCOPES.all || rule.startsWith(AGENT_COMMENTS_RULE_PREFIX);
-var inScope = (suppressions, scope) => suppressions.filter((entry) => isRuleInScope(entry.rule, scope));
+var parseRuleFilter = (text) => text.split(/[\s,]+/).map((rule) => rule.trim()).filter((rule) => rule !== "");
+var matchesFilterEntry = (rule, entry) => entry.endsWith(PLUGIN_PREFIX_END) ? rule.startsWith(entry) : rule === entry;
+var isSelected = (rule, filter) => filter.length === 0 || filter.some((entry) => matchesFilterEntry(rule, entry));
+var selectRules = (suppressions, filter) => suppressions.filter((entry) => isSelected(entry.rule, filter));
 var totalCount = (suppressions) => suppressions.reduce((total, entry) => total + entry.count, 0);
 function countBy(suppressions, key) {
   const counts = /* @__PURE__ */ new Map();
@@ -203,8 +232,9 @@ var MODES = { fail: "fail", warn: "warn" };
 var TRUE_VALUES = ["true", "True", "TRUE"];
 var FALSE_VALUES = ["false", "False", "FALSE"];
 var environmentName = (input) => `INPUT_${input.replaceAll("-", "_").toUpperCase()}`;
+var readOptionalInput = (environment, input) => environment[environmentName(input)]?.trim() ?? "";
 function readInput(environment, input) {
-  const value = environment[environmentName(input)]?.trim() ?? "";
+  const value = readOptionalInput(environment, input);
   if (value === "") {
     throw new Error(`Input "${input}" is required.`);
   }
@@ -229,7 +259,7 @@ function readBoolean(environment, input) {
   throw new Error(`Input "${input}" must be true or false.`);
 }
 var readInputs = (environment) => ({
-  scope: readChoice(environment, "scope", SCOPES),
+  rules: parseRuleFilter(readOptionalInput(environment, "rules")),
   suppressionsLocation: readInput(environment, "suppressions-location"),
   mode: readChoice(environment, "mode", MODES),
   comment: readBoolean(environment, "comment"),
@@ -238,30 +268,10 @@ var readInputs = (environment) => ({
   githubToken: readInput(environment, "github-token")
 });
 
-// src/run.ts
-import { existsSync, mkdtempSync, readFileSync as readFileSync2, rmSync, writeFileSync } from "fs";
-import { tmpdir } from "os";
-import { join as join2, relative, resolve, sep } from "path";
-
-// src/eslint.ts
+// src/installed-eslint.ts
 import { readFileSync } from "fs";
 import { createRequire } from "module";
 import { dirname, join } from "path";
-
-// src/command.ts
-import { spawnSync } from "child_process";
-var OUTPUT_LIMIT_BYTES = 256 * 1024 * 1024;
-function runCommand(command, args, cwd) {
-  const result = spawnSync(command, args, {
-    cwd,
-    encoding: "utf8",
-    maxBuffer: OUTPUT_LIMIT_BYTES
-  });
-  if (result.error) {
-    throw new Error(`Could not run ${command}: ${result.error.message}`);
-  }
-  return { exitCode: result.status ?? 1, stdout: result.stdout, stderr: result.stderr };
-}
 
 // src/version.ts
 var VERSION_PATTERN = /^v?(\d+)\.(\d+)\.(\d+)/;
@@ -276,9 +286,8 @@ function parseVersion(text) {
 var isAtLeast = (version, minimum) => version.major !== minimum.major ? version.major > minimum.major : version.minor !== minimum.minor ? version.minor > minimum.minor : version.patch >= minimum.patch;
 var formatVersion = (version) => `${version.major}.${version.minor}.${version.patch}`;
 
-// src/eslint.ts
+// src/installed-eslint.ts
 var MINIMUM_ESLINT_VERSION = { major: 9, minor: 24, patch: 0 };
-var ESLINT_EXIT_CODES = { clean: 0, violations: 1, failure: 2 };
 function readBin(manifest) {
   const bin = readPath(manifest, ["bin"]);
   const path = isRecord(bin) ? bin.eslint : bin;
@@ -287,20 +296,21 @@ function readBin(manifest) {
   }
   return path;
 }
-function resolveManifest(cwd) {
+function resolveFrom(cwd, request) {
   try {
-    return createRequire(join(cwd, "package.json")).resolve("eslint/package.json");
+    return createRequire(join(cwd, "package.json")).resolve(request);
   } catch {
     throw new Error(
       `ESLint is not installed in ${cwd}. Install your dependencies before this action runs.`
     );
   }
 }
-function findEslint(cwd) {
-  const manifestPath = resolveManifest(cwd);
+function findInstalledEslint(cwd) {
+  const manifestPath = resolveFrom(cwd, "eslint/package.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   return {
     binPath: join(dirname(manifestPath), readBin(manifest)),
+    entryPath: resolveFrom(cwd, "eslint"),
     version: readString(manifest, ["version"], "ESLint's package.json")
   };
 }
@@ -311,44 +321,69 @@ function unsupportedVersionMessage(installed) {
   }
   return `ESLint ${installed} is installed. This action needs ESLint ${formatVersion(MINIMUM_ESLINT_VERSION)} or later, the first version with bulk suppressions.`;
 }
-var lintAndPrune = (eslint, cwd, suppressionsLocation) => runCommand(
-  process.execPath,
-  [eslint.binPath, "--prune-suppressions", "--suppressions-location", suppressionsLocation, "."],
-  cwd
-);
 
-// src/git.ts
-var relativeToCwd = (path) => `./${path}`;
-function git(cwd, args) {
-  const result = runCommand("git", args, cwd);
-  if (result.exitCode !== 0) {
-    throw new Error(`git ${args.join(" ")} failed: ${result.stderr.trim()}`);
+// src/run.ts
+import { posix } from "path";
+
+// src/action-id.ts
+var ACTION_ID = "eslint-ratchet";
+
+// src/report.ts
+var REPORT_MARKER = `<!-- ${ACTION_ID} -->`;
+var plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+var signed = (value) => value > 0 ? `+${value}` : `${value}`;
+var filterLine = (rules) => rules.length === 0 ? "Rules: every rule." : `Rules: ${rules.map((rule) => `\`${rule}\``).join(", ")}.`;
+function renderDiffTable(diff) {
+  return [
+    "| Rule | Before | After | Change |",
+    "| --- | ---: | ---: | ---: |",
+    ...diff.rules.map(
+      (row) => `| \`${row.rule}\` | ${row.before} | ${row.after} | ${signed(row.change)} |`
+    ),
+    `| **Total** | ${diff.total.before} | ${diff.total.after} | ${signed(diff.total.change)} |`
+  ];
+}
+var increaseLine = (increase) => increase.base === 0 ? `- New suppression: \`${increase.rule}\` in \`${increase.file}\` (${increase.head}).` : `- More suppressions: \`${increase.rule}\` in \`${increase.file}\` went from ${increase.base} to ${increase.head}.`;
+function unprunedLine(report) {
+  if (report.unpruned === 0) {
+    return [];
   }
-  return result.stdout;
+  const verdict = report.mode === MODES.fail ? "This fails the check." : "This is a warning.";
+  return [
+    `- ${plural(report.unpruned, "suppression no longer occurs", "suppressions no longer occur")}. Run \`eslint --prune-suppressions\` and commit \`${report.suppressionsLocation}\`. ${verdict}`
+  ];
 }
-var hasObject = (cwd, object) => runCommand("git", ["cat-file", "-e", object], cwd).exitCode === 0;
-function ensureCommit(cwd, sha) {
-  if (!hasObject(cwd, `${sha}^{commit}`)) {
-    git(cwd, ["fetch", "--no-tags", "--depth=1", "origin", sha]);
-  }
+function problems(report) {
+  const lines = [...report.increases.map(increaseLine), ...unprunedLine(report)];
+  return lines.length === 0 ? [] : ["", "### Problems", "", ...lines];
 }
-function readFileAtCommit(cwd, sha, path) {
-  const object = `${sha}:${relativeToCwd(path)}`;
-  return hasObject(cwd, object) ? git(cwd, ["show", object]) : void 0;
-}
-var blobSha = (cwd, sha, path) => git(cwd, ["rev-parse", `${sha}:${relativeToCwd(path)}`]).trim();
-var repositoryPath = (cwd, path) => `${git(cwd, ["rev-parse", "--show-prefix"]).trim()}${path}`;
+var renderReport = (report) => [
+  REPORT_MARKER,
+  "## ESLint suppressions",
+  "",
+  filterLine(report.rules),
+  "Before is the merge base. After is this branch once ESLint prunes suppressions that no longer occur.",
+  "",
+  ...renderDiffTable(report.diff),
+  ...problems(report),
+  ""
+].join("\n");
 
 // src/prune-pull-request.ts
 var PRUNE_TITLE = "Prune ESLint suppressions";
-var renderPruneBody = (path, changes) => [
+var renderPruneBody = (path, diff) => [
   `\`eslint --prune-suppressions\` removed suppressions that no longer occur from \`${path}\`.`,
   "",
-  "| Rule | Before | After |",
-  "| --- | ---: | ---: |",
-  ...changes.map((change) => `| \`${change.rule}\` | ${change.base} | ${change.head} |`),
+  ...renderDiffTable(diff),
   ""
 ].join("\n");
+async function pruneBranchProblem(client, branch, defaultBranch) {
+  if (branch === defaultBranch) {
+    return `prune-branch is the default branch, ${defaultBranch}. Auto-prune resets its branch, so it needs a branch of its own.`;
+  }
+  const isProtected = await client.isProtectedBranch(branch);
+  return isProtected ? `prune-branch ${branch} is protected. Auto-prune resets its branch, so it needs an unprotected branch of its own.` : void 0;
+}
 async function pointBranchAt(client, branch, sha) {
   const current = await client.findBranchSha(branch);
   if (current === void 0) {
@@ -371,7 +406,7 @@ async function openPrunePullRequest(client, request) {
     head: request.branch,
     base: request.baseBranch,
     title: PRUNE_TITLE,
-    body: renderPruneBody(request.path, request.changes)
+    body: renderPruneBody(request.path, request.diff)
   });
 }
 
@@ -386,217 +421,31 @@ function findIncreases(base, head) {
     head: entry.count
   })).filter((increase) => increase.head > increase.base || !baseCounts.has(entryKey(increase)));
 }
-function compareCounts(base, head) {
-  const keys = /* @__PURE__ */ new Set([...base.keys(), ...head.keys()]);
-  return [...keys].map((key) => ({ key, base: base.get(key) ?? 0, head: head.get(key) ?? 0 })).filter((change) => change.base !== change.head).toSorted((left, right) => left.key.localeCompare(right.key));
+var countChange = (before, after) => ({
+  before,
+  after,
+  change: after - before
+});
+function diffByRule(before, after) {
+  const beforeCounts = countBy(before, (entry) => entry.rule);
+  const afterCounts = countBy(after, (entry) => entry.rule);
+  const rules = [.../* @__PURE__ */ new Set([...beforeCounts.keys(), ...afterCounts.keys()])].toSorted((left, right) => left.localeCompare(right)).map((rule) => ({
+    rule,
+    ...countChange(beforeCounts.get(rule) ?? 0, afterCounts.get(rule) ?? 0)
+  })).filter((row) => row.change !== 0);
+  return { rules, total: countChange(totalCount(before), totalCount(after)) };
 }
-var compareRules = (base, head) => compareCounts(
-  countBy(base, (entry) => entry.rule),
-  countBy(head, (entry) => entry.rule)
-).map(({ key, ...counts }) => ({ rule: key, ...counts }));
-var filesWithFewerSuppressions = (base, head) => compareCounts(
-  countBy(base, (entry) => entry.file),
-  countBy(head, (entry) => entry.file)
-).filter((change) => change.head < change.base).map((change) => change.key);
 var sameSuppressions = (left, right) => findIncreases(left, right).length === 0 && findIncreases(right, left).length === 0;
-
-// src/comments.ts
-var KEYWORDS_BEFORE_EXPRESSION = /* @__PURE__ */ new Set([
-  "return",
-  "typeof",
-  "instanceof",
-  "in",
-  "of",
-  "new",
-  "delete",
-  "void",
-  "throw",
-  "case",
-  "do",
-  "else",
-  "yield",
-  "await"
-]);
-var VALUE_END = /[\w$)\]]/;
-var WORD_CHARACTER = /[\w$]/;
-function skipQuoted(source, start, quote) {
-  let index = start + 1;
-  while (index < source.length && source[index] !== quote && source[index] !== "\n") {
-    index += source[index] === "\\" ? 2 : 1;
-  }
-  return index + 1;
-}
-function scanTemplate(state, start) {
-  let index = start;
-  while (index < state.source.length) {
-    const character = state.source[index];
-    if (character === "\\") {
-      index += 2;
-    } else if (character === "`") {
-      state.index = index + 1;
-      state.lastToken = "`";
-      return;
-    } else if (character === "$" && state.source[index + 1] === "{") {
-      state.templateBraceDepths.push(state.braceDepth);
-      state.braceDepth = 0;
-      state.index = index + 2;
-      state.lastToken = "{";
-      return;
-    } else {
-      index += 1;
-    }
-  }
-  state.index = index;
-}
-function skipRegularExpression(source, start) {
-  let index = start + 1;
-  let inClass = false;
-  while (index < source.length && source[index] !== "\n") {
-    const character = source[index];
-    if (character === "\\") {
-      index += 2;
-      continue;
-    }
-    if (character === "/" && !inClass) {
-      break;
-    }
-    inClass = character === "[" ? true : character === "]" ? false : inClass;
-    index += 1;
-  }
-  index += 1;
-  while (index < source.length && WORD_CHARACTER.test(source[index] ?? "")) {
-    index += 1;
-  }
-  return index;
-}
-var startsRegularExpression = (lastToken) => !VALUE_END.test(lastToken.at(-1) ?? "") || KEYWORDS_BEFORE_EXPRESSION.has(lastToken);
-function readComment(state, end) {
-  state.comments.push(state.source.slice(state.index, end));
-  state.index = end;
-}
-function endOf(source, search, from, extra) {
-  const found = source.indexOf(search, from);
-  return found === -1 ? source.length : found + extra;
-}
-function readWord(state) {
-  let end = state.index;
-  while (end < state.source.length && WORD_CHARACTER.test(state.source[end] ?? "")) {
-    end += 1;
-  }
-  state.lastToken = state.source.slice(state.index, end);
-  state.index = end;
-}
-function closeBrace(state) {
-  const resumedDepth = state.braceDepth === 0 ? state.templateBraceDepths.pop() : void 0;
-  if (resumedDepth === void 0) {
-    state.braceDepth = Math.max(0, state.braceDepth - 1);
-    state.lastToken = "}";
-    state.index += 1;
-    return;
-  }
-  state.braceDepth = resumedDepth;
-  scanTemplate(state, state.index + 1);
-}
-function scanToken(state) {
-  const { source, index } = state;
-  const character = source[index] ?? "";
-  const next = source[index + 1];
-  if (character === "/" && next === "/") {
-    readComment(state, endOf(source, "\n", index, 0));
-  } else if (character === "/" && next === "*") {
-    readComment(state, endOf(source, "*/", index + 2, 2));
-  } else if (character === "/" && startsRegularExpression(state.lastToken)) {
-    state.index = skipRegularExpression(source, index);
-    state.lastToken = "/";
-  } else if (character === '"' || character === "'") {
-    state.index = skipQuoted(source, index, character);
-    state.lastToken = character;
-  } else if (character === "`") {
-    scanTemplate(state, index + 1);
-  } else if (character === "{") {
-    state.braceDepth += 1;
-    state.lastToken = character;
-    state.index += 1;
-  } else if (character === "}") {
-    closeBrace(state);
-  } else if (WORD_CHARACTER.test(character)) {
-    readWord(state);
-  } else {
-    state.lastToken = /\s/.test(character) ? state.lastToken : character;
-    state.index += 1;
-  }
-}
-function listComments(source) {
-  const state = {
-    source,
-    comments: [],
-    templateBraceDepths: [],
-    index: 0,
-    braceDepth: 0,
-    lastToken: ""
-  };
-  while (state.index < source.length) {
-    scanToken(state);
-  }
-  return state.comments;
-}
-var countCommentCharacters = (source) => listComments(source).reduce((total, comment) => total + comment.length, 0);
-
-// src/tokens.ts
-var CHARACTERS_PER_TOKEN = 4;
-var estimateTokens = (characters) => Math.round(characters / CHARACTERS_PER_TOKEN);
-var commentCharactersRemoved = ({ base, head }) => Math.max(0, countCommentCharacters(base ?? "") - countCommentCharacters(head ?? ""));
-
-// src/report.ts
-var REPORT_MARKER = "<!-- eslint-ratchet -->";
-var plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
-var signed = (value) => value > 0 ? `+${value}` : `${value}`;
-var scopeLine = (scope) => scope === SCOPES.all ? "Scope: every rule." : `Scope: rules that start with \`${AGENT_COMMENTS_RULE_PREFIX}\`.`;
-function changesTable(changes) {
-  if (changes.length === 0) {
-    return ["No suppression counts changed."];
-  }
-  return [
-    "| Rule | Base | Head | Change |",
-    "| --- | ---: | ---: | ---: |",
-    ...changes.map(
-      (change) => `| \`${change.rule}\` | ${change.base} | ${change.head} | ${signed(change.head - change.base)} |`
-    )
-  ];
-}
-var increaseLine = (increase) => increase.base === 0 ? `- New suppression: \`${increase.rule}\` in \`${increase.file}\` (${increase.head}).` : `- More suppressions: \`${increase.rule}\` in \`${increase.file}\` went from ${increase.base} to ${increase.head}.`;
-function unprunedLine(report) {
-  if (report.unpruned === 0) {
-    return [];
-  }
-  const verdict = report.mode === MODES.fail ? "This fails the check." : "This is a warning.";
-  return [
-    `- ${plural(report.unpruned, "suppression no longer occurs", "suppressions no longer occur")}. Run \`eslint --prune-suppressions\` and commit \`${report.suppressionsLocation}\`. ${verdict}`
-  ];
-}
-function problems(report) {
-  const lines = [...report.increases.map(increaseLine), ...unprunedLine(report)];
-  return lines.length === 0 ? [] : ["", "### Problems", "", ...lines];
-}
-var renderReport = (report) => [
-  REPORT_MARKER,
-  "## ESLint suppressions",
-  "",
-  scopeLine(report.scope),
-  "",
-  ...changesTable(report.changes),
-  "",
-  `Remaining: ${plural(report.remaining, "suppressed violation", "suppressed violations")}.`,
-  `Comment tokens removed: about ${report.tokens} (${plural(report.commentCharactersRemoved, "character", "characters")} / ${CHARACTERS_PER_TOKEN}).`,
-  ...problems(report),
-  ""
-].join("\n");
+var followRenames = (suppressions, renames) => suppressions.map((entry) => ({ ...entry, file: renames.get(entry.file) ?? entry.file }));
 
 // src/sticky-comment.ts
 var STICKY_COMMENT_RESULTS = { created: "created", updated: "updated" };
+var BOT_AUTHOR_TYPE = "Bot";
+var isOwnComment = (comment, marker, tokenLogin) => comment.body.includes(marker) && (tokenLogin === void 0 ? comment.author?.type === BOT_AUTHOR_TYPE : comment.author?.login === tokenLogin);
 async function upsertStickyComment(client, issueNumber, marker, body) {
+  const tokenLogin = await client.findAuthenticatedLogin();
   const comments = await client.listIssueComments(issueNumber);
-  const existing = comments.find((comment) => comment.body.includes(marker));
+  const existing = comments.find((comment) => isOwnComment(comment, marker, tokenLogin));
   if (existing === void 0) {
     await client.createIssueComment(issueNumber, body);
     return STICKY_COMMENT_RESULTS.created;
@@ -604,6 +453,51 @@ async function upsertStickyComment(client, issueNumber, marker, body) {
   await client.updateIssueComment(existing.id, body);
   return STICKY_COMMENT_RESULTS.updated;
 }
+
+// src/suppression-linter.ts
+import { mkdtempSync, readFileSync as readFileSync2, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join as join2 } from "path";
+
+// src/command.ts
+import { spawnSync } from "child_process";
+var OUTPUT_LIMIT_BYTES = 256 * 1024 * 1024;
+function runCommand(command, args, cwd) {
+  const result = spawnSync(command, args, {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: OUTPUT_LIMIT_BYTES
+  });
+  if (result.error) {
+    throw new Error(`Could not run ${command}: ${result.error.message}`);
+  }
+  return { exitCode: result.status ?? 1, stdout: result.stdout, stderr: result.stderr };
+}
+
+// src/suppression-linter.ts
+var ESLINT_EXIT_CODES = { clean: 0, violations: 1, failure: 2 };
+var createEslintCli = (eslint, cwd) => ({
+  version: eslint.version,
+  lintAndPrune(suppressionsText) {
+    const directory = mkdtempSync(join2(tmpdir(), `${ACTION_ID}-`));
+    try {
+      const copy = join2(directory, "eslint-suppressions.json");
+      writeFileSync(copy, suppressionsText);
+      const result = runCommand(
+        process.execPath,
+        [eslint.binPath, "--prune-suppressions", "--suppressions-location", copy, "."],
+        cwd
+      );
+      return {
+        exitCode: result.exitCode,
+        output: `${result.stdout}${result.stderr}`.trimEnd(),
+        prunedText: readFileSync2(copy, "utf8")
+      };
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }
+});
 
 // src/workflow.ts
 import { appendFileSync } from "fs";
@@ -631,38 +525,9 @@ function writeSummary(files, markdown) {
 
 // src/run.ts
 var EMPTY_SUPPRESSIONS = "{}";
-var toCwdPath = (cwd, path) => relative(cwd, resolve(cwd, path)).split(sep).join("/");
-var readOptional = (path) => existsSync(path) ? readFileSync2(path, "utf8") : void 0;
-function lintWithPrunedCopy(eslint, context, location) {
-  const committedText = readOptional(join2(context.cwd, location));
-  const directory = mkdtempSync(join2(tmpdir(), "eslint-ratchet-"));
-  try {
-    const copy = join2(directory, "eslint-suppressions.json");
-    writeFileSync(copy, committedText ?? EMPTY_SUPPRESSIONS);
-    const result = lintAndPrune(eslint, context.cwd, copy);
-    const output = `${result.stdout}${result.stderr}`.trimEnd();
-    if (output !== "") {
-      context.logger.info(output);
-    }
-    return { exitCode: result.exitCode, committedText, prunedText: readFileSync2(copy, "utf8") };
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-}
-function commentTokens(context, baseSha, base, head) {
-  const files = filesWithFewerSuppressions(
-    inScope(base, SCOPES.agentComments),
-    inScope(head, SCOPES.agentComments)
-  );
-  const characters = files.reduce(
-    (total, file) => total + commentCharactersRemoved({
-      base: readFileAtCommit(context.cwd, baseSha, file),
-      head: readOptional(join2(context.cwd, file))
-    }),
-    0
-  );
-  return { characters, tokens: estimateTokens(characters) };
-}
+var EMPTY_DIFF = { rules: [], total: { before: 0, after: 0, change: 0 } };
+var FAILED = { failed: true, remaining: 0, diff: EMPTY_DIFF };
+var normalizeLocation = (location) => posix.normalize(location.replaceAll("\\", "/")).replace(/^\.\//, "");
 async function publishReport(context, issueNumber, markdown) {
   if (context.inputs.comment) {
     try {
@@ -686,33 +551,36 @@ async function publishReport(context, issueNumber, markdown) {
     context.logger.info(markdown);
   }
 }
+var unprunedCount = (suppressed, inputs) => totalCount(selectRules(suppressed.committed, inputs.rules)) - totalCount(selectRules(suppressed.pruned, inputs.rules));
+function readMergeBase(context, event, location) {
+  const mergeBase = context.history.mergeBase(event.baseSha);
+  const text = context.history.readFile(mergeBase, location);
+  return followRenames(
+    parseSuppressions(text ?? EMPTY_SUPPRESSIONS, `${location} at ${mergeBase}`),
+    context.history.renames(mergeBase)
+  );
+}
 async function checkPullRequest(context, event, suppressed) {
-  const { scope, mode, suppressionsLocation } = context.inputs;
-  ensureCommit(context.cwd, event.baseSha);
-  const baseText = readFileAtCommit(context.cwd, event.baseSha, suppressed.location);
-  const base = parseSuppressions(baseText ?? EMPTY_SUPPRESSIONS, `${suppressed.location} on base`);
-  const increases = findIncreases(inScope(base, scope), inScope(suppressed.committed, scope));
+  const { inputs } = context;
+  const base = selectRules(readMergeBase(context, event, suppressed.location), inputs.rules);
+  const increases = findIncreases(base, selectRules(suppressed.committed, inputs.rules));
   for (const increase of increases) {
     context.logger.error(
       `${increase.file}: ${increase.rule} suppressions went from ${increase.base} to ${increase.head}. Fix the new violations instead of suppressing them.`
     );
   }
-  const comments = commentTokens(context, event.baseSha, base, suppressed.pruned);
+  const diff = diffByRule(base, selectRules(suppressed.pruned, inputs.rules));
   const markdown = renderReport({
-    scope,
-    suppressionsLocation,
-    mode,
-    changes: compareRules(inScope(base, scope), inScope(suppressed.pruned, scope)),
+    rules: inputs.rules,
+    suppressionsLocation: suppressed.location,
+    mode: inputs.mode,
+    diff,
     increases,
-    unpruned: unprunedCount(suppressed, context.inputs),
-    remaining: totalCount(inScope(suppressed.pruned, scope)),
-    commentCharactersRemoved: comments.characters,
-    tokens: comments.tokens
+    unpruned: unprunedCount(suppressed, inputs)
   });
   await publishReport(context, event.number, markdown);
-  return { failed: increases.length > 0, tokens: comments.tokens };
+  return { failed: increases.length > 0, diff };
 }
-var unprunedCount = (suppressed, inputs) => totalCount(inScope(suppressed.committed, inputs.scope)) - totalCount(inScope(suppressed.pruned, inputs.scope));
 function checkUnpruned(context, suppressed) {
   const unpruned = unprunedCount(suppressed, context.inputs);
   if (unpruned === 0) {
@@ -727,20 +595,27 @@ function checkUnpruned(context, suppressed) {
   return false;
 }
 async function autoPrune(context, event, suppressed) {
+  const branch = context.inputs.pruneBranch;
+  const problem = await pruneBranchProblem(context.github, branch, event.defaultBranch);
+  if (problem !== void 0) {
+    context.logger.error(problem);
+    return true;
+  }
   if (suppressed.committedText === void 0 || sameSuppressions(suppressed.committed, suppressed.pruned)) {
     context.logger.info("No suppressions to prune.");
-    return;
+    return false;
   }
   const pullRequest = await openPrunePullRequest(context.github, {
-    branch: context.inputs.pruneBranch,
+    branch,
     baseBranch: event.defaultBranch,
     baseSha: event.sha,
-    path: repositoryPath(context.cwd, suppressed.location),
-    blobSha: blobSha(context.cwd, event.sha, suppressed.location),
+    path: context.history.repositoryPath(suppressed.location),
+    blobSha: context.history.blobSha(event.sha, suppressed.location),
     content: suppressed.prunedText,
-    changes: compareRules(suppressed.committed, suppressed.pruned)
+    diff: diffByRule(suppressed.committed, suppressed.pruned)
   });
   context.logger.info(`Opened ${pullRequest.url} to prune suppressions.`);
+  return false;
 }
 function lintFailure(exitCode) {
   if (exitCode === ESLINT_EXIT_CODES.violations) {
@@ -752,49 +627,131 @@ function lintFailure(exitCode) {
   return void 0;
 }
 async function runRatchet(context) {
-  const eslint = findEslint(context.cwd);
-  const versionProblem = unsupportedVersionMessage(eslint.version);
+  const versionProblem = unsupportedVersionMessage(context.suppressionLinter.version);
   if (versionProblem !== void 0) {
     context.logger.error(versionProblem);
-    return { failed: true, remaining: 0, tokens: 0 };
+    return FAILED;
   }
-  const location = toCwdPath(context.cwd, context.inputs.suppressionsLocation);
-  const lint = lintWithPrunedCopy(eslint, context, location);
+  const location = normalizeLocation(context.inputs.suppressionsLocation);
+  const committedText = context.workingTree.read(location);
+  const lint = context.suppressionLinter.lintAndPrune(committedText ?? EMPTY_SUPPRESSIONS);
+  if (lint.output !== "") {
+    context.logger.info(lint.output);
+  }
   const lintProblem = lintFailure(lint.exitCode);
   if (lintProblem !== void 0) {
     context.logger.error(lintProblem);
   }
   if (lint.exitCode !== ESLINT_EXIT_CODES.clean && lint.exitCode !== ESLINT_EXIT_CODES.violations) {
-    return { failed: true, remaining: 0, tokens: 0 };
+    return FAILED;
   }
   const suppressed = {
     location,
-    committedText: lint.committedText,
+    committedText,
     prunedText: lint.prunedText,
-    committed: parseSuppressions(lint.committedText ?? EMPTY_SUPPRESSIONS, location),
+    committed: parseSuppressions(committedText ?? EMPTY_SUPPRESSIONS, location),
     pruned: parseSuppressions(lint.prunedText, `${location} after pruning`)
   };
-  const remaining = totalCount(inScope(suppressed.pruned, context.inputs.scope));
-  const { event } = context;
-  const pruneOnPush = context.inputs.autoPrune && isPushToDefaultBranch(event);
+  const { event, inputs } = context;
+  const pruneOnPush = inputs.autoPrune && isPushToDefaultBranch(event);
   const unprunedFailed = pruneOnPush ? false : checkUnpruned(context, suppressed);
-  if (pruneOnPush) {
-    await autoPrune(context, event, suppressed);
-  }
-  const pullRequest = event.kind === EVENT_KINDS.pullRequest ? await checkPullRequest(context, event, suppressed) : { failed: false, tokens: 0 };
+  const pruneFailed = pruneOnPush ? await autoPrune(context, event, suppressed) : false;
+  const pullRequest = event.kind === EVENT_KINDS.pullRequest ? await checkPullRequest(context, event, suppressed) : {
+    failed: false,
+    diff: diffByRule(
+      selectRules(suppressed.committed, inputs.rules),
+      selectRules(suppressed.pruned, inputs.rules)
+    )
+  };
   return {
-    failed: lintProblem !== void 0 || unprunedFailed || pullRequest.failed,
-    remaining,
-    tokens: pullRequest.tokens
+    failed: lintProblem !== void 0 || unprunedFailed || pruneFailed || pullRequest.failed,
+    remaining: totalCount(selectRules(suppressed.pruned, inputs.rules)),
+    diff: pullRequest.diff
   };
 }
+
+// src/source-history.ts
+var RENAME_STATUS = "R";
+var COPY_STATUS = "C";
+var relativeToCwd = (path) => `./${path}`;
+function parseRenames(nameStatus) {
+  const fields = nameStatus.split("\0").filter((field) => field !== "");
+  const renames = /* @__PURE__ */ new Map();
+  let index = 0;
+  while (index < fields.length) {
+    const status = fields[index] ?? "";
+    const pathCount = status.startsWith(RENAME_STATUS) || status.startsWith(COPY_STATUS) ? 2 : 1;
+    const [from, to] = fields.slice(index + 1, index + 1 + pathCount);
+    if (status.startsWith(RENAME_STATUS) && from !== void 0 && to !== void 0) {
+      renames.set(from, to);
+    }
+    index += 1 + pathCount;
+  }
+  return renames;
+}
+function createGitSourceHistory(cwd) {
+  const tryGit = (args) => runCommand("git", args, cwd);
+  const git = (args) => {
+    const result = tryGit(args);
+    if (result.exitCode !== 0) {
+      throw new Error(`git ${args.join(" ")} failed: ${result.stderr.trim()}`);
+    }
+    return result.stdout;
+  };
+  const hasObject = (object) => tryGit(["cat-file", "-e", object]).exitCode === 0;
+  const findMergeBase = (baseSha) => {
+    const result = tryGit(["merge-base", baseSha, "HEAD"]);
+    return result.exitCode === 0 ? result.stdout.trim() : void 0;
+  };
+  const isShallow = () => git(["rev-parse", "--is-shallow-repository"]).trim() === "true";
+  return {
+    mergeBase(baseSha) {
+      if (!hasObject(`${baseSha}^{commit}`)) {
+        git(["fetch", "--no-tags", "--depth=1", "origin", baseSha]);
+      }
+      const found = findMergeBase(baseSha);
+      if (found !== void 0) {
+        return found;
+      }
+      if (isShallow()) {
+        git(["fetch", "--no-tags", "--unshallow", "origin", baseSha]);
+      }
+      const unshallowed = findMergeBase(baseSha);
+      if (unshallowed === void 0) {
+        throw new Error(`The base commit ${baseSha} and HEAD have no common ancestor.`);
+      }
+      return unshallowed;
+    },
+    readFile(commit, path) {
+      const object = `${commit}:${relativeToCwd(path)}`;
+      return hasObject(object) ? git(["show", object]) : void 0;
+    },
+    renames(fromCommit) {
+      return parseRenames(
+        git(["diff", "--find-renames", "--name-status", "--relative", "-z", fromCommit, "HEAD"])
+      );
+    },
+    blobSha: (commit, path) => git(["rev-parse", `${commit}:${relativeToCwd(path)}`]).trim(),
+    repositoryPath: (path) => `${git(["rev-parse", "--show-prefix"]).trim()}${path}`
+  };
+}
+
+// src/working-tree.ts
+import { existsSync, readFileSync as readFileSync3 } from "fs";
+import { join as join3 } from "path";
+var createFileWorkingTree = (cwd) => ({
+  read(path) {
+    const absolute = join3(cwd, path);
+    return existsSync(absolute) ? readFileSync3(absolute, "utf8") : void 0;
+  }
+});
 
 // src/index.ts
 var readEventPayload = (environment) => {
   const path = environment.GITHUB_EVENT_PATH;
-  return path === void 0 ? {} : JSON.parse(readFileSync3(path, "utf8"));
+  return path === void 0 ? {} : JSON.parse(readFileSync4(path, "utf8"));
 };
-async function main(environment) {
+async function main(environment, cwd) {
   const logger = createWorkflowLogger((line) => process.stdout.write(`${line}
 `));
   const files = {
@@ -803,8 +760,8 @@ async function main(environment) {
   };
   try {
     const inputs = readInputs(environment);
+    const eslint = findInstalledEslint(cwd);
     const outcome = await runRatchet({
-      cwd: process.cwd(),
       inputs,
       event: parseEvent(
         environment.GITHUB_EVENT_NAME ?? "",
@@ -815,15 +772,18 @@ async function main(environment) {
         repository: readRepository(environment),
         token: inputs.githubToken
       }),
+      history: createGitSourceHistory(cwd),
+      workingTree: createFileWorkingTree(cwd),
+      suppressionLinter: createEslintCli(eslint, cwd),
       logger,
       files
     });
-    writeOutputs(files, { remaining: outcome.remaining, tokens: outcome.tokens });
+    writeOutputs(files, { remaining: outcome.remaining, diff: JSON.stringify(outcome.diff) });
     return !outcome.failed;
   } catch (error) {
     logger.error(error instanceof Error ? error.message : String(error));
     return false;
   }
 }
-var succeeded = await main(process.env);
+var succeeded = await main(process.env, process.cwd());
 process.exitCode = succeeded ? 0 : 1;

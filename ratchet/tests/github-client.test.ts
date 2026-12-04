@@ -76,6 +76,46 @@ describe("createRestGitHubClient", () => {
     expect(requests[0]?.authorization).toBe("Bearer secret");
   });
 
+  it("reads each comment's author", async () => {
+    respond = () => ({
+      status: 200,
+      body: [
+        { id: 1, body: "a", user: { login: "github-actions[bot]", type: "Bot" } },
+        { id: 2, body: "b", user: null },
+      ],
+    });
+
+    const comments = await client.listIssueComments(5);
+
+    expect(comments.map((comment) => comment.author)).toEqual([
+      { login: "github-actions[bot]", type: "Bot" },
+      undefined,
+    ]);
+  });
+
+  it("finds the token's login, or undefined when the token is an installation token", async () => {
+    respond = () => ({ status: 200, body: { login: "octocat" } });
+    expect(await client.findAuthenticatedLogin()).toBe("octocat");
+
+    respond = () => ({ status: 403, body: { message: "Resource not accessible by integration" } });
+    expect(await client.findAuthenticatedLogin()).toBeUndefined();
+    expect(requests.map((request) => request.url)).toEqual(["/user", "/user"]);
+  });
+
+  it("reads whether a branch is protected", async () => {
+    respond = (request) =>
+      request.url.endsWith("/branches/main")
+        ? { status: 200, body: { name: "main", protected: true } }
+        : { status: 404, body: { message: "Branch not found" } };
+
+    expect(await client.isProtectedBranch("main")).toBe(true);
+    expect(await client.isProtectedBranch("eslint-ratchet/prune")).toBe(false);
+    expect(requests.map((request) => request.url)).toEqual([
+      "/repos/octo/repo/branches/main",
+      "/repos/octo/repo/branches/eslint-ratchet/prune",
+    ]);
+  });
+
   it("creates and updates comments", async () => {
     await client.createIssueComment(5, "new");
     await client.updateIssueComment(42, "changed");

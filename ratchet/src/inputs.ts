@@ -1,4 +1,4 @@
-import { SCOPES, type Scope } from "./suppressions.js";
+import { parseRuleFilter, type RuleFilter } from "./suppressions.js";
 
 export const MODES = { fail: "fail", warn: "warn" } as const;
 
@@ -7,7 +7,7 @@ export type Mode = (typeof MODES)[keyof typeof MODES];
 export type Environment = Readonly<Record<string, string | undefined>>;
 
 export interface Inputs {
-  scope: Scope;
+  rules: RuleFilter;
   suppressionsLocation: string;
   mode: Mode;
   comment: boolean;
@@ -23,8 +23,11 @@ const FALSE_VALUES = ["false", "False", "FALSE"];
 const environmentName = (input: string): string =>
   `INPUT_${input.replaceAll("-", "_").toUpperCase()}`;
 
+const readOptionalInput = (environment: Environment, input: string): string =>
+  environment[environmentName(input)]?.trim() ?? "";
+
 function readInput(environment: Environment, input: string): string {
-  const value = environment[environmentName(input)]?.trim() ?? "";
+  const value = readOptionalInput(environment, input);
   if (value === "") {
     throw new Error(`Input "${input}" is required.`);
   }
@@ -56,7 +59,7 @@ function readBoolean(environment: Environment, input: string): boolean {
 }
 
 export const readInputs = (environment: Environment): Inputs => ({
-  scope: readChoice(environment, "scope", SCOPES),
+  rules: parseRuleFilter(readOptionalInput(environment, "rules")),
   suppressionsLocation: readInput(environment, "suppressions-location"),
   mode: readChoice(environment, "mode", MODES),
   comment: readBoolean(environment, "comment"),

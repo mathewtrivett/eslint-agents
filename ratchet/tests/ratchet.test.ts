@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  compareRules,
-  filesWithFewerSuppressions,
-  findIncreases,
-  sameSuppressions,
-} from "../src/ratchet.js";
+import { diffByRule, findIncreases, followRenames, sameSuppressions } from "../src/ratchet.js";
 import type { Suppressions } from "../src/suppressions.js";
 
 const base: Suppressions = [
@@ -44,27 +39,35 @@ describe("findIncreases", () => {
   });
 });
 
-describe("compareRules", () => {
-  it("lists the rules whose totals changed, sorted by rule", () => {
+describe("diffByRule", () => {
+  it("lists the rules whose totals changed, sorted by rule, with a total", () => {
     const head: Suppressions = [
       { file: "a.js", rule: "no-console", count: 1 },
       { file: "b.js", rule: "agent-comments/no-comments", count: 3 },
       { file: "b.js", rule: "no-debugger", count: 1 },
     ];
-    expect(compareRules(base, head)).toEqual([
-      { rule: "agent-comments/no-comments", base: 6, head: 3 },
-      { rule: "no-debugger", base: 0, head: 1 },
-    ]);
+    expect(diffByRule(base, head)).toEqual({
+      rules: [
+        { rule: "agent-comments/no-comments", before: 6, after: 3, change: -3 },
+        { rule: "no-debugger", before: 0, after: 1, change: 1 },
+      ],
+      total: { before: 7, after: 5, change: -2 },
+    });
+  });
+
+  it("has no rows and a zero change when nothing changed", () => {
+    expect(diffByRule(base, base)).toEqual({
+      rules: [],
+      total: { before: 7, after: 7, change: 0 },
+    });
   });
 });
 
-describe("filesWithFewerSuppressions", () => {
-  it("lists files whose totals fell, including removed files", () => {
-    const head: Suppressions = [
-      { file: "a.js", rule: "agent-comments/no-comments", count: 2 },
-      { file: "a.js", rule: "no-console", count: 2 },
-    ];
-    expect(filesWithFewerSuppressions(base, head)).toEqual(["b.js"]);
+describe("followRenames", () => {
+  it("moves a renamed file's counts to its new path", () => {
+    const renamed = followRenames(base, new Map([["a.js", "c.js"]]));
+    expect(renamed.map((entry) => entry.file)).toEqual(["c.js", "c.js", "b.js"]);
+    expect(findIncreases(renamed, [{ file: "c.js", rule: "no-console", count: 1 }])).toEqual([]);
   });
 });
 

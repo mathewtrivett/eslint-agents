@@ -1,15 +1,15 @@
 name: ESLint suppressions ratchet
-description: Fails a pull request that adds ESLint suppressions, and reports the suppressions it removes.
+description: Fails a pull request that adds ESLint suppressions, and reports the suppressions it removes by rule.
 author: mathewtrivett
 branding:
   icon: trending-down
   color: purple
 
 inputs:
-  scope:
-    description: "Which rules to count: agent-comments (rules that start with agent-comments/) or all."
+  rules:
+    description: Rule IDs, or plugin prefixes that end in a slash such as agent-comments/, separated by commas, spaces or new lines. Only these rules are counted. Empty counts every rule.
     required: false
-    default: agent-comments
+    default: ""
   suppressions-location:
     description: The suppressions file, relative to the working directory. Pass the same path to ESLint's --suppressions-location.
     required: false
@@ -27,7 +27,7 @@ inputs:
     required: false
     default: "false"
   prune-branch:
-    description: The branch that auto-prune commits to and opens its pull request from.
+    description: The branch that auto-prune commits to and opens its pull request from. It must not be the default branch or a protected branch.
     required: false
     default: eslint-ratchet/prune-suppressions
   github-token:
@@ -37,11 +37,11 @@ inputs:
 
 outputs:
   remaining:
-    description: Suppressed violations in scope that still occur.
+    description: Suppressed violations of the counted rules that still occur.
     value: ${{ steps.ratchet.outputs.remaining }}
-  tokens:
-    description: Approximate tokens of comments removed by the pull request, as comment characters divided by 4.
-    value: ${{ steps.ratchet.outputs.tokens }}
+  diff:
+    description: 'The prune diff by rule as JSON: {"rules":[{"rule","before","after","change"}],"total":{"before","after","change"}}.'
+    value: ${{ steps.ratchet.outputs.diff }}
 
 runs:
   using: composite
@@ -50,7 +50,7 @@ runs:
       shell: bash
       run: node "$GITHUB_ACTION_PATH/dist/index.js"
       env:
-        INPUT_SCOPE: ${{ inputs.scope }}
+        INPUT_RULES: ${{ inputs.rules }}
         INPUT_SUPPRESSIONS_LOCATION: ${{ inputs.suppressions-location }}
         INPUT_MODE: ${{ inputs.mode }}
         INPUT_COMMENT: ${{ inputs.comment }}

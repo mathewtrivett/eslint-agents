@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unsupportedVersionMessage } from "../src/eslint.js";
+import { unsupportedVersionMessage } from "../src/installed-eslint.js";
 import { isAtLeast, parseVersion } from "../src/version.js";
 
 describe("parseVersion", () => {

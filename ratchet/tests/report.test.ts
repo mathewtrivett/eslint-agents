@@ -1,43 +1,45 @@
 import { describe, expect, it } from "vitest";
 import { MODES } from "../src/inputs.js";
 import { renderReport, REPORT_MARKER, type Report } from "../src/report.js";
-import { SCOPES } from "../src/suppressions.js";
 
 const report: Report = {
-  scope: SCOPES.agentComments,
+  rules: [],
   suppressionsLocation: "eslint-suppressions.json",
   mode: MODES.fail,
-  changes: [{ rule: "agent-comments/no-comments", base: 12, head: 9 }],
+  diff: {
+    rules: [
+      { rule: "agent-comments/no-comments", before: 12, after: 9, change: -3 },
+      { rule: "no-console", before: 0, after: 1, change: 1 },
+    ],
+    total: { before: 20, after: 18, change: -2 },
+  },
   increases: [],
   unpruned: 0,
-  remaining: 9,
-  commentCharactersRemoved: 480,
-  tokens: 120,
 };
 
 describe("renderReport", () => {
-  it("renders the delta, the remaining debt and the token estimate", () => {
+  it("renders the prune diff by rule with a total row", () => {
     expect(renderReport(report)).toBe(
       [
         REPORT_MARKER,
         "## ESLint suppressions",
         "",
-        "Scope: rules that start with `agent-comments/`.",
+        "Rules: every rule.",
+        "Before is the merge base. After is this branch once ESLint prunes suppressions that no longer occur.",
         "",
-        "| Rule | Base | Head | Change |",
+        "| Rule | Before | After | Change |",
         "| --- | ---: | ---: | ---: |",
         "| `agent-comments/no-comments` | 12 | 9 | -3 |",
-        "",
-        "Remaining: 9 suppressed violations.",
-        "Comment tokens removed: about 120 (480 characters / 4).",
+        "| `no-console` | 0 | 1 | +1 |",
+        "| **Total** | 20 | 18 | -2 |",
         "",
       ].join("\n"),
     );
   });
 
-  it("says when no count changed", () => {
-    expect(renderReport({ ...report, changes: [], scope: SCOPES.all })).toContain(
-      "Scope: every rule.\n\nNo suppression counts changed.",
+  it("names the rule filter", () => {
+    expect(renderReport({ ...report, rules: ["agent-comments/", "no-console"] })).toContain(
+      "Rules: `agent-comments/`, `no-console`.",
     );
   });
 

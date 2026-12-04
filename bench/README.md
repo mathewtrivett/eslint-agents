@@ -43,11 +43,11 @@ In each run, give the agent every task file from `tasks/`, in order, each in a f
 ```sh
 for task in "$REPO"/bench/tasks/*.md; do
   claude -p "$(cat "$task")" --permission-mode acceptEdits \
-    --allowedTools "Bash(npm *)" "Bash(npx *)" "Bash(git diff*)" "Bash(git status*)"
+    --allowedTools "Bash(npm *)" "Bash(npx *)" "Bash(git diff*)" "Bash(git status*)" < /dev/null
 done
 ```
 
-`acceptEdits` lets the agent edit files with its edit tools, which the hook sees. `--allowedTools` lets it run the project's scripts and `npx`. Other shell commands are refused, so the agent cannot write files with `sed` or a heredoc, which the hook would not see.
+`acceptEdits` lets the agent edit files with its edit tools, which the hook sees. `--allowedTools` lets it run the project's scripts and `npx`. Other shell commands are refused, so the agent cannot write files with `sed` or a heredoc, which the hook would not see. `< /dev/null` stops `claude -p` waiting for input.
 
 Tasks 01 to 04 are closely specified. Tasks 05 and 06 leave more to the agent: 05 is a bug report to investigate, and 06 is a feature across several modules.
 

@@ -33,12 +33,12 @@ enum Color {
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
-### `exclude`
+### `ignores`
 
-Allow comments on enum members with any of these traits, and report the rest. Leave it out to report every enum member.
+Ignore comments on enum members with any of these traits, and report the rest. Prefix a trait with `!` to match declarations without it. Leave it out to report every enum member.
 
-- `"exported"` or `"notExported"`: whether the module exports the enum the member belongs to. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
+- `"exported"`: the module exports the enum the member belongs to. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
 
 ```js
-"agent-comments/no-enum-member-comments": ["error", { exclude: ["exported"] }]
+"agent-comments/no-enum-member-comments": ["error", { ignores: ["exported"] }]
 ```

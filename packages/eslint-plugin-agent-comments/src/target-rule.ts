@@ -4,7 +4,7 @@ import { createCommentClassifier, type Classification, type Target } from "./cla
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "./comment-types.js";
 import { createRule } from "./create-rule.js";
 import type { TargetRuleOptions } from "./options.js";
-import { traitsOf, type Trait } from "./traits.js";
+import { matchesIgnored, negatable, traitsOf, type Trait } from "./traits.js";
 
 export interface TargetRuleDefinition {
   name: string;
@@ -21,22 +21,22 @@ const schemaFor = (traits: readonly Trait[]): JSONSchema4 => ({
     ...(traits.length === 0
       ? {}
       : {
-          exclude: {
+          ignores: {
             type: "array",
-            items: { type: "string", enum: [...traits] },
+            items: { type: "string", enum: negatable(traits) },
             uniqueItems: true,
             minItems: 1,
             description:
-              "Allow comments on declarations with any of these traits, and report the rest.",
+              "Ignore comments on declarations with any of these traits. A trait prefixed with ! matches declarations without it.",
           },
         }),
   },
   additionalProperties: false,
 });
 
-const isExcluded = (classification: Classification, exclude: readonly string[]): boolean => {
+const isIgnored = (classification: Classification, ignores: readonly string[]): boolean => {
   const traits = traitsOf(classification);
-  return exclude.some((trait) => traits.has(trait));
+  return ignores.some((ignored) => matchesIgnored(traits, ignored));
 };
 
 export function createTargetRule(definition: TargetRuleDefinition) {
@@ -53,7 +53,7 @@ export function createTargetRule(definition: TargetRuleDefinition) {
     create(context, [options]) {
       const classifier = createCommentClassifier(context.sourceCode, context.settings);
       const commentTypes = new Set(options.commentTypes ?? ALL_COMMENT_TYPES);
-      const exclude = options.exclude ?? [];
+      const ignores = options.ignores ?? [];
       return {
         ...classifier.visitors,
         "Program:exit"() {
@@ -61,7 +61,7 @@ export function createTargetRule(definition: TargetRuleDefinition) {
             if (
               classification.target === definition.target &&
               commentTypes.has(commentTypeOf(comment)) &&
-              !isExcluded(classification, exclude)
+              !isIgnored(classification, ignores)
             ) {
               context.report({ loc: comment.loc, messageId: "comment" });
             }

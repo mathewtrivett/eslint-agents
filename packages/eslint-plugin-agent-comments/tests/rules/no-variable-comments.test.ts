@@ -6,8 +6,8 @@ ruleTester.run("no-variable-comments", noVariableComments, {
     "const limit = 3;",
     "/** Adds. */\nconst add = () => 1;",
     "function f() {\n  /** Local. */\n  const x = 1;\n  return x;\n}",
-    { code: "/** The limit. */\nexport const limit = 3;", options: [{ exclude: ["exported"] }] },
-    { code: "/** The count. */\nlet count = 0;", options: [{ exclude: ["let", "var"] }] },
+    { code: "/** The limit. */\nexport const limit = 3;", options: [{ ignores: ["exported"] }] },
+    { code: "/** The count. */\nlet count = 0;", options: [{ ignores: ["!const"] }] },
   ],
   invalid: [
     { code: "/** The limit. */\nconst limit = 3;", errors: [{ messageId: "comment" }] },
@@ -18,12 +18,12 @@ ruleTester.run("no-variable-comments", noVariableComments, {
     },
     {
       code: "/** The limit. */\nconst limit = 3;\n/** The max. */\nexport const max = 5;",
-      options: [{ exclude: ["exported"] }],
+      options: [{ ignores: ["exported"] }],
       errors: [{ messageId: "comment", line: 1 }],
     },
     {
       code: "/** The limit. */\nconst limit = 3;\n/** The count. */\nlet count = 0;",
-      options: [{ exclude: ["let", "var"] }],
+      options: [{ ignores: ["!const"] }],
       errors: [{ messageId: "comment", line: 1 }],
     },
     {

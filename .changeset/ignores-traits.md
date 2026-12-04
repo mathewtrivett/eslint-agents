@@ -1,0 +1,24 @@
+---
+"eslint-plugin-agent-comments": minor
+---
+
+Replace the declaration rules' filters with one `ignores` option: a list of traits, where a comment on a declaration with any of them is ignored and the rest are reported. The traits are TypeScript's and typescript-eslint's names, and `!` negates one: `"!implements"` is a class with no `implements` clause.
+
+Breaking: the `exported`, `implements`, `static`, `accessibility` and `kind` options are gone. To migrate:
+
+| Before                      | After                               |
+| --------------------------- | ----------------------------------- |
+| `exported: false`           | `ignores: ["exported"]`             |
+| `exported: true`            | `ignores: ["!exported"]`            |
+| `implements: true`          | `ignores: ["!implements"]`          |
+| `implements: false`         | `ignores: ["implements"]`           |
+| `static: false`             | `ignores: ["static"]`               |
+| `static: true`              | `ignores: ["!static"]`              |
+| `accessibility: ["public"]` | `ignores: ["protected", "private"]` |
+| `kind: ["const"]`           | `ignores: ["!const"]`               |
+
+Several old options together become one list: `{ exported: false, kind: ["const"] }` is `{ ignores: ["exported", "!const"] }`.
+
+A member of an object type written outside an interface or type alias, such as a parameter's type, now takes `exported` from the module-level function, variable or class it is written in. Before, it matched only when `exported` was left out.
+
+The README has recipes for common setups.

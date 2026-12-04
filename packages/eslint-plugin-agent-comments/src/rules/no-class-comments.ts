@@ -1,6 +1,6 @@
 import { Targets } from "../classifier.js";
 import { createTargetRule } from "../target-rule.js";
-import { ExportTraits, InterfaceTraits } from "../traits.js";
+import { Traits } from "../traits.js";
 
 export const noClassComments = createTargetRule({
   name: "no-class-comments",
@@ -8,5 +8,5 @@ export const noClassComments = createTargetRule({
   description: "Disallow comments on classes",
   message:
     "Remove this comment on a class. Make its name say it, or document the interface it implements.",
-  traits: [...ExportTraits, ...InterfaceTraits],
+  traits: [Traits.Exported, Traits.Implements],
 });

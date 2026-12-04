@@ -38,13 +38,13 @@ export const timeoutSeconds = 30;
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
-### `exclude`
+### `ignores`
 
-Allow comments on module-level variables with any of these traits, and report the rest. Leave it out to report every module-level variable.
+Ignore comments on module-level variables with any of these traits, and report the rest. Prefix a trait with `!` to match declarations without it. Leave it out to report every module-level variable.
 
-- `"exported"` or `"notExported"`: whether the module exports the variable. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
+- `"exported"`: the module exports the variable. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
 - `"const"`, `"let"` or `"var"`: the keyword the variable is declared with.
 
 ```js
-"agent-comments/no-variable-comments": ["error", { exclude: ["exported"] }]
+"agent-comments/no-variable-comments": ["error", { ignores: ["exported"] }]
 ```

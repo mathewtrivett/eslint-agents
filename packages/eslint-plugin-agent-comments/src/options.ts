@@ -1,12 +1,12 @@
 import type { CommentType } from "./comment-types.js";
-import type { Trait } from "./traits.js";
+import type { IgnoredTrait } from "./traits.js";
 
 /** The options every rule but `no-comments` takes. Each rule accepts only the traits its declarations have. */
 export interface TargetRuleOptions {
   /** The comment types to report: `line` (`//`), `block` (`/* *\/`) and `jsdoc` (`/** *\/`). Defaults to all three. */
   commentTypes?: CommentType[];
-  /** Allow comments on declarations with any of these traits, and report the rest. Each rule accepts the traits its declarations have: `exported` or `notExported` (for a member, whether the class, enum, interface or type alias it belongs to is exported), `withInterface` or `withoutInterface` (a class with or without an `implements` clause, or a member of one), `static` or `instance`, an accessibility (`public`, `protected`, `private`) and a kind: variables (`const`, `let`, `var`), types (`interface`, `typeAlias`), class members (`constructor`, `method`, `get`, `set`, `property`) or type members (`property`, `method`, `get`, `set`, `call`, `construct`, `index`). */
-  exclude?: Trait[];
+  /** Ignore comments on declarations with any of these traits, and report the rest. A trait prefixed with `!` matches declarations without it: `"!implements"` is a class with no `implements` clause. Each rule accepts the traits its declarations have: `exported` (for a member, whether the class, enum, interface or type alias it belongs to is exported), `implements` (a class with an `implements` clause, or a member of one), `static`, an accessibility (`public`, `protected`, `private`) and a kind: variables (`const`, `let`, `var`), types (`interface`, `typeAlias`), class members (`constructor`, `method`, `get`, `set`, `property`) or type members (`property`, `method`, `get`, `set`, `call`, `construct`, `index`). */
+  ignores?: IgnoredTrait[];
 }
 
 /** A selector for `no-comments`, or a selector with the message to report for it. */

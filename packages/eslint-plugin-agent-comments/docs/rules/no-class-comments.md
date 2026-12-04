@@ -34,15 +34,15 @@ export class PostgresStore implements Store {}
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
-### `exclude`
+### `ignores`
 
-Allow comments on classes with any of these traits, and report the rest. Leave it out to report every class.
+Ignore comments on classes with any of these traits, and report the rest. Prefix a trait with `!` to match declarations without it. Leave it out to report every classe.
 
-- `"exported"` or `"notExported"`: whether the module exports the class. A class expression takes this from the variable it is assigned to; anywhere else it counts as not exported. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
-- `"withInterface"` or `"withoutInterface"`: whether the class has an `implements` clause.
+- `"exported"`: the module exports the class. A class expression takes this from the variable it is assigned to; anywhere else it is not exported. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
+- `"implements"`: the class has an `implements` clause.
 
 ```js
-"agent-comments/no-class-comments": ["error", { exclude: ["withoutInterface"] }]
+"agent-comments/no-class-comments": ["error", { ignores: ["!implements"] }]
 ```
 
-With that option the rule reports comments on classes that implement an interface, which documents them, and allows them on the rest.
+With that option the rule reports comments on classes that implement an interface, which documents them, and ignores the rest.

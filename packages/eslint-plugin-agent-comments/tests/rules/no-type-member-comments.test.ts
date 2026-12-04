@@ -23,23 +23,27 @@ ruleTester.run("no-type-member-comments", noTypeMemberComments, {
     "/** A shape. */\ninterface Shape { width: number }",
     {
       code: "export interface Shape {\n  /** Width. */\n  width: number;\n}",
-      options: [{ exclude: ["exported"] }],
+      options: [{ ignores: ["exported"] }],
     },
     {
       code: "interface Shape {\n  /** Width. */\n  width: number;\n}\nexport type { Shape };",
-      options: [{ exclude: ["exported"] }],
+      options: [{ ignores: ["exported"] }],
     },
     {
       code: "export function f(a: {\n  /** X. */\n  x: number;\n}) {}",
-      options: [{ exclude: ["exported"] }],
+      options: [{ ignores: ["exported"] }],
+    },
+    {
+      code: "export function f() {\n  const a: {\n    /** X. */\n    x: number;\n  } = { x: 1 };\n  return a;\n}",
+      options: [{ ignores: ["!exported"] }],
     },
     {
       code: "function f(a: {\n  /** X. */\n  x: number;\n}) {}\nexport { f };",
-      options: [{ exclude: ["exported"] }],
+      options: [{ ignores: ["exported"] }],
     },
     {
       code: "export const read = (options: {\n  /** Retries. */\n  retries: number;\n}) => options;",
-      options: [{ exclude: ["exported"] }],
+      options: [{ ignores: ["exported"] }],
     },
   ],
   invalid: [
@@ -49,7 +53,7 @@ ruleTester.run("no-type-member-comments", noTypeMemberComments, {
     },
     {
       code: shape,
-      options: [{ exclude: ["property", "set", "call", "construct", "index"] }],
+      options: [{ ignores: ["property", "set", "call", "construct", "index"] }],
       errors: [4, 6].map((line) => ({ messageId: "comment" as const, line })),
     },
     {
@@ -62,22 +66,22 @@ ruleTester.run("no-type-member-comments", noTypeMemberComments, {
     },
     {
       code: "function f(a: {\n  /** X. */\n  x: number;\n}) {}",
-      options: [{ exclude: ["exported"] }],
+      options: [{ ignores: ["exported"] }],
       errors: [{ messageId: "comment", line: 2 }],
     },
     {
       code: "export function f() {\n  const a: {\n    /** X. */\n    x: number;\n  } = { x: 1 };\n  return a;\n}",
-      options: [{ exclude: ["exported"] }],
+      options: [{ ignores: ["exported"] }],
       errors: [{ messageId: "comment", line: 3 }],
     },
     {
       code: "interface Shape {\n  /** Width. */\n  width: number;\n}\nexport interface Size {\n  /** Height. */\n  height: number;\n}",
-      options: [{ exclude: ["exported"] }],
+      options: [{ ignores: ["exported"] }],
       errors: [{ messageId: "comment", line: 2 }],
     },
     {
       code: "export type Options = {\n  nested: {\n    /** Depth. */\n    depth: number;\n  };\n};",
-      options: [{ exclude: ["notExported"] }],
+      options: [{ ignores: ["!exported"] }],
       errors: [{ messageId: "comment", line: 3 }],
     },
   ],

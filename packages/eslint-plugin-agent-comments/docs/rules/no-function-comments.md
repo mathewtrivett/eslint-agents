@@ -34,12 +34,12 @@ function roundToCents(value: number) {}
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
-### `exclude`
+### `ignores`
 
-Allow comments on functions with any of these traits, and report the rest. Leave it out to report every function.
+Ignore comments on functions with any of these traits, and report the rest. Prefix a trait with `!` to match declarations without it. Leave it out to report every function.
 
-- `"exported"` or `"notExported"`: whether the module exports the function. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
+- `"exported"`: the module exports the function. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
 
 ```js
-"agent-comments/no-function-comments": ["error", { exclude: ["exported"] }]
+"agent-comments/no-function-comments": ["error", { ignores: ["exported"] }]
 ```

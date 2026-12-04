@@ -2,7 +2,7 @@
 
 ESLint rules that ban comments by what they are on: file headers, trailing comments, narration inside function bodies, and comments on each kind of declaration, from functions and variables to class members, enums and type members. Agents, and people, write these comments readily, and they repeat the code or go stale.
 
-Each rule covers one target, and its options narrow it further, such as to declarations a module does not export, or to classes that implement an interface. You choose the rules for each set of files with ESLint's usual `files`, `ignores` and severities. To require JSDoc, or check what it says, use [`eslint-plugin-jsdoc`](https://github.com/gajus/eslint-plugin-jsdoc) alongside it.
+Each rule covers one target, and its `ignores` option leaves out declarations by trait, such as the ones a module exports, or classes that do not implement an interface. You choose the rules for each set of files with ESLint's usual `files`, `ignores` and severities. To require JSDoc, or check what it says, use [`eslint-plugin-jsdoc`](https://github.com/gajus/eslint-plugin-jsdoc) alongside it.
 
 ## Install
 
@@ -29,12 +29,12 @@ export default defineConfig(
       "agent-comments/no-file-header-comments": "error",
       "agent-comments/no-trailing-comments": "error",
       "agent-comments/no-statement-comments": "error",
-      "agent-comments/no-function-comments": ["error", { exclude: ["exported"] }],
-      "agent-comments/no-variable-comments": ["error", { exclude: ["exported"] }],
-      "agent-comments/no-class-comments": ["error", { exclude: ["withoutInterface"] }],
+      "agent-comments/no-function-comments": ["error", { ignores: ["exported"] }],
+      "agent-comments/no-variable-comments": ["error", { ignores: ["exported"] }],
+      "agent-comments/no-class-comments": ["error", { ignores: ["!implements"] }],
       "agent-comments/no-class-member-comments": [
         "error",
-        { exclude: ["withoutInterface", "protected", "private", "static"] },
+        { ignores: ["!implements", "protected", "private", "static"] },
       ],
     },
   },
@@ -68,6 +68,150 @@ export default defineConfig(
 
 <!-- end auto-generated rules list -->
 
+## Recipes
+
+Each recipe is a config block to add to `eslint.config.js`, with `agentComments` imported as in [Usage](#usage). Combine them, and narrow each with `files` and `ignores`.
+
+### No narration in function bodies
+
+Ban comments inside bodies and at the end of lines, and leave comments on declarations alone:
+
+```js
+{
+  files: ["src/**/*.ts"],
+  plugins: { "agent-comments": agentComments },
+  rules: {
+    "agent-comments/no-statement-comments": "error",
+    "agent-comments/no-trailing-comments": "error",
+  },
+}
+```
+
+### Document only what a module exports
+
+Allow comments on exported declarations, and on the members of exported enums, interfaces and type aliases, which are a module's contract. Report them on everything only the module uses:
+
+```js
+{
+  files: ["src/**/*.ts"],
+  plugins: { "agent-comments": agentComments },
+  rules: {
+    "agent-comments/no-function-comments": ["error", { ignores: ["exported"] }],
+    "agent-comments/no-variable-comments": ["error", { ignores: ["exported"] }],
+    "agent-comments/no-class-comments": ["error", { ignores: ["exported"] }],
+    "agent-comments/no-enum-comments": ["error", { ignores: ["exported"] }],
+    "agent-comments/no-enum-member-comments": ["error", { ignores: ["exported"] }],
+    "agent-comments/no-type-comments": ["error", { ignores: ["exported"] }],
+    "agent-comments/no-type-member-comments": ["error", { ignores: ["exported"] }],
+  },
+}
+```
+
+A parameter's object type belongs to the function it is written in, so the options of an exported function can be documented too.
+
+### Document the interface, not the implementation
+
+When a class implements an interface, the interface documents it. Ban comments on such classes and on the members that implement the interface, and keep them for the constructor, static members, members the class keeps to itself, and classes with no interface:
+
+```js
+{
+  files: ["src/**/*.ts"],
+  plugins: { "agent-comments": agentComments },
+  rules: {
+    "agent-comments/no-class-comments": ["error", { ignores: ["!implements"] }],
+    "agent-comments/no-class-member-comments": [
+      "error",
+      { ignores: ["!implements", "constructor", "static", "protected", "private"] },
+    ],
+  },
+}
+```
+
+### JSDoc only on declarations
+
+Allow `/** */` on declarations and ban `//` and `/* */` there, so whatever is written is a doc comment editors show:
+
+```js
+{
+  files: ["src/**/*.ts"],
+  plugins: { "agent-comments": agentComments },
+  rules: {
+    "agent-comments/no-function-comments": ["error", { commentTypes: ["line", "block"] }],
+    "agent-comments/no-variable-comments": ["error", { commentTypes: ["line", "block"] }],
+    "agent-comments/no-class-comments": ["error", { commentTypes: ["line", "block"] }],
+    "agent-comments/no-class-member-comments": ["error", { commentTypes: ["line", "block"] }],
+    "agent-comments/no-type-comments": ["error", { commentTypes: ["line", "block"] }],
+    "agent-comments/no-type-member-comments": ["error", { commentTypes: ["line", "block"] }],
+  },
+}
+```
+
+### No comments on private members
+
+A private member's name and body are only read beside the class that uses it:
+
+```js
+{
+  files: ["src/**/*.ts"],
+  plugins: { "agent-comments": agentComments },
+  rules: {
+    "agent-comments/no-class-member-comments": ["error", { ignores: ["!private"] }],
+  },
+}
+```
+
+### No comments in tests
+
+A test's name says what it checks:
+
+```js
+{
+  files: ["**/*.test.ts", "**/*.spec.ts"],
+  plugins: { "agent-comments": agentComments },
+  rules: { "agent-comments/no-comments": "error" },
+}
+```
+
+### A file header only where one is needed
+
+Ban file headers everywhere but a package's entry point, which may introduce it. Licence headers (`/*!`, `@license`) are directives and are never reported:
+
+```js
+{
+  files: ["src/**/*.ts"],
+  ignores: ["src/index.ts"],
+  plugins: { "agent-comments": agentComments },
+  rules: { "agent-comments/no-file-header-comments": "error" },
+}
+```
+
+### No comments except on a package's public types
+
+The strictest setup, which this repository uses on itself: ban every comment, then, in the one file that holds the types a package exports, allow comments on types and type members so their docs reach users' editors through the `.d.ts`:
+
+```js
+{
+  plugins: { "agent-comments": agentComments },
+  rules: { "agent-comments/no-comments": "error" },
+},
+{
+  files: ["src/options.ts"],
+  rules: {
+    "agent-comments/no-comments": "off",
+    "agent-comments/no-file-header-comments": "error",
+    "agent-comments/no-trailing-comments": "error",
+    "agent-comments/no-statement-comments": "error",
+    "agent-comments/no-function-comments": "error",
+    "agent-comments/no-variable-comments": "error",
+    "agent-comments/no-class-comments": "error",
+    "agent-comments/no-class-member-comments": "error",
+    "agent-comments/no-enum-comments": "error",
+    "agent-comments/no-enum-member-comments": "error",
+    "agent-comments/no-namespace-comments": "error",
+  },
+}
+```
+
 ## How comments are matched
 
 Every comment has exactly one target, so no two target rules report the same comment:
@@ -85,24 +229,28 @@ Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and D
 
 Every rule takes `commentTypes`: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`), defaulting to all three.
 
-The declaration rules take `exclude`: a list of traits, and a comment on a declaration with any of them is allowed. Leave it out to report every declaration the rule covers. Each yes-or-no trait has a name for both answers, so you can exclude either side.
+The declaration rules take `ignores`: a list of traits. A comment on a declaration with any of them is ignored, and the rest are reported. Prefix a trait with `!` to match declarations without it: `"!implements"` is a class with no `implements` clause, and `"!static"` an instance member. Leave `ignores` out to report every declaration the rule covers.
+
+The traits are TypeScript's and typescript-eslint's names:
 
 | Traits                                                                         | Rules                                                                                                                            |
 | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `"exported"`, `"notExported"`                                                  | every declaration rule; for the member rules, whether the class, enum, interface or type alias the member belongs to is exported |
-| `"withInterface"`, `"withoutInterface"`                                        | `no-class-comments`, `no-class-member-comments`: whether the class has an `implements` clause                                    |
-| `"static"`, `"instance"`                                                       | `no-class-member-comments`                                                                                                       |
+| `"exported"`                                                                   | every declaration rule; for the member rules, whether the class, enum, interface or type alias the member belongs to is exported |
+| `"implements"`                                                                 | `no-class-comments`, `no-class-member-comments`: the class has an `implements` clause                                            |
+| `"static"`                                                                     | `no-class-member-comments`                                                                                                       |
 | `"public"`, `"protected"`, `"private"`                                         | `no-class-member-comments`                                                                                                       |
 | `"const"`, `"let"`, `"var"`                                                    | `no-variable-comments`                                                                                                           |
 | `"interface"`, `"typeAlias"`                                                   | `no-type-comments`                                                                                                               |
 | `"constructor"`, `"method"`, `"get"`, `"set"`, `"property"`                    | `no-class-member-comments`                                                                                                       |
 | `"property"`, `"method"`, `"get"`, `"set"`, `"call"`, `"construct"`, `"index"` | `no-type-member-comments`                                                                                                        |
 
-A kind always describes the declaration the comment is on. `no-enum-member-comments` takes only the export traits.
+Unlike `!` in a config's `ignores` globs, which takes back an earlier pattern, `!` here negates one trait.
+
+A kind always describes the declaration the comment is on. `no-enum-member-comments` takes only `exported`.
 
 Each kind of declaration has one rule, and members have their own: classes and class members, enums and enum members, types (interfaces and type aliases) and type members. To ban every comment on types, turn on both `no-type-comments` and `no-type-member-comments`.
 
-Because a comment is allowed when its declaration has _any_ excluded trait, `exclude` cannot allow comments only where two traits meet: for example, only on exported classes that also implement an interface. Use `no-comments` with `contexts` for that.
+Because a comment is ignored when its declaration has _any_ listed trait, `ignores` cannot ignore comments only where two traits meet: for example, only on the public members of exported classes. Split the files with `files`, or use `no-comments` with `contexts`, for that.
 
 ## Settings
 

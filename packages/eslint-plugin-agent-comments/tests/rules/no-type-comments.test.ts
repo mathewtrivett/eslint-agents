@@ -5,9 +5,9 @@ ruleTester.run("no-type-comments", noTypeComments, {
   valid: [
     "type Size = number;\ninterface Shape { width: number }",
     "interface Shape {\n  /** Width. */\n  width: number;\n}",
-    { code: "/** A size. */\nexport type Size = number;", options: [{ exclude: ["exported"] }] },
-    { code: "/** A shape. */\ninterface Shape {}", options: [{ exclude: ["notExported"] }] },
-    { code: "/** A shape. */\ninterface Shape {}", options: [{ exclude: ["interface"] }] },
+    { code: "/** A size. */\nexport type Size = number;", options: [{ ignores: ["exported"] }] },
+    { code: "/** A shape. */\ninterface Shape {}", options: [{ ignores: ["!exported"] }] },
+    { code: "/** A shape. */\ninterface Shape {}", options: [{ ignores: ["interface"] }] },
   ],
   invalid: [
     { code: "/** A size. */\nexport type Size = number;", errors: [{ messageId: "comment" }] },
@@ -16,12 +16,12 @@ ruleTester.run("no-type-comments", noTypeComments, {
     { code: "// A shape.\ninterface Shape {}", errors: [{ messageId: "comment" }] },
     {
       code: "/** A shape. */\ninterface Shape {}\nexport { Shape };",
-      options: [{ exclude: ["notExported"] }],
+      options: [{ ignores: ["!exported"] }],
       errors: [{ messageId: "comment" }],
     },
     {
       code: "/** A size. */\ntype Size = number;\n/** A shape. */\ninterface Shape {}",
-      options: [{ exclude: ["typeAlias"] }],
+      options: [{ ignores: ["typeAlias"] }],
       errors: [{ messageId: "comment", line: 3 }],
     },
   ],

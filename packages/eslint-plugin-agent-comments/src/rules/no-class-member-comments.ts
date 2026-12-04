@@ -1,12 +1,6 @@
 import { Targets } from "../classifier.js";
 import { createTargetRule } from "../target-rule.js";
-import {
-  AccessibilityTraits,
-  ClassMemberKinds,
-  ExportTraits,
-  InterfaceTraits,
-  StaticTraits,
-} from "../traits.js";
+import { Traits, AccessibilityTraits, ClassMemberKinds } from "../traits.js";
 
 export const noClassMemberComments = createTargetRule({
   name: "no-class-member-comments",
@@ -15,9 +9,9 @@ export const noClassMemberComments = createTargetRule({
   message:
     "Remove this comment on a class member. Make its name say it, or document the interface the class implements.",
   traits: [
-    ...ExportTraits,
-    ...InterfaceTraits,
-    ...StaticTraits,
+    Traits.Exported,
+    Traits.Implements,
+    Traits.Static,
     ...AccessibilityTraits,
     ...ClassMemberKinds,
   ],

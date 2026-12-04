@@ -29,12 +29,12 @@ export namespace Config {}
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
-### `exclude`
+### `ignores`
 
-Allow comments on namespaces with any of these traits, and report the rest. Leave it out to report every namespace.
+Ignore comments on namespaces with any of these traits, and report the rest. Prefix a trait with `!` to match declarations without it. Leave it out to report every namespace.
 
-- `"exported"` or `"notExported"`: whether the module exports the namespace. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
+- `"exported"`: the module exports the namespace. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
 
 ```js
-"agent-comments/no-namespace-comments": ["error", { exclude: ["exported"] }]
+"agent-comments/no-namespace-comments": ["error", { ignores: ["exported"] }]
 ```

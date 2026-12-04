@@ -1,6 +1,6 @@
 import { Targets } from "../classifier.js";
 import { createTargetRule } from "../target-rule.js";
-import { ExportTraits, VariableKinds } from "../traits.js";
+import { Traits, VariableKinds } from "../traits.js";
 
 export const noVariableComments = createTargetRule({
   name: "no-variable-comments",
@@ -8,5 +8,5 @@ export const noVariableComments = createTargetRule({
   description: "Disallow comments on module-level variables",
   message:
     "Remove this comment on a variable. Make its name say it, or give its value a type that does.",
-  traits: [...ExportTraits, ...VariableKinds],
+  traits: [Traits.Exported, ...VariableKinds],
 });

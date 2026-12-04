@@ -2,16 +2,10 @@ import { Accessibilities, type Classification } from "./classifier.js";
 
 export const Traits = {
   Exported: "exported",
-  NotExported: "notExported",
-  WithInterface: "withInterface",
-  WithoutInterface: "withoutInterface",
+  Implements: "implements",
   Static: "static",
-  Instance: "instance",
 } as const;
 
-export const ExportTraits = [Traits.Exported, Traits.NotExported] as const;
-export const InterfaceTraits = [Traits.WithInterface, Traits.WithoutInterface] as const;
-export const StaticTraits = [Traits.Static, Traits.Instance] as const;
 export const AccessibilityTraits = Object.values(Accessibilities);
 
 export const VariableKinds = ["const", "let", "var"] as const;
@@ -35,14 +29,25 @@ export type Trait =
   | (typeof ClassMemberKinds)[number]
   | (typeof TypeMemberKinds)[number];
 
-const either = (fact: boolean | undefined, yes: Trait, no: Trait): Trait[] =>
-  fact === undefined ? [] : [fact ? yes : no];
+export type IgnoredTrait = Trait | `!${Trait}`;
+
+const NEGATION = "!";
+
+export const negatable = (traits: readonly Trait[]): IgnoredTrait[] => [
+  ...traits,
+  ...traits.map((trait): IgnoredTrait => `${NEGATION}${trait}`),
+];
+
+const when = (fact: boolean | undefined, trait: Trait): Trait[] => (fact ? [trait] : []);
 
 export const traitsOf = (classification: Classification): ReadonlySet<string> =>
   new Set<string>([
-    ...either(classification.exported, Traits.Exported, Traits.NotExported),
-    ...either(classification.implements, Traits.WithInterface, Traits.WithoutInterface),
-    ...either(classification.static, Traits.Static, Traits.Instance),
+    ...when(classification.exported, Traits.Exported),
+    ...when(classification.implements, Traits.Implements),
+    ...when(classification.static, Traits.Static),
     ...(classification.accessibility === undefined ? [] : [classification.accessibility]),
     ...(classification.kind === undefined ? [] : [classification.kind]),
   ]);
+
+export const matchesIgnored = (traits: ReadonlySet<string>, ignored: string): boolean =>
+  ignored.startsWith(NEGATION) ? !traits.has(ignored.slice(NEGATION.length)) : traits.has(ignored);

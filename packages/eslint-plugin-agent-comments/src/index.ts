@@ -9,7 +9,7 @@ export type {
   NoCommentsOptions,
   TargetRuleOptions,
 } from "./options.js";
-export type { Trait } from "./traits.js";
+export type { IgnoredTrait, Trait } from "./traits.js";
 
 const plugin = {
   meta: { name: packageJson.name, version: packageJson.version, namespace: SETTINGS_KEY },

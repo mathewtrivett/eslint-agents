@@ -36,6 +36,8 @@ The repository lints itself with its own plugins: every file is linted with `age
 
 Create it under `packages/`, give it `build`, `test` and `typecheck` scripts, and turbo picks it up.
 
+npm only lets a package that already exists trust a workflow, so publish a new package's first version by hand (`npm login`, then `pnpm publish` in its folder). Then, in the package's settings on npmjs.com, add `mathewtrivett/eslint-agents` and `release.yml` as its trusted publisher.
+
 ## Releasing
 
 Releases use [changesets](https://github.com/changesets/changesets). A pull request that changes a published package adds a changeset:
@@ -44,7 +46,7 @@ Releases use [changesets](https://github.com/changesets/changesets). A pull requ
 pnpm changeset
 ```
 
-When changesets reach `main`, the release workflow opens a "Version packages" pull request that bumps versions and writes changelogs. Merging it publishes the changed packages to npm with provenance.
+When changesets reach `main`, the release workflow opens a "Version packages" pull request that bumps versions and writes changelogs. Merging it publishes the changed packages to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers), with provenance, so the workflow holds no npm token.
 
 ## License
 

@@ -5,6 +5,7 @@ import { SETTINGS_KEY } from "./settings.js";
 const onlyExported: Linter.RuleEntry = ["error", { ignores: ["exported"] }];
 
 const recommendedRules: Linter.RulesRecord = {
+  [`${SETTINGS_KEY}/no-file-header-comments`]: "error",
   [`${SETTINGS_KEY}/no-statement-comments`]: "error",
   [`${SETTINGS_KEY}/no-trailing-comments`]: "error",
   [`${SETTINGS_KEY}/no-function-comments`]: onlyExported,

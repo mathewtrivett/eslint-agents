@@ -33,7 +33,7 @@ const versions = [
 ];
 
 const presets = [
-  { name: "recommended", config: agentComments.configs.recommended, lines: [5, 6, 9] },
+  { name: "recommended", config: agentComments.configs.recommended, lines: [1, 5, 6, 9] },
   { name: "strict", config: agentComments.configs.strict, lines: [1, 3, 5, 6, 9, 15] },
 ];
 
@@ -62,7 +62,7 @@ describe("configs", () => {
         ],
       });
       const [result] = await eslint.lintText(code, { filePath: "src/fixture.ts" });
-      expect(result?.messages.map((message) => message.line)).toEqual([5, 6, 9]);
+      expect(result?.messages.map((message) => message.line)).toEqual([1, 5, 6, 9]);
     });
   }
 });

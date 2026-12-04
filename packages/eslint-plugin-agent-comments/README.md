@@ -35,10 +35,12 @@ Agents love writing code. They also love writing comments.
 
 ### Configurations
 
-| Configuration | What it bans                                                                                                                 |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `recommended` | Comments in bodies, trailing comments, and comments on declarations the module does not export. File headers are left alone. |
-| `strict`      | Every comment (`no-comments`).                                                                                               |
+| Configuration | What it bans                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `recommended` | File headers, comments in bodies, trailing comments, and comments on declarations the module does not export. Only the exported contract keeps its comments. |
+| `strict`      | Every comment (`no-comments`).                                                                                                                               |
+
+Licence headers marked `@license`, `@preserve` or `/*!` are directives, so neither configuration reports them.
 
 Each registers the plugin, so it needs no `plugins` entry:
 
@@ -102,7 +104,7 @@ export default defineConfig(
 | [no-comments](docs/rules/no-comments.md)                           | Disallow every comment, or the comments on and in the nodes that `contexts` selects        | 🔒  |
 | [no-enum-comments](docs/rules/no-enum-comments.md)                 | Disallow comments on enums                                                                 | ✅  |
 | [no-enum-member-comments](docs/rules/no-enum-member-comments.md)   | Disallow comments on enum members                                                          | ✅  |
-| [no-file-header-comments](docs/rules/no-file-header-comments.md)   | Disallow a comment before the file's first statement that is not attached to a declaration |     |
+| [no-file-header-comments](docs/rules/no-file-header-comments.md)   | Disallow a comment before the file's first statement that is not attached to a declaration | ✅  |
 | [no-function-comments](docs/rules/no-function-comments.md)         | Disallow comments on functions                                                             | ✅  |
 | [no-namespace-comments](docs/rules/no-namespace-comments.md)       | Disallow comments on namespaces and module declarations                                    | ✅  |
 | [no-statement-comments](docs/rules/no-statement-comments.md)       | Disallow a comment inside a body or on code that is not a declaration                      | ✅  |

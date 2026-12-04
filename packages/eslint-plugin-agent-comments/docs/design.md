@@ -52,7 +52,7 @@ Each target rule's own message says what to do instead of the comment: make the 
 4. **Directives always pass.** Comments that tools read are never reported, by any rule. A project can add its own with the `directives` setting.
 5. **Report only, no autofix.** Deleting a comment loses what it says.
 6. **Standard ESLint concepts.** `no-comments` selects nodes with ESLint selectors, and `contexts` takes the shape `eslint-plugin-jsdoc` uses. Comment types follow ESLint's `Line` and `Block`, with `jsdoc` as `eslint-plugin-jsdoc` defines it. Traits use TypeScript's and typescript-eslint's names. Plugin-wide configuration, the `directives` list, lives in `settings["agent-comments"]`.
-7. **Presets come from usage.** The plugin ships rules only. A `recommended` set will be added once real configurations show which combinations projects use.
+7. **Two presets.** `recommended` bans comments in bodies, trailing comments and comments on declarations a module does not export, and leaves file headers alone. `strict` bans every comment. Other combinations are configured rule by rule.
 8. **TypeScript and JavaScript.** Targets that only exist in TypeScript, such as interfaces and enums, never match in JavaScript. A JavaScript class never has `implements`, and its members are `public` unless they are `#private`.
 
 ## Approaches considered

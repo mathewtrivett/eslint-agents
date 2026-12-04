@@ -2,6 +2,8 @@
 
 📝 Disallow every comment, or the comments on and in the nodes that `contexts` selects.
 
+💼 This rule is enabled in the 🔒 `strict` config.
+
 <!-- end auto-generated rule header -->
 
 With no options, reports every comment in the file, for files that should have none, such as tests, fixtures, stories and generated code. With `contexts`, reports only the comments on and in the nodes the selectors match. Directives always pass.

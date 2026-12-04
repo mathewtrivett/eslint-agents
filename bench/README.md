@@ -6,12 +6,12 @@ The bench is not published.
 
 ## Layout
 
-| Path                             | What it holds                                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `fixtures/shop/`                 | A small TypeScript shop project with tests, a lockfile and an ESLint config with no comment rules |
-| `with-hook/agent-lint.config.js` | The config the hook lints with in run B: the shop's config with the comment rules on              |
-| `tasks/`                         | Coding tasks to give the agent, one markdown prompt each. None mentions comments                  |
-| `src/`                           | The counter and the CLI                                                                           |
+| Path                             | What it holds                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `fixtures/shop/`                 | A small TypeScript shop project with tests, a lockfile and an ESLint config with no comment rules      |
+| `with-hook/agent-lint.config.js` | The config the hook lints with in run B: the shop's parser and ignores, with only the comment rules on |
+| `tasks/`                         | Coding tasks to give the agent, one markdown prompt each. None mentions comments                       |
+| `src/`                           | The counter and the CLI                                                                                |
 
 ## Produce two runs
 
@@ -25,7 +25,7 @@ cp -r bench/fixtures/shop/. "$RUN_A"
 (cd "$RUN_A" && npm ci)
 ```
 
-Run B adds the hook, which lints with `agent-lint.config.js`. That config turns the comment rules on. The project's `eslint.config.js` is the fixture's, so `npm run lint` is the same in both runs and reports no comments. Only the hook sees the comment rules. The plugin and the hook are installed from this workspace's build:
+Run B adds the hook, which lints with `agent-lint.config.js`. That config turns the comment rules on. The project's `eslint.config.js` is the fixture's, so `npm run lint` is the same in both runs and reports no comments. Only the hook sees the comment rules. The plugin and the hook are installed from this workspace's build. Run B needs `eslint-agents-hook` from [#15](https://github.com/mathewtrivett/eslint-agents/pull/15) until it is published. `init` writes `--config agent-lint.config.js` into the hook's arguments in `.claude/settings.json`:
 
 ```sh
 REPO=$(pwd)
@@ -35,21 +35,8 @@ cp bench/with-hook/agent-lint.config.js "$RUN_B"
 pnpm --filter eslint-plugin-agent-comments pack --pack-destination "$RUN_B"
 pnpm --filter eslint-agents-hook pack --pack-destination "$RUN_B"
 (cd "$RUN_B" && npm ci && npm install --save-dev ./eslint-plugin-agent-comments-*.tgz ./eslint-agents-hook-*.tgz)
-(cd "$RUN_B" && node "$REPO/packages/eslint-agents-hook/dist/bin.js" init --harness claude)
+(cd "$RUN_B" && node "$REPO/packages/eslint-agents-hook/dist/bin.js" init --harness claude --config agent-lint.config.js)
 ```
-
-`init` writes the hook without `--config`, so add it to the hook's `args` in `$RUN_B/.claude/settings.json`:
-
-```sh
-(cd "$RUN_B" && node -e '
-const fs = require("node:fs");
-const path = ".claude/settings.json";
-const settings = JSON.parse(fs.readFileSync(path, "utf8"));
-settings.hooks.PostToolUse[0].hooks[0].args.push("--config", "agent-lint.config.js");
-fs.writeFileSync(path, JSON.stringify(settings, null, 2) + "\n");')
-```
-
-The hook's `args` then end with `"--harness", "claude", "--config", "agent-lint.config.js"`. This step goes away when `init` takes `--config` and writes it into the hook's `args`.
 
 Start an agent session in each run. Give it the same task file from `tasks/`, pasted as the prompt. Do nothing else in the session. To run several tasks, run each one in a fresh session, in order, in the same run.
 

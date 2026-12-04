@@ -4,6 +4,18 @@ ESLint rules that ban comments by what they are on: file headers, trailing comme
 
 Each rule covers one target, and its `ignores` option leaves out declarations by trait, such as the ones a module exports, or classes that do not implement an interface. You choose the rules for each set of files with ESLint's usual `files`, `ignores` and severities. To require JSDoc, or check what it says, use [`eslint-plugin-jsdoc`](https://github.com/gajus/eslint-plugin-jsdoc) alongside it.
 
+## Why this exists
+
+Agents love writing code. They also love writing comments.
+
+> Comments are a liability.
+>
+> — [Lauren Tan](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=419s)
+
+- Comments count towards token usage.
+- Comments can go stale.
+- Sometimes agents will read the comments and skip the code.
+
 ## Install
 
 ```sh

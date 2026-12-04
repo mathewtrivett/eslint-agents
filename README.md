@@ -2,6 +2,12 @@
 
 ESLint plugins for codebases that coding agents work in.
 
+## Why lint rules
+
+- Linting is fast.
+- It encodes conventions and principles in deterministic rules.
+- It steers humans and agents towards your conventions.
+
 ## Packages
 
 | Package                                                                 | Description                                                                                            |

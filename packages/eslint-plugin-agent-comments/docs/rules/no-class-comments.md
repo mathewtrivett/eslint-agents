@@ -2,6 +2,8 @@
 
 📝 Disallow comments on classes.
 
+💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
 <!-- end auto-generated rule header -->
 
 Reports comments on classes: class declarations, `export default class`, class expressions assigned to a variable, and class expressions elsewhere.

@@ -2,6 +2,8 @@
 
 📝 Disallow comments on enums.
 
+💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
 <!-- end auto-generated rule header -->
 
 Reports comments on enums, including `const enum` and `declare enum`. Comments on their members are covered by `no-enum-member-comments`.

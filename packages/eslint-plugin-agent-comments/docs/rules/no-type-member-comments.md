@@ -2,6 +2,8 @@
 
 📝 Disallow comments on members of interfaces and type literals.
 
+💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
 <!-- end auto-generated rule header -->
 
 Reports comments on the members of interfaces and object type literals: properties, methods, getters, setters, call and construct signatures, and index signatures. That includes object types written inline, such as a parameter's type.

@@ -2,6 +2,8 @@
 
 📝 Disallow a comment inside a body or on code that is not a declaration.
 
+🔧💡 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix) and manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
 <!-- end auto-generated rule header -->
 
 Reports the comments that are not on a declaration, not a file header and not trailing: narration inside function bodies, divider lines between statements, and comments on variables declared inside functions.
@@ -48,6 +50,14 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 
 ```js
 "agent-comments/no-statement-comments": ["error", { commentTypes: ["line", "block"] }]
+```
+
+### `fix`
+
+Remove the reported comments when ESLint runs with `--fix`. Defaults to `false`, because removing a comment loses what it says. Removal is also offered as an editor suggestion, whatever `fix` is set to.
+
+```js
+"agent-comments/no-statement-comments": ["error", { fix: true }]
 ```
 
 ### `message`

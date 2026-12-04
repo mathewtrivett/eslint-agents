@@ -62,21 +62,24 @@ export default defineConfig(
 
 <!-- begin auto-generated rules list -->
 
-| Name                                                               | Description                                                                                |
-| :----------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| [no-class-comments](docs/rules/no-class-comments.md)               | Disallow comments on classes                                                               |
-| [no-class-member-comments](docs/rules/no-class-member-comments.md) | Disallow comments on class members                                                         |
-| [no-comments](docs/rules/no-comments.md)                           | Disallow every comment, or the comments on and in the nodes that `contexts` selects        |
-| [no-enum-comments](docs/rules/no-enum-comments.md)                 | Disallow comments on enums                                                                 |
-| [no-enum-member-comments](docs/rules/no-enum-member-comments.md)   | Disallow comments on enum members                                                          |
-| [no-file-header-comments](docs/rules/no-file-header-comments.md)   | Disallow a comment before the file's first statement that is not attached to a declaration |
-| [no-function-comments](docs/rules/no-function-comments.md)         | Disallow comments on functions                                                             |
-| [no-namespace-comments](docs/rules/no-namespace-comments.md)       | Disallow comments on namespaces and module declarations                                    |
-| [no-statement-comments](docs/rules/no-statement-comments.md)       | Disallow a comment inside a body or on code that is not a declaration                      |
-| [no-trailing-comments](docs/rules/no-trailing-comments.md)         | Disallow a comment on the same line as code                                                |
-| [no-type-comments](docs/rules/no-type-comments.md)                 | Disallow comments on interfaces and type aliases                                           |
-| [no-type-member-comments](docs/rules/no-type-member-comments.md)   | Disallow comments on members of interfaces and type literals                               |
-| [no-variable-comments](docs/rules/no-variable-comments.md)         | Disallow comments on module-level variables                                                |
+🔧 Automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/user-guide/command-line-interface#--fix).\
+💡 Manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
+| Name                                                               | Description                                                                                | 🔧  | 💡  |
+| :----------------------------------------------------------------- | :----------------------------------------------------------------------------------------- | :-- | :-- |
+| [no-class-comments](docs/rules/no-class-comments.md)               | Disallow comments on classes                                                               |     | 💡  |
+| [no-class-member-comments](docs/rules/no-class-member-comments.md) | Disallow comments on class members                                                         |     | 💡  |
+| [no-comments](docs/rules/no-comments.md)                           | Disallow every comment, or the comments on and in the nodes that `contexts` selects        | 🔧  | 💡  |
+| [no-enum-comments](docs/rules/no-enum-comments.md)                 | Disallow comments on enums                                                                 |     | 💡  |
+| [no-enum-member-comments](docs/rules/no-enum-member-comments.md)   | Disallow comments on enum members                                                          |     | 💡  |
+| [no-file-header-comments](docs/rules/no-file-header-comments.md)   | Disallow a comment before the file's first statement that is not attached to a declaration |     | 💡  |
+| [no-function-comments](docs/rules/no-function-comments.md)         | Disallow comments on functions                                                             |     | 💡  |
+| [no-namespace-comments](docs/rules/no-namespace-comments.md)       | Disallow comments on namespaces and module declarations                                    |     | 💡  |
+| [no-statement-comments](docs/rules/no-statement-comments.md)       | Disallow a comment inside a body or on code that is not a declaration                      | 🔧  | 💡  |
+| [no-trailing-comments](docs/rules/no-trailing-comments.md)         | Disallow a comment on the same line as code                                                | 🔧  | 💡  |
+| [no-type-comments](docs/rules/no-type-comments.md)                 | Disallow comments on interfaces and type aliases                                           |     | 💡  |
+| [no-type-member-comments](docs/rules/no-type-member-comments.md)   | Disallow comments on members of interfaces and type literals                               |     | 💡  |
+| [no-variable-comments](docs/rules/no-variable-comments.md)         | Disallow comments on module-level variables                                                |     | 💡  |
 
 <!-- end auto-generated rules list -->
 
@@ -333,6 +336,8 @@ Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and D
 
 Every rule takes `commentTypes`: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`), defaulting to all three.
 
+`no-statement-comments`, `no-trailing-comments` and `no-comments` take `fix`. See [Fixing existing comments](#fixing-existing-comments).
+
 The declaration rules and `no-comments` take `ignores`: a list of traits. A comment on a declaration with any of them is ignored, and the rest are reported. Prefix a trait with `!` to match declarations without it: `"!implements"` is a class with no `implements` clause, and `"!static"` an instance member. Leave `ignores` out to report every declaration the rule covers.
 
 The traits are TypeScript's and typescript-eslint's names:
@@ -374,6 +379,27 @@ Every rule takes `message`, a custom message that replaces its own. Each rule's 
 
 `directives` adds regular expressions for further comments that tools read. Each is matched against the start of a comment's text, after any leading `*` and whitespace.
 
+## Fixing existing comments
+
+Every rule offers an editor suggestion that removes the comment it reports. `--fix` never applies suggestions.
+
+`no-statement-comments`, `no-trailing-comments` and `no-comments` also take `fix: true`, which removes the comments they report when ESLint runs with `--fix`. `no-comments` fixes only statement comments and trailing comments. Comments on declarations and file headers are never fixed.
+
+Fixing is off by default, because removing a comment loses what it says. To turn it on:
+
+```js
+{
+  files: ["src/**/*.ts"],
+  plugins: { "agent-comments": agentComments },
+  rules: {
+    "agent-comments/no-statement-comments": ["error", { fix: true }],
+    "agent-comments/no-trailing-comments": ["error", { fix: true }],
+  },
+}
+```
+
+Removing a comment also removes the blank line it leaves behind. Directives are never reported, so they are never removed. A comment directly after a directive, on the line below or the same line, is reported with no fix or suggestion, because removing it would change the line the directive applies to.
+
 ## Using it with eslint-plugin-jsdoc
 
 The two plugins attach JSDoc to declarations the same way. If you use `jsdoc/require-jsdoc`, make sure it asks only for JSDoc your configuration allows: its default requires JSDoc on every function declaration, which `no-function-comments` bans for functions a module does not export. Turn off its fixer too, which inserts empty blocks. For the configuration above:
@@ -386,7 +412,7 @@ The two plugins attach JSDoc to declarations the same way. If you use `jsdoc/req
 }],
 ```
 
-The rules report only: deleting a comment loses what it says, so none of them fix.
+The rules fix nothing unless you turn `fix` on. See [Fixing existing comments](#fixing-existing-comments).
 
 The reasoning behind the rules is in [docs/design.md](docs/design.md).
 

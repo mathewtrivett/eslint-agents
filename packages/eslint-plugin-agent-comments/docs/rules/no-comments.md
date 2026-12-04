@@ -2,6 +2,8 @@
 
 📝 Disallow every comment, or the comments on and in the nodes that `contexts` selects.
 
+🔧💡 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix) and manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
 <!-- end auto-generated rule header -->
 
 With no options, reports every comment in the file, for files that should have none, such as tests, fixtures, stories and generated code. With `contexts`, reports only the comments on and in the nodes the selectors match. Directives always pass.
@@ -59,6 +61,14 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 
 ```js
 "agent-comments/no-comments": ["error", { commentTypes: ["jsdoc"] }]
+```
+
+### `fix`
+
+Remove reported statement and trailing comments when ESLint runs with `--fix`. Comments on declarations and file headers are never fixed. Defaults to `false`, because removing a comment loses what it says. Removal is also offered as an editor suggestion, whatever `fix` is set to.
+
+```js
+"agent-comments/no-comments": ["error", { fix: true }]
 ```
 
 ### `message`

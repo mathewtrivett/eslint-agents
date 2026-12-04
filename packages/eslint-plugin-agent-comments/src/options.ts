@@ -11,6 +11,12 @@ export interface TargetRuleOptions {
   message?: string;
 }
 
+/** The options of `no-statement-comments` and `no-trailing-comments`, which can fix what they report. */
+export interface FixableTargetRuleOptions extends TargetRuleOptions {
+  /** Remove reported comments with `--fix`. Defaults to `false`, because removing a comment loses what it says. Rules also suggest removal, whatever this is set to. */
+  fix?: boolean;
+}
+
 /** A selector for `no-comments`, or a selector with the message to report for it. */
 export type NoCommentsContext = string | { context: string; message?: string };
 
@@ -24,6 +30,8 @@ export interface NoCommentsOptions {
   message?: string;
   /** The comment types to report: `line` (`//`), `block` (`/* *\/`) and `jsdoc` (`/** *\/`). Defaults to all three. */
   commentTypes?: CommentType[];
+  /** Remove reported comments with `--fix`, when they are statement or trailing comments. Comments on declarations and file headers are never fixed. Defaults to `false`, because removing a comment loses what it says. */
+  fix?: boolean;
 }
 
 /** The plugin's shared settings, read from `settings["agent-comments"]`. */

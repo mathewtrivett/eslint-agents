@@ -14,14 +14,37 @@ ruleTester.run("no-enum-member-comments", noEnumMemberComments, {
     {
       code: "enum Color {\n  /** Red. */\n  Red,\n  // Blue.\n  Blue,\n}",
       errors: [
-        { messageId: "comment", line: 2 },
-        { messageId: "comment", line: 4 },
+        {
+          messageId: "comment",
+          line: 2,
+          suggestions: [
+            { messageId: "remove", output: "enum Color {\n  Red,\n  // Blue.\n  Blue,\n}" },
+          ],
+        },
+        {
+          messageId: "comment",
+          line: 4,
+          suggestions: [
+            { messageId: "remove", output: "enum Color {\n  /** Red. */\n  Red,\n  Blue,\n}" },
+          ],
+        },
       ],
     },
     {
       code: "enum Color {\n  /** Red. */\n  Red,\n}\nexport enum Size {\n  /** Small. */\n  Small,\n}",
       options: [{ ignores: ["exported"] }],
-      errors: [{ messageId: "comment", line: 2 }],
+      errors: [
+        {
+          messageId: "comment",
+          line: 2,
+          suggestions: [
+            {
+              messageId: "remove",
+              output: "enum Color {\n  Red,\n}\nexport enum Size {\n  /** Small. */\n  Small,\n}",
+            },
+          ],
+        },
+      ],
     },
   ],
 });

@@ -2,6 +2,8 @@
 
 📝 Disallow a comment before the file's first statement that is not attached to a declaration.
 
+💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
 <!-- end auto-generated rule header -->
 
 A comment before a file's first statement usually describes the whole module: what it is for, who wrote it, or notes that went stale. Say it in a README, or on the declaration it describes.

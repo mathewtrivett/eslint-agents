@@ -2,6 +2,8 @@
 
 📝 Disallow comments on interfaces and type aliases.
 
+💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
 <!-- end auto-generated rule header -->
 
 Reports comments on types: interfaces and type aliases, including `declare` ones. Comments on their members are covered by `no-type-member-comments`.

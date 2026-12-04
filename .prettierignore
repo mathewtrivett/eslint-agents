@@ -4,4 +4,4 @@ coverage/
 pnpm-lock.yaml
 .changeset/*.md
 bench/fixtures/
-bench/results/*/report.md
+bench/results/**/report.md

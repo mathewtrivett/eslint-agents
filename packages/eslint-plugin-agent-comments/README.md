@@ -8,7 +8,9 @@ Each rule covers one target, and its `ignores` option leaves out declarations by
 
 Agents love writing code. They also love writing comments.
 
-Comments are a liability ([Lauren Tan](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=419s)).
+> Comments are a liability.
+>
+> — [Lauren Tan](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=419s)
 
 - Comments count towards token usage.
 - Comments can go stale.

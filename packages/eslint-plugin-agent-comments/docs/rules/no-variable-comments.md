@@ -48,3 +48,13 @@ Ignore comments on module-level variables with any of these traits, and report t
 ```js
 "agent-comments/no-variable-comments": ["error", { ignores: ["exported"] }]
 ```
+
+### `message`
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment on a variable. Make its name say it, or give its value a type that does.
+
+```js
+"agent-comments/no-variable-comments": ["error", { message: "Name the variable so it needs no comment." }]
+```

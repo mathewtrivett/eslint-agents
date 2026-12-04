@@ -5,6 +5,7 @@ import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "../comment
 import { createRule } from "../create-rule.js";
 import { isDirective } from "../directives.js";
 import type { NoCommentsOptions } from "../options.js";
+import { CUSTOM_MESSAGE, messageSchema } from "../messages.js";
 import { readSettings } from "../settings.js";
 import { ALL_TRAITS, ignoresSchema, isIgnored } from "../traits.js";
 
@@ -50,7 +51,7 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
                   type: "object",
                   properties: {
                     context: { type: "string" },
-                    message: { type: "string" },
+                    message: messageSchema,
                   },
                   required: ["context"],
                   additionalProperties: false,
@@ -60,6 +61,7 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
           },
           commentTypes: commentTypesSchema,
           ignores: ignoresSchema(ALL_TRAITS),
+          message: messageSchema,
         },
         additionalProperties: false,
       },
@@ -67,7 +69,7 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
     defaultOptions: [{ contexts: [], commentTypes: [...ALL_COMMENT_TYPES] }],
     messages: {
       comment: "Comments are not allowed here.",
-      custom: "{{message}}",
+      custom: CUSTOM_MESSAGE,
     },
   },
   defaultOptions: [{ contexts: [], commentTypes: [...ALL_COMMENT_TYPES] }],
@@ -104,7 +106,8 @@ export const noComments = createRule<[NoCommentsOptions], "comment" | "custom">(
       sourceCode.getCommentsBefore(outermost(match.node)).includes(comment);
 
     const report = (comment: TSESTree.Comment, entry: number | undefined): void => {
-      const message = entry === undefined ? undefined : entries[entry]?.message;
+      const message =
+        (entry === undefined ? undefined : entries[entry]?.message) ?? options.message;
       if (message === undefined) {
         context.report({ loc: comment.loc, messageId: "comment" });
       } else {

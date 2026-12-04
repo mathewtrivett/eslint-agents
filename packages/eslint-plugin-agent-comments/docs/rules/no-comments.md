@@ -60,3 +60,14 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 ```js
 "agent-comments/no-comments": ["error", { commentTypes: ["jsdoc"] }]
 ```
+
+### `message`
+
+The message to report in place of "Comments are not allowed here.". A `contexts` entry's own `message` takes precedence for the comments that entry matches, so `message` is the fallback for the rest.
+
+```js
+"agent-comments/no-comments": ["error", {
+  contexts: [{ context: "CallExpression[callee.name=/^(it|test)$/]", message: "Put what the test checks in its name." }, "Program"],
+  message: "Tests need no comments.",
+}]
+```

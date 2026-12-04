@@ -43,3 +43,13 @@ Ignore comments on functions with any of these traits, and report the rest. Pref
 ```js
 "agent-comments/no-function-comments": ["error", { ignores: ["exported"] }]
 ```
+
+### `message`
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment on a function. Make its name and parameters say it, or document the interface it implements.
+
+```js
+"agent-comments/no-function-comments": ["error", { message: "Only exported functions are documented." }]
+```

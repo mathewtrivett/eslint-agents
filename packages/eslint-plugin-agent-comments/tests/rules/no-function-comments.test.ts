@@ -19,6 +19,17 @@ ruleTester.run("no-function-comments", noFunctionComments, {
     "/** A limit. */\nconst limit = 3;",
   ],
   invalid: [
+    {
+      code: "/** Adds. */\nfunction add() {}\n/** Subtracts. */\nexport function subtract() {}",
+      options: [{ ignores: ["exported"], message: "Only exported functions are documented." }],
+      errors: [
+        {
+          messageId: "custom",
+          data: { message: "Only exported functions are documented." },
+          line: 1,
+        },
+      ],
+    },
     { code: "/** Adds. */\nfunction add() {}", errors: [{ messageId: "comment" }] },
     { code: "// Adds.\nexport function add() {}", errors: [{ messageId: "comment" }] },
     {

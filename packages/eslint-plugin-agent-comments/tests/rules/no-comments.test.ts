@@ -25,6 +25,25 @@ ruleTester.run("no-comments", noComments, {
   ],
   invalid: [
     {
+      code: "// a note\nconst a = 1;",
+      options: [{ message: "No comments in this file." }],
+      errors: [{ messageId: "custom", data: { message: "No comments in this file." } }],
+    },
+    {
+      code: "/** Doc. */\nfunction f() {}\nfunction g() {\n  // inside\n}\n// elsewhere\nconst a = 1;",
+      options: [
+        {
+          contexts: [{ context: "FunctionDeclaration[id.name='g']", message: "first" }, "Program"],
+          message: "fallback",
+        },
+      ],
+      errors: [
+        { messageId: "custom", data: { message: "fallback" }, line: 1 },
+        { messageId: "custom", data: { message: "first" }, line: 4 },
+        { messageId: "custom", data: { message: "fallback" }, line: 6 },
+      ],
+    },
+    {
       code: "// a note\nconst a = 1; /* why */\n/** Doc. */\nexport function f() {}",
       errors: [
         { messageId: "comment", line: 1 },

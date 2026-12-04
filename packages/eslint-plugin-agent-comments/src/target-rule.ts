@@ -3,6 +3,7 @@ import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 import { createCommentClassifier, type Target } from "./classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "./comment-types.js";
 import { createRule } from "./create-rule.js";
+import { CUSTOM_MESSAGE, messageSchema } from "./messages.js";
 import type { TargetRuleOptions } from "./options.js";
 import { ignoresSchema, isIgnored, type Trait } from "./traits.js";
 
@@ -18,6 +19,7 @@ const schemaFor = (traits: readonly Trait[]): JSONSchema4 => ({
   type: "object",
   properties: {
     commentTypes: commentTypesSchema,
+    message: messageSchema,
     ...(traits.length === 0
       ? {}
       : {
@@ -28,14 +30,14 @@ const schemaFor = (traits: readonly Trait[]): JSONSchema4 => ({
 });
 
 export function createTargetRule(definition: TargetRuleDefinition) {
-  return createRule<[TargetRuleOptions], "comment">({
+  return createRule<[TargetRuleOptions], "comment" | "custom">({
     name: definition.name,
     meta: {
       type: "suggestion",
       docs: { description: definition.description },
       schema: [schemaFor(definition.traits ?? [])],
       defaultOptions: [{}],
-      messages: { comment: definition.message },
+      messages: { comment: definition.message, custom: CUSTOM_MESSAGE },
     },
     defaultOptions: [{}],
     create(context, [options]) {
@@ -51,7 +53,15 @@ export function createTargetRule(definition: TargetRuleDefinition) {
               commentTypes.has(commentTypeOf(comment)) &&
               !isIgnored(classification, ignores)
             ) {
-              context.report({ loc: comment.loc, messageId: "comment" });
+              if (options.message === undefined) {
+                context.report({ loc: comment.loc, messageId: "comment" });
+              } else {
+                context.report({
+                  loc: comment.loc,
+                  messageId: "custom",
+                  data: { message: options.message },
+                });
+              }
             }
           }
         },

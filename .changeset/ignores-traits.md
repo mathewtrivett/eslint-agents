@@ -23,4 +23,6 @@ A member of an object type written outside an interface or type alias, such as a
 
 `no-comments` takes `ignores` too, with every trait: `ignores: ["exported"]` bans every comment except those on exported declarations and their members. File headers, trailing comments and statement comments have no traits, so they are always reported.
 
+Every rule takes `message`, which replaces its own. On `no-comments`, a `contexts` entry's own `message` takes precedence.
+
 The README has recipes for common setups.

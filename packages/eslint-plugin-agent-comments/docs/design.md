@@ -40,7 +40,7 @@ Ideas that cut across declarations, such as "exported" and "implements an interf
 
 ## Messages
 
-Each target rule reports with one fixed message, which says what to do instead of the comment. `no-comments` reports "Comments are not allowed here." unless a `contexts` entry gives its own `message`; when a comment matches several entries, the first entry's message is used. A project that wants its own wording for a target uses `no-comments` with a selector for it.
+Each target rule's own message says what to do instead of the comment: make the name say it, or document the interface. Every rule takes `message`, which replaces its own, so a project can point to its conventions. On `no-comments`, a `contexts` entry can carry its own `message`, which takes precedence for the comments that entry matches; when a comment matches several entries, the first entry's message is used, and `message` covers the rest.
 
 ## Principles
 
@@ -75,4 +75,3 @@ The limit of the chosen approach: a rule is configured once per file, and a comm
 
 - Requiring comments, and checking a comment's content or tags: `eslint-plugin-jsdoc`.
 - Checking what a comment says, such as a `TODO` without an issue link, or commented-out code.
-- Changing a target rule's message: `no-comments` with a selector and a `message` covers it.

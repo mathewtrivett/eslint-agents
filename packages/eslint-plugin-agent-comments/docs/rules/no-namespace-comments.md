@@ -38,3 +38,13 @@ Ignore comments on namespaces with any of these traits, and report the rest. Pre
 ```js
 "agent-comments/no-namespace-comments": ["error", { ignores: ["exported"] }]
 ```
+
+### `message`
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment on a namespace. Make its name and contents say it.
+
+```js
+"agent-comments/no-namespace-comments": ["error", { message: "Name the namespace so it needs no comment." }]
+```

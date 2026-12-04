@@ -50,3 +50,13 @@ Ignore comments on members with any of these traits, and report the rest. Prefix
 ```
 
 With those options the rule reports comments on the members that implement the class's interface, and ignores them on the constructor, static members, members only the class uses, and members of classes with no interface.
+
+### `message`
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment on a class member. Make its name say it, or document the interface the class implements.
+
+```js
+"agent-comments/no-class-member-comments": ["error", { message: "Document the interface method instead." }]
+```

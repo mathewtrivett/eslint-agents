@@ -42,3 +42,13 @@ Ignore comments on enum members with any of these traits, and report the rest. P
 ```js
 "agent-comments/no-enum-member-comments": ["error", { ignores: ["exported"] }]
 ```
+
+### `message`
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment on an enum member. Make its name say it.
+
+```js
+"agent-comments/no-enum-member-comments": ["error", { message: "Name the member so it needs no comment." }]
+```

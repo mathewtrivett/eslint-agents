@@ -39,3 +39,13 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 ```js
 "agent-comments/no-trailing-comments": ["error", { commentTypes: ["line"] }]
 ```
+
+### `message`
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment, or make the code on this line say it with a clearer name or a named constant.
+
+```js
+"agent-comments/no-trailing-comments": ["error", { message: "Name the unit in the variable instead." }]
+```

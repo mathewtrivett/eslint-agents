@@ -52,3 +52,13 @@ Ignore comments on type members with any of these traits, and report the rest. P
 ```
 
 With that option the rule ignores comments on the members of exported interfaces and type aliases, and of the object types in exported functions' signatures, which document a module's contract, and reports them everywhere else.
+
+### `message`
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment on a type member. Make its name say it.
+
+```js
+"agent-comments/no-type-member-comments": ["error", { message: "Name the property so it needs no comment." }]
+```

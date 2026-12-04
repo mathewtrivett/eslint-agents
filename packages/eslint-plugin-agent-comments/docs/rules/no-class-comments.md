@@ -46,3 +46,13 @@ Ignore comments on classes with any of these traits, and report the rest. Prefix
 ```
 
 With that option the rule reports comments on classes that implement an interface, which documents them, and ignores the rest.
+
+### `message`
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment on a class. Make its name say it, or document the interface it implements.
+
+```js
+"agent-comments/no-class-comments": ["error", { message: "Document the interface instead; the class implements it." }]
+```

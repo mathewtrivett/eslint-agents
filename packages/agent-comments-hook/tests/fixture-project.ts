@@ -1,0 +1,57 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { afterEach } from "vitest";
+
+import { isRecord } from "../src/json.js";
+
+const pluginUrl = pathToFileURL(
+  createRequire(import.meta.url).resolve("eslint-plugin-agent-comments"),
+).href;
+
+const eslintConfig = [
+  `import agentComments from ${JSON.stringify(pluginUrl)};`,
+  "export default [",
+  '  { ignores: ["generated/**"] },',
+  "  {",
+  '    files: ["**/*.js"],',
+  '    plugins: { "agent-comments": agentComments },',
+  '    rules: { "agent-comments/no-comments": "error", "no-unused-vars": "error" },',
+  "  },",
+  "];",
+].join("\n");
+
+const createdProjects: string[] = [];
+
+afterEach(async () => {
+  const projects = createdProjects.splice(0);
+  await Promise.all(projects.map((project) => rm(project, { recursive: true, force: true })));
+});
+
+export async function createFixtureProject(
+  files: Readonly<Record<string, string>> = {},
+): Promise<string> {
+  const project = await mkdtemp(join(tmpdir(), "agent-comments-hook-"));
+  createdProjects.push(project);
+  const contents = { "eslint.config.js": eslintConfig, ...files };
+  await Promise.all(
+    Object.entries(contents).map(async ([path, content]) => {
+      const target = join(project, path);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, content);
+    }),
+  );
+  return project;
+}
+
+const fixturesDirectory = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
+
+export async function readHookEvent(name: string, cwd: string, filePath: string): Promise<string> {
+  const text = await readFile(join(fixturesDirectory, name), "utf8");
+  const event: Record<string, unknown> = JSON.parse(text);
+  const toolInput = isRecord(event.tool_input) ? event.tool_input : {};
+  return JSON.stringify({ ...event, cwd, tool_input: { ...toolInput, file_path: filePath } });
+}

@@ -1,0 +1,55 @@
+{
+  "name": "agent-comments-hook",
+  "version": "0.0.0",
+  "description": "A coding agent hook that lints the files the agent edits and returns the errors to it",
+  "keywords": [
+    "eslint",
+    "hooks",
+    "claude-code",
+    "gemini-cli",
+    "agents"
+  ],
+  "homepage": "https://github.com/mathewtrivett/eslint-agents/tree/main/packages/agent-comments-hook#readme",
+  "bugs": {
+    "url": "https://github.com/mathewtrivett/eslint-agents/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mathewtrivett/eslint-agents.git",
+    "directory": "packages/agent-comments-hook"
+  },
+  "type": "module",
+  "bin": {
+    "agent-comments-hook": "./dist/bin.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "eslint": "^9.0.0 || ^10.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-agent-comments": "workspace:*",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

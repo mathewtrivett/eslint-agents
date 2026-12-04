@@ -10,9 +10,10 @@ ESLint plugins for codebases that coding agents work in.
 
 ## Packages
 
-| Package                                                                 | Description                                                                                            |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| [`eslint-plugin-agent-comments`](packages/eslint-plugin-agent-comments) | Rules that ban comments by what they are on, so each set of files allows only the comments you choose. |
+| Package                                                                 | Description                                                                                                 |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [`eslint-plugin-agent-comments`](packages/eslint-plugin-agent-comments) | Rules that ban comments by what they are on, so each set of files allows only the comments you choose.      |
+| [`agent-comments-hook`](packages/agent-comments-hook)                   | A hook for Claude Code and Gemini CLI that lints each file the agent edits and hands the errors back to it. |
 
 Each package is published to npm on its own, has its own README and changelog, and is versioned independently.
 

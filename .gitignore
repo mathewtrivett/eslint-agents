@@ -1,5 +1,5 @@
 node_modules/
 dist/
-!ratchet/dist/
+!eslint-suppression-burndown/dist/
 coverage/
 .turbo/

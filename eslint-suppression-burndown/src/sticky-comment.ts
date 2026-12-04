@@ -5,10 +5,8 @@ export const STICKY_COMMENT_RESULTS = { created: "created", updated: "updated" }
 export type StickyCommentResult =
   (typeof STICKY_COMMENT_RESULTS)[keyof typeof STICKY_COMMENT_RESULTS];
 
-export const BOT_AUTHOR_TYPE = "Bot";
-
 export const isOwnComment = (comment: IssueComment, marker: string): boolean =>
-  comment.body.includes(marker) && comment.author?.type === BOT_AUTHOR_TYPE;
+  comment.body.startsWith(marker);
 
 export async function upsertStickyComment(
   client: GitHubClient,

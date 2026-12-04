@@ -4,7 +4,7 @@ import { parseEvent, readRepository } from "./event.js";
 import { createRestGitHubClient } from "./github-client.js";
 import { readInputs, type Environment } from "./inputs.js";
 import { findInstalledEslint } from "./installed-eslint.js";
-import { runRatchet } from "./run.js";
+import { runAction } from "./run.js";
 import { createGitSourceHistory } from "./source-history.js";
 import { createEslintCli } from "./suppression-linter.js";
 import { createWorkflowLogger, writeOutputs, type WorkflowFiles } from "./workflow.js";
@@ -25,7 +25,7 @@ async function main(environment: Environment, workspace: string): Promise<boolea
     const inputs = readInputs(environment);
     const cwd = resolve(workspace, inputs.workingDirectory);
     const eslint = findInstalledEslint(cwd);
-    const outcome = await runRatchet({
+    const outcome = await runAction({
       inputs,
       event: parseEvent(
         environment.GITHUB_EVENT_NAME ?? "",

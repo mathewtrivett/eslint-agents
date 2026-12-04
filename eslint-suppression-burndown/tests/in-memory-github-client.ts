@@ -1,14 +1,11 @@
 import {
   GitHubRequestError,
-  type CommentAuthor,
   type FileUpdate,
   type GitHubClient,
   type IssueComment,
   type PullRequestLink,
   type PullRequestRequest,
 } from "../src/github-client.js";
-
-export const ACTIONS_BOT: CommentAuthor = { login: "github-actions[bot]", type: "Bot" };
 
 export interface InMemoryGitHub {
   client: GitHubClient;
@@ -44,7 +41,7 @@ export function createInMemoryGitHub(options: InMemoryGitHubOptions = {}): InMem
     },
     async createIssueComment(_issueNumber, body) {
       write();
-      comments.push({ id: comments.length + 1, body, author: ACTIONS_BOT });
+      comments.push({ id: comments.length + 1, body });
     },
     async updateIssueComment(commentId, body) {
       write();

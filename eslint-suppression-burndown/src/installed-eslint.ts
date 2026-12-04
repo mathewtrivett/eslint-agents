@@ -2,9 +2,8 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { isRecord, readPath, readString } from "./json.js";
-import { formatVersion, isAtLeast, parseVersion, type Version } from "./version.js";
 
-export const MINIMUM_ESLINT_VERSION: Version = { major: 9, minor: 24, patch: 0 };
+export const MINIMUM_ESLINT_VERSION = { major: 9, minor: 24 } as const;
 
 export interface InstalledEslint {
   binPath: string;
@@ -40,9 +39,12 @@ export function findInstalledEslint(cwd: string): InstalledEslint {
 }
 
 export function unsupportedVersionMessage(installed: string): string | undefined {
-  const version = parseVersion(installed);
-  if (version !== undefined && isAtLeast(version, MINIMUM_ESLINT_VERSION)) {
+  const { major, minor } = MINIMUM_ESLINT_VERSION;
+  const [installedMajor = Number.NaN, installedMinor = Number.NaN] = installed
+    .split(".")
+    .map(Number);
+  if (installedMajor > major || (installedMajor === major && installedMinor >= minor)) {
     return undefined;
   }
-  return `ESLint ${installed} is installed. This action needs ESLint ${formatVersion(MINIMUM_ESLINT_VERSION)} or later, the first version with bulk suppressions.`;
+  return `ESLint ${installed} is installed. This action needs ESLint ${major}.${minor}.0 or later, the first version with bulk suppressions.`;
 }

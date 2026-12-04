@@ -55,18 +55,22 @@ export function createGitSourceHistory(cwd: string): SourceHistory {
       if (!hasObject(`${baseSha}^{commit}`)) {
         git(["fetch", "--no-tags", "--depth=1", "origin", baseSha]);
       }
-      const found = findMergeBase(baseSha);
-      if (found !== undefined) {
-        return found;
+      const historyFetches = [
+        ["fetch", "--no-tags", "--deepen=1", "origin", git(["rev-parse", "HEAD"]).trim()],
+        ["fetch", "--no-tags", "--unshallow", "origin", baseSha],
+      ];
+      let found = findMergeBase(baseSha);
+      for (const fetch of historyFetches) {
+        if (found !== undefined || !isShallow()) {
+          break;
+        }
+        git(fetch);
+        found = findMergeBase(baseSha);
       }
-      if (isShallow()) {
-        git(["fetch", "--no-tags", "--unshallow", "origin", baseSha]);
-      }
-      const unshallowed = findMergeBase(baseSha);
-      if (unshallowed === undefined) {
+      if (found === undefined) {
         throw new Error(`The base commit ${baseSha} and HEAD have no common ancestor.`);
       }
-      return unshallowed;
+      return found;
     },
     readFile(commit, path) {
       const object = `${commit}:${relativeToCwd(path)}`;

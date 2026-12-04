@@ -72,15 +72,9 @@ var PAGE_SIZE = 100;
 var RESPONSE = "The GitHub API response";
 var encodePath = (path) => path.split("/").map(encodeURIComponent).join("/");
 var toArray = (value) => Array.isArray(value) ? value : [];
-var toAuthor = (value) => {
-  const login = readPath(value, ["login"]);
-  const type = readPath(value, ["type"]);
-  return typeof login === "string" && typeof type === "string" ? { login, type } : void 0;
-};
 var toIssueComment = (value) => ({
   id: readNumber(value, ["id"], RESPONSE),
-  body: isRecord(value) && typeof value.body === "string" ? value.body : "",
-  author: toAuthor(readPath(value, ["user"]))
+  body: isRecord(value) && typeof value.body === "string" ? value.body : ""
 });
 var toPullRequestLink = (value) => ({
   number: readNumber(value, ["number"], RESPONSE),
@@ -268,22 +262,7 @@ var readInputs = (environment) => ({
 import { readFileSync } from "fs";
 import { createRequire } from "module";
 import { dirname, join } from "path";
-
-// src/version.ts
-var VERSION_PATTERN = /^v?(\d+)\.(\d+)\.(\d+)/;
-function parseVersion(text) {
-  const match = VERSION_PATTERN.exec(text.trim());
-  if (!match) {
-    return void 0;
-  }
-  const [, major, minor, patch] = match.map(Number);
-  return major === void 0 || minor === void 0 || patch === void 0 ? void 0 : { major, minor, patch };
-}
-var isAtLeast = (version, minimum) => version.major !== minimum.major ? version.major > minimum.major : version.minor !== minimum.minor ? version.minor > minimum.minor : version.patch >= minimum.patch;
-var formatVersion = (version) => `${version.major}.${version.minor}.${version.patch}`;
-
-// src/installed-eslint.ts
-var MINIMUM_ESLINT_VERSION = { major: 9, minor: 24, patch: 0 };
+var MINIMUM_ESLINT_VERSION = { major: 9, minor: 24 };
 function readBin(manifest) {
   const bin = readPath(manifest, ["bin"]);
   const path = isRecord(bin) ? bin.eslint : bin;
@@ -310,11 +289,12 @@ function findInstalledEslint(cwd) {
   };
 }
 function unsupportedVersionMessage(installed) {
-  const version = parseVersion(installed);
-  if (version !== void 0 && isAtLeast(version, MINIMUM_ESLINT_VERSION)) {
+  const { major, minor } = MINIMUM_ESLINT_VERSION;
+  const [installedMajor = Number.NaN, installedMinor = Number.NaN] = installed.split(".").map(Number);
+  if (installedMajor > major || installedMajor === major && installedMinor >= minor) {
     return void 0;
   }
-  return `ESLint ${installed} is installed. This action needs ESLint ${formatVersion(MINIMUM_ESLINT_VERSION)} or later, the first version with bulk suppressions.`;
+  return `ESLint ${installed} is installed. This action needs ESLint ${major}.${minor}.0 or later, the first version with bulk suppressions.`;
 }
 
 // src/run.ts
@@ -325,7 +305,7 @@ import { createHash } from "crypto";
 import { posix } from "path";
 
 // src/action-id.ts
-var ACTION_ID = "eslint-ratchet";
+var ACTION_ID = "eslint-suppression-burndown";
 
 // src/report.ts
 var MARKER_HASH_LENGTH = 12;
@@ -426,7 +406,7 @@ async function closeStalePrunePullRequest(client, branch, baseBranch) {
   return stale;
 }
 
-// src/ratchet.ts
+// src/suppression-changes.ts
 var entryKey = (entry) => JSON.stringify([entry.file, entry.rule]);
 function findIncreases(base, head) {
   const baseCounts = countBy(base, entryKey);
@@ -435,7 +415,7 @@ function findIncreases(base, head) {
     rule: entry.rule,
     base: baseCounts.get(entryKey(entry)) ?? 0,
     head: entry.count
-  })).filter((increase) => increase.head > increase.base || !baseCounts.has(entryKey(increase)));
+  })).filter((increase) => increase.head > increase.base);
 }
 var countChange = (before, after) => ({
   before,
@@ -456,8 +436,7 @@ var followRenames = (suppressions, renames) => suppressions.map((entry) => ({ ..
 
 // src/sticky-comment.ts
 var STICKY_COMMENT_RESULTS = { created: "created", updated: "updated" };
-var BOT_AUTHOR_TYPE = "Bot";
-var isOwnComment = (comment, marker) => comment.body.includes(marker) && comment.author?.type === BOT_AUTHOR_TYPE;
+var isOwnComment = (comment, marker) => comment.body.startsWith(marker);
 async function upsertStickyComment(client, issueNumber, marker, body) {
   const comments = await client.listIssueComments(issueNumber);
   const existing = comments.find((comment) => isOwnComment(comment, marker));
@@ -656,7 +635,7 @@ function lintFailure(exitCode) {
   }
   return void 0;
 }
-async function runRatchet(context) {
+async function runAction(context) {
   const versionProblem = unsupportedVersionMessage(context.suppressionLinter.version);
   if (versionProblem !== void 0) {
     context.logger.error(versionProblem);
@@ -739,18 +718,22 @@ function createGitSourceHistory(cwd) {
       if (!hasObject(`${baseSha}^{commit}`)) {
         git(["fetch", "--no-tags", "--depth=1", "origin", baseSha]);
       }
-      const found = findMergeBase(baseSha);
-      if (found !== void 0) {
-        return found;
+      const historyFetches = [
+        ["fetch", "--no-tags", "--deepen=1", "origin", git(["rev-parse", "HEAD"]).trim()],
+        ["fetch", "--no-tags", "--unshallow", "origin", baseSha]
+      ];
+      let found = findMergeBase(baseSha);
+      for (const fetch2 of historyFetches) {
+        if (found !== void 0 || !isShallow()) {
+          break;
+        }
+        git(fetch2);
+        found = findMergeBase(baseSha);
       }
-      if (isShallow()) {
-        git(["fetch", "--no-tags", "--unshallow", "origin", baseSha]);
-      }
-      const unshallowed = findMergeBase(baseSha);
-      if (unshallowed === void 0) {
+      if (found === void 0) {
         throw new Error(`The base commit ${baseSha} and HEAD have no common ancestor.`);
       }
-      return unshallowed;
+      return found;
     },
     readFile(commit, path) {
       const object = `${commit}:${relativeToCwd(path)}`;
@@ -792,7 +775,7 @@ async function main(environment, workspace) {
     const inputs = readInputs(environment);
     const cwd = resolve(workspace, inputs.workingDirectory);
     const eslint = findInstalledEslint(cwd);
-    const outcome = await runRatchet({
+    const outcome = await runAction({
       inputs,
       event: parseEvent(
         environment.GITHUB_EVENT_NAME ?? "",

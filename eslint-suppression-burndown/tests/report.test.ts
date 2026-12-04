@@ -21,7 +21,7 @@ const report: Report = {
 
 describe("reportMarker", () => {
   it("is a hidden comment with a short stable hash", () => {
-    expect(reportMarker(report)).toMatch(/^<!-- eslint-ratchet:[0-9a-f]{12} -->$/);
+    expect(reportMarker(report)).toMatch(/^<!-- eslint-suppression-burndown:[0-9a-f]{12} -->$/);
     expect(reportMarker({ ...report })).toBe(reportMarker(report));
   });
 

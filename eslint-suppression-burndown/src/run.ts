@@ -24,7 +24,7 @@ import {
   followRenames,
   sameSuppressions,
   type SuppressionDiff,
-} from "./ratchet.js";
+} from "./suppression-changes.js";
 import { renderReport, reportMarker, type ReportSubject } from "./report.js";
 import type { SourceHistory } from "./source-history.js";
 import { upsertStickyComment } from "./sticky-comment.js";
@@ -213,7 +213,7 @@ function lintFailure(exitCode: number): string | undefined {
   return undefined;
 }
 
-export async function runRatchet(context: RunContext): Promise<RunOutcome> {
+export async function runAction(context: RunContext): Promise<RunOutcome> {
   const versionProblem = unsupportedVersionMessage(context.suppressionLinter.version);
   if (versionProblem !== undefined) {
     context.logger.error(versionProblem);

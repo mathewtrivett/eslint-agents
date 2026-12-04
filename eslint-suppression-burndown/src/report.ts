@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { posix } from "node:path";
 import { ACTION_ID } from "./action-id.js";
 import { UNPRUNED_POLICIES, type UnprunedPolicy } from "./inputs.js";
-import type { Increase, SuppressionDiff } from "./ratchet.js";
+import type { Increase, SuppressionDiff } from "./suppression-changes.js";
 import type { RuleFilter } from "./suppressions.js";
 
 const MARKER_HASH_LENGTH = 12;

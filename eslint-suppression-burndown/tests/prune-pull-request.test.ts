@@ -8,7 +8,7 @@ import {
 import { createInMemoryGitHub } from "./in-memory-github-client.js";
 
 const request: PruneRequest = {
-  branch: "eslint-ratchet/prune-suppressions",
+  branch: "eslint-suppression-burndown/prune",
   baseBranch: "main",
   baseSha: "head123",
   path: "app/eslint-suppressions.json",

@@ -18,11 +18,11 @@ Each package is published to npm on its own, has its own README and changelog, a
 
 ## Actions
 
-| Action               | Description                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| [`ratchet`](ratchet) | Fails a pull request that adds ESLint suppressions, for any rules, and reports the suppressions it removes by rule. |
+| Action                                                       | Description                                                                                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| [`eslint-suppression-burndown`](eslint-suppression-burndown) | Fails a pull request that adds ESLint suppressions, for any rules, and reports the suppressions it removes by rule. |
 
-No release is tagged yet, so pin a commit SHA: `mathewtrivett/eslint-agents/ratchet@<commit-sha>`. Its source is a private workspace package, and its bundle is committed in `ratchet/dist`.
+No release is tagged yet, so pin a commit SHA: `mathewtrivett/eslint-agents/eslint-suppression-burndown@<commit-sha>`. Its source is a private workspace package, and its bundle is committed in `eslint-suppression-burndown/dist`.
 
 ## Development
 

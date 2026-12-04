@@ -76,7 +76,7 @@ describe("createRestGitHubClient", () => {
     expect(requests[0]?.authorization).toBe("Bearer secret");
   });
 
-  it("reads each comment's author", async () => {
+  it("reads each comment's id and body", async () => {
     respond = () => ({
       status: 200,
       body: [
@@ -87,9 +87,9 @@ describe("createRestGitHubClient", () => {
 
     const comments = await client.listIssueComments(5);
 
-    expect(comments.map((comment) => comment.author)).toEqual([
-      { login: "github-actions[bot]", type: "Bot" },
-      undefined,
+    expect(comments).toEqual([
+      { id: 1, body: "a" },
+      { id: 2, body: "b" },
     ]);
   });
 

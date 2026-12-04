@@ -95,7 +95,7 @@ function openFixture(root: string, options: FixtureOptions): FixtureRepository {
       return git("rev-parse", "HEAD");
     },
     shallowClone(branch) {
-      const cloneRoot = mkdtempSync(join(tmpdir(), "eslint-ratchet-clone-"));
+      const cloneRoot = mkdtempSync(join(tmpdir(), "eslint-suppression-burndown-clone-"));
       runGit(cloneRoot, [
         "clone",
         "--quiet",
@@ -115,7 +115,7 @@ function openFixture(root: string, options: FixtureOptions): FixtureRepository {
 }
 
 export function createFixtureRepository(options: FixtureOptions): FixtureRepository {
-  const root = mkdtempSync(join(tmpdir(), "eslint-ratchet-fixture-"));
+  const root = mkdtempSync(join(tmpdir(), "eslint-suppression-burndown-fixture-"));
   runGit(root, ["init", "--quiet", "--initial-branch=main"]);
   configureGit(root);
   writeFileSync(join(root, ".gitignore"), "node_modules/\n");

@@ -1,5 +1,5 @@
 {
-  "name": "eslint-ratchet",
+  "name": "eslint-suppression-burndown",
   "version": "0.0.0",
   "private": true,
   "description": "GitHub Action that stops ESLint suppressions from growing",

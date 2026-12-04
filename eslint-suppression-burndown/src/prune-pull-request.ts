@@ -1,5 +1,5 @@
 import type { GitHubClient, PullRequestLink } from "./github-client.js";
-import type { SuppressionDiff } from "./ratchet.js";
+import type { SuppressionDiff } from "./suppression-changes.js";
 import { renderDiffTable } from "./report.js";
 
 export interface PruneRequest {

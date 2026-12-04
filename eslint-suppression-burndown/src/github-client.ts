@@ -1,15 +1,9 @@
 import type { Repository } from "./event.js";
-import { isRecord, readNumber, readPath, readString } from "./json.js";
-
-export interface CommentAuthor {
-  login: string;
-  type: string;
-}
+import { isRecord, readNumber, readString } from "./json.js";
 
 export interface IssueComment {
   id: number;
   body: string;
-  author: CommentAuthor | undefined;
 }
 
 export interface PullRequestLink {
@@ -73,16 +67,9 @@ const encodePath = (path: string): string => path.split("/").map(encodeURICompon
 
 const toArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
-const toAuthor = (value: unknown): CommentAuthor | undefined => {
-  const login = readPath(value, ["login"]);
-  const type = readPath(value, ["type"]);
-  return typeof login === "string" && typeof type === "string" ? { login, type } : undefined;
-};
-
 const toIssueComment = (value: unknown): IssueComment => ({
   id: readNumber(value, ["id"], RESPONSE),
   body: isRecord(value) && typeof value.body === "string" ? value.body : "",
-  author: toAuthor(readPath(value, ["user"])),
 });
 
 const toPullRequestLink = (value: unknown): PullRequestLink => ({

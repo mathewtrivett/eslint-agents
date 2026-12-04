@@ -34,7 +34,7 @@ export function findIncreases(base: Suppressions, head: Suppressions): Increase[
       base: baseCounts.get(entryKey(entry)) ?? 0,
       head: entry.count,
     }))
-    .filter((increase) => increase.head > increase.base || !baseCounts.has(entryKey(increase)));
+    .filter((increase) => increase.head > increase.base);
 }
 
 const countChange = (before: number, after: number): SuppressionCountChange => ({

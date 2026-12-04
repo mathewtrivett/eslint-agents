@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { diffByRule, findIncreases, followRenames, sameSuppressions } from "../src/ratchet.js";
+import {
+  diffByRule,
+  findIncreases,
+  followRenames,
+  sameSuppressions,
+} from "../src/suppression-changes.js";
 import type { Suppressions } from "../src/suppressions.js";
 
 const base: Suppressions = [

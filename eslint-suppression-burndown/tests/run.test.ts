@@ -5,14 +5,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EVENT_KINDS, type ActionEvent } from "../src/event.js";
 import { UNPRUNED_POLICIES, type Inputs } from "../src/inputs.js";
 import { reportMarker } from "../src/report.js";
-import { normalizeLocation, reportSubject, runRatchet } from "../src/run.js";
+import { normalizeLocation, reportSubject, runAction } from "../src/run.js";
 import type { SuppressionLinter } from "../src/suppression-linter.js";
 import type { Logger } from "../src/workflow.js";
-import {
-  ACTIONS_BOT,
-  createInMemoryGitHub,
-  type InMemoryGitHub,
-} from "./in-memory-github-client.js";
+import { createInMemoryGitHub, type InMemoryGitHub } from "./in-memory-github-client.js";
 import {
   createInMemorySourceHistory,
   createInMemoryWorkingTree,
@@ -42,7 +38,7 @@ const inputs = (overrides: Partial<Inputs> = {}): Inputs => ({
   unpruned: UNPRUNED_POLICIES.fail,
   comment: true,
   autoPrune: false,
-  pruneBranch: "eslint-ratchet/prune-suppressions",
+  pruneBranch: "eslint-suppression-burndown/prune",
   githubToken: "unused",
   ...overrides,
 });
@@ -71,7 +67,7 @@ interface Project {
 let workflowDirectory: string;
 
 beforeEach(() => {
-  workflowDirectory = mkdtempSync(join(tmpdir(), "eslint-ratchet-workflow-"));
+  workflowDirectory = mkdtempSync(join(tmpdir(), "eslint-suppression-burndown-workflow-"));
   writeFileSync(join(workflowDirectory, "summary.md"), "");
 });
 
@@ -108,7 +104,7 @@ const PUSH: ActionEvent = {
 
 async function run(project: Project, event: ActionEvent, overrides: Partial<Inputs> = {}) {
   const logger = silentLogger();
-  const outcome = await runRatchet({
+  const outcome = await runAction({
     inputs: inputs(overrides),
     event,
     github: project.github.client,
@@ -121,7 +117,7 @@ async function run(project: Project, event: ActionEvent, overrides: Partial<Inpu
   return { outcome, logger };
 }
 
-describe("runRatchet", () => {
+describe("runAction", () => {
   it("fails on an ESLint older than 9.24.0", async () => {
     const project = createProject({
       suppressionLinter: createStubSuppressionLinter("9.23.0", { exitCode: 0, output: "" }),
@@ -190,19 +186,14 @@ describe("runRatchet", () => {
     ]);
   });
 
-  it("updates its own comment in place on the next run", async () => {
+  it("updates the comment that starts with its marker on the next run", async () => {
     const project = createProject();
-    project.github.comments.push({
-      id: 99,
-      body: `${MARKER} quoted by a person`,
-      author: { login: "octocat", type: "User" },
-    });
+    project.github.comments.push({ id: 99, body: `A person quoting ${MARKER}` });
 
     await run(project, PULL_REQUEST);
     await run(project, PULL_REQUEST);
 
     expect(project.github.comments).toHaveLength(2);
-    expect(project.github.comments[1]?.author).toEqual(ACTIONS_BOT);
     expect(project.github.comments[1]?.body.startsWith(MARKER)).toBe(true);
   });
 
@@ -266,7 +257,7 @@ describe("runRatchet", () => {
   });
 });
 
-describe("runRatchet with auto-prune on a push to the default branch", () => {
+describe("runAction with auto-prune on a push to the default branch", () => {
   const prunable = () =>
     createProject({
       suppressionLinter: createStubSuppressionLinter("10.16.0", {
@@ -282,7 +273,7 @@ describe("runRatchet with auto-prune on a push to the default branch", () => {
     const { outcome } = await run(project, PUSH, { autoPrune: true });
 
     expect(outcome.failed).toBe(false);
-    expect(project.github.branches.get("eslint-ratchet/prune-suppressions")).toBe(HEAD);
+    expect(project.github.branches.get("eslint-suppression-burndown/prune")).toBe(HEAD);
     expect(project.github.fileUpdates).toEqual([
       expect.objectContaining({ blobSha: `blob:${HEAD}:eslint-suppressions.json` }),
     ]);

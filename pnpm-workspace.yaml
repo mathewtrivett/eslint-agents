@@ -1,6 +1,6 @@
 packages:
   - packages/*
-  - ratchet
+  - eslint-suppression-burndown
 
 allowBuilds:
   esbuild: true

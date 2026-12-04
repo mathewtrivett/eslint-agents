@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EVENT_KINDS, type ActionEvent } from "../src/event.js";
 import { UNPRUNED_POLICIES, type Inputs } from "../src/inputs.js";
 import { findInstalledEslint } from "../src/installed-eslint.js";
-import { runRatchet } from "../src/run.js";
+import { runAction } from "../src/run.js";
 import { createGitSourceHistory } from "../src/source-history.js";
 import { createEslintCli } from "../src/suppression-linter.js";
 import type { Logger } from "../src/workflow.js";
@@ -64,7 +64,7 @@ const inputs = (overrides: Partial<Inputs> = {}): Inputs => ({
   unpruned: UNPRUNED_POLICIES.fail,
   comment: true,
   autoPrune: false,
-  pruneBranch: "eslint-ratchet/prune-suppressions",
+  pruneBranch: "eslint-suppression-burndown/prune",
   githubToken: "unused",
   ...overrides,
 });
@@ -72,7 +72,7 @@ const inputs = (overrides: Partial<Inputs> = {}): Inputs => ({
 let workflowDirectory: string;
 
 beforeEach(() => {
-  workflowDirectory = mkdtempSync(join(tmpdir(), "eslint-ratchet-workflow-"));
+  workflowDirectory = mkdtempSync(join(tmpdir(), "eslint-suppression-burndown-workflow-"));
   writeFileSync(join(workflowDirectory, "summary.md"), "");
 });
 
@@ -89,7 +89,7 @@ async function runIn(cwd: string, event: ActionEvent, options: RunOptions = {}) 
   const github = options.github ?? createInMemoryGitHub();
   const logger = createRecordingLogger();
   const eslint = findInstalledEslint(cwd);
-  const outcome = await runRatchet({
+  const outcome = await runAction({
     inputs: inputs(options.inputs),
     event,
     github: github.client,
@@ -108,7 +108,7 @@ const pullRequest = (baseSha: string): ActionEvent => ({
   baseSha,
 });
 
-describe.each(ESLINT_PACKAGES)("runRatchet with real git and %s", (eslintPackage) => {
+describe.each(ESLINT_PACKAGES)("runAction with real git and %s", (eslintPackage) => {
   let fixture: FixtureRepository;
   let baseSha: string;
 
@@ -188,7 +188,7 @@ describe.each(ESLINT_PACKAGES)("runRatchet with real git and %s", (eslintPackage
         total: { before: 2, after: 1, change: -1 },
       },
     });
-    expect(report).toMatch(/^<!-- eslint-ratchet:[0-9a-f]{12} -->/);
+    expect(report).toMatch(/^<!-- eslint-suppression-burndown:[0-9a-f]{12} -->/);
     expect(report).toContain("| `agent-comments/no-comments` | 2 | 1 | -1 |");
     expect(report).toContain("| **Total** | 2 | 1 | -1 |");
     expect(report).not.toContain("### Problems");
@@ -293,12 +293,28 @@ describe.each(ESLINT_PACKAGES)("runRatchet with real git and %s", (eslintPackage
       expectOnlyThePullRequestsChange(await runIn(fixture.project, pullRequest(mainSha)));
     });
 
-    it("fetches the history it needs in a shallow clone", async () => {
+    it("deepens a shallow clone of GitHub's merge commit by one commit", async () => {
+      fixture.git("checkout", "--quiet", "-b", "merge", "main");
+      fixture.git("merge", "--quiet", "--no-ff", "--no-edit", "feature");
+      const clone = fixture.shallowClone("merge");
+      try {
+        expectOnlyThePullRequestsChange(await runIn(clone.project, pullRequest(mainSha)));
+        expect(clone.git("rev-parse", "--is-shallow-repository")).toBe("true");
+      } finally {
+        clone.remove();
+      }
+    });
+
+    it("unshallows a shallow clone of the pull request head when deepening is not enough", async () => {
+      fixture.git("checkout", "--quiet", "feature");
+      fixture.write("src/extra.js", "export const extra = 1;\n");
+      fixture.commit("Add a second commit to the branch");
       const clone = fixture.shallowClone("feature");
       try {
         expect(clone.git("rev-parse", "--is-shallow-repository")).toBe("true");
 
         expectOnlyThePullRequestsChange(await runIn(clone.project, pullRequest(mainSha)));
+        expect(clone.git("rev-parse", "--is-shallow-repository")).toBe("false");
       } finally {
         clone.remove();
       }
@@ -306,7 +322,7 @@ describe.each(ESLINT_PACKAGES)("runRatchet with real git and %s", (eslintPackage
   });
 });
 
-describe("runRatchet in a subdirectory of the repository", () => {
+describe("runAction in a subdirectory of the repository", () => {
   let fixture: FixtureRepository;
 
   beforeEach(() => {

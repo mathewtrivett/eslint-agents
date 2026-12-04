@@ -1,4 +1,4 @@
-name: ESLint suppressions ratchet
+name: ESLint suppression burndown
 description: Fails a pull request that adds ESLint suppressions, and reports the suppressions it removes by rule.
 author: mathewtrivett
 branding:
@@ -33,7 +33,7 @@ inputs:
   prune-branch:
     description: The branch that auto-prune commits to and opens its pull request from. It must not be the default branch.
     required: false
-    default: eslint-ratchet/prune-suppressions
+    default: eslint-suppression-burndown/prune
   github-token:
     description: The token for pull request comments and auto-prune pull requests.
     required: false

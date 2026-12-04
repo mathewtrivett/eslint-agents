@@ -223,6 +223,28 @@ A test's name says what it checks:
 }
 ```
 
+### Your own messages
+
+`no-comments` takes a `message` for each selector in `contexts`. When a comment matches several entries, the first one's message is used, so list the specific selectors first and end with `Program`, which covers the whole file:
+
+```js
+{
+  files: ["**/*.test.ts"],
+  plugins: { "agent-comments": agentComments },
+  rules: {
+    "agent-comments/no-comments": ["error", {
+      contexts: [
+        { context: "CallExpression[callee.name=/^(it|test)$/]", message: "Put what the test checks in its name." },
+        { context: "CallExpression[callee.name='describe']", message: "Put what the tests share in the describe name." },
+        { context: "Program", message: "Tests need no comments." },
+      ],
+    }],
+  },
+}
+```
+
+A comment is matched by a selector when it sits inside the node, or before it with no code in between, blank lines included. So a comment above or inside an `it(...)` call gets the first message, and a file header directly above the first `describe(...)` gets the second. The declaration rules report with fixed messages; to give one of them your own wording, ban those comments with `no-comments` and a selector instead, such as `{ context: "ClassBody > *", message: "…" }` for class members. `ignores` works alongside `contexts`, so the same entries can leave out exported declarations.
+
 ### A file header only where one is needed
 
 Ban file headers everywhere but a package's entry point, which may introduce it. Licence headers (`/*!`, `@license`) are directives and are never reported:
@@ -302,6 +324,10 @@ A kind always describes the declaration the comment is on. `no-enum-member-comme
 Each kind of declaration has one rule, and members have their own: classes and class members, enums and enum members, types (interfaces and type aliases) and type members. To ban every comment on types, turn on both `no-type-comments` and `no-type-member-comments`.
 
 Because a comment is ignored when its declaration has _any_ listed trait, `ignores` cannot ignore comments only where two traits meet: for example, only on the public members of exported classes. Split the files with `files`, or use `no-comments` with `contexts`, for that.
+
+### Messages
+
+Each declaration and position rule reports with a fixed message that says what to do instead of the comment. `no-comments` reports "Comments are not allowed here." unless a `contexts` entry gives its own `message`. See [Your own messages](#your-own-messages).
 
 ## Settings
 

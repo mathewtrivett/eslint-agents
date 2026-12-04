@@ -276,7 +276,7 @@ export function createCommentClassifier(
     claimExportable(node, Targets.Function, node.id?.name);
   };
 
-  const placeOf = (comment: TSESTree.Comment): Classification => {
+  const targetOf = (comment: TSESTree.Comment): Classification => {
     const claimed = claims.get(comment);
     if (claimed) {
       const { classification, name } = claimed;
@@ -371,7 +371,7 @@ export function createCommentClassifier(
     classify() {
       const result = new Map<TSESTree.Comment, Classification>();
       for (const comment of sourceCode.getAllComments()) {
-        if (!isDirective(comment, directives)) result.set(comment, placeOf(comment));
+        if (!isDirective(comment, directives)) result.set(comment, targetOf(comment));
       }
       return result;
     },

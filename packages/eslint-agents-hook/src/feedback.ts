@@ -7,7 +7,10 @@ const unnamedRule = "eslint";
 
 export function isReported(error: LintError, reportedRules: ReportedRules): boolean {
   if (reportedRules.scope === "all") return true;
-  return error.ruleId?.startsWith(`${reportedRules.namespace}/`) ?? false;
+  const { ruleOrNamespace } = reportedRules;
+  return (
+    error.ruleId === ruleOrNamespace || (error.ruleId?.startsWith(`${ruleOrNamespace}/`) ?? false)
+  );
 }
 
 export function formatFeedback(

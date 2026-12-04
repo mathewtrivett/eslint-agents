@@ -19,15 +19,14 @@ export interface CommandContext {
 
 export const usage = [
   "Usage:",
-  "  agent-comments-hook --harness <claude|gemini> [--only <namespace> | --all]",
-  "                      [--max-messages <n>]",
-  "  agent-comments-hook init [--harness <claude|gemini>]... [--dry-run]",
+  "  eslint-agents-hook --harness <claude|gemini> [--only <rule-or-namespace>]",
+  "                     [--max-messages <n>]",
+  "  eslint-agents-hook init [--harness <claude|gemini>]... [--dry-run]",
 ].join("\n");
 
 const argumentOptions = {
   harness: { type: "string", multiple: true },
   only: { type: "string" },
-  all: { type: "boolean" },
   "max-messages": { type: "string" },
   "dry-run": { type: "boolean" },
   help: { type: "boolean" },
@@ -53,11 +52,8 @@ function readMaxMessages(value: string | undefined): number | undefined {
   return Number.isInteger(count) && count > 0 ? count : undefined;
 }
 
-function readReportedRules(all: boolean | undefined, only: string | undefined): ReportedRules {
-  if (all === true) return { scope: "all" };
-  if (only === undefined) return defaultHookOptions.reportedRules;
-  return { scope: "namespace", namespace: only };
-}
+const readReportedRules = (only: string | undefined): ReportedRules =>
+  only === undefined ? defaultHookOptions.reportedRules : { scope: "only", ruleOrNamespace: only };
 
 const parseArgumentsStrictly = (argv: readonly string[]) =>
   parseArgs({ args: [...argv], options: argumentOptions, allowPositionals: true });
@@ -112,7 +108,7 @@ export async function main(
   if (maxMessages === undefined) return usageFailure("--max-messages takes a positive integer.");
 
   const options: HookOptions = {
-    reportedRules: readReportedRules(values.all, values.only),
+    reportedRules: readReportedRules(values.only),
     maxMessages,
   };
   const stdin = await context.readStdin();

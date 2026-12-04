@@ -210,7 +210,7 @@ importers:
         specifier: ^8.74.0
         version: 8.74.0(eslint@10.16.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
 
-  packages/agent-comments-hook:
+  packages/eslint-agents-hook:
     devDependencies:
       '@types/node':
         specifier: ^22.19.0

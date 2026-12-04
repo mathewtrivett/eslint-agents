@@ -1,5 +1,5 @@
 export type ReportedRules =
-  { readonly scope: "namespace"; readonly namespace: string } | { readonly scope: "all" };
+  { readonly scope: "all" } | { readonly scope: "only"; readonly ruleOrNamespace: string };
 
 export interface HookOptions {
   readonly reportedRules: ReportedRules;
@@ -7,6 +7,6 @@ export interface HookOptions {
 }
 
 export const defaultHookOptions: HookOptions = {
-  reportedRules: { scope: "namespace", namespace: "agent-comments" },
+  reportedRules: { scope: "all" },
   maxMessages: 20,
 };

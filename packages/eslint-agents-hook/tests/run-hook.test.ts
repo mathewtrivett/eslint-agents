@@ -197,9 +197,22 @@ describe("files the hook skips", () => {
 });
 
 describe("which errors are reported", () => {
-  const unusedWidget = ["const unused = 1;", cleanWidget].join("\n");
+  const varWidget = ["var rate = 4;", "export const price = (kilos) => kilos * rate;", ""].join(
+    "\n",
+  );
+  const varError = "src/widget.js:1 no-var Unexpected var, use let or const instead.";
 
-  it("reports only the agent-comments namespace by default", async () => {
+  it("reports every rule's errors by default", async () => {
+    const project = await createFixtureProject({ "src/widget.js": varWidget });
+    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/widget.js"));
+
+    const outcome = await runCommand(["--harness", "claude"], stdin);
+
+    expect(outcome).toEqual(blockReason(varError));
+  });
+
+  it("leaves out warnings", async () => {
+    const unusedWidget = ["const unused = 1;", cleanWidget].join("\n");
     const project = await createFixtureProject({ "src/widget.js": unusedWidget });
     const stdin = await readHookEvent(claudeEvent, project, join(project, "src/widget.js"));
 
@@ -208,22 +221,31 @@ describe("which errors are reported", () => {
     expect(outcome).toEqual(silent);
   });
 
-  it("reports every rule with --all", async () => {
-    const project = await createFixtureProject({ "src/widget.js": unusedWidget });
-    const stdin = await readHookEvent(geminiEvent, project, "src/widget.js");
+  it("leaves out rules outside the namespace passed with --only", async () => {
+    const project = await createFixtureProject({ "src/widget.js": varWidget });
+    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/widget.js"));
 
-    const outcome = await runCommand(["--harness", "gemini", "--all"], stdin);
+    const outcome = await runCommand(["--harness", "claude", "--only", "agent-comments"], stdin);
 
-    expect(outcome.stdout).toMatch(/src\/widget\.js:1 no-unused-vars /);
+    expect(outcome).toEqual(silent);
   });
 
   it("reports the namespace passed with --only", async () => {
     const project = await createFixtureProject({ "src/widget.js": commentedWidget });
+    const stdin = await readHookEvent(geminiEvent, project, "src/widget.js");
+
+    const outcome = await runCommand(["--harness", "gemini", "--only", "agent-comments"], stdin);
+
+    expect(outcome).toEqual(additionalContext("AfterTool", commentError));
+  });
+
+  it("reports the rule passed with --only", async () => {
+    const project = await createFixtureProject({ "src/widget.js": varWidget });
     const stdin = await readHookEvent(claudeEvent, project, join(project, "src/widget.js"));
 
-    const outcome = await runCommand(["--harness", "claude", "--only", "jsdoc"], stdin);
+    const outcome = await runCommand(["--harness", "claude", "--only", "no-var"], stdin);
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toEqual(blockReason(varError));
   });
 
   it("lists the first --max-messages errors, then how many more there are", async () => {
@@ -264,7 +286,7 @@ describe("hook failures", () => {
 
     expect(outcome.exitCode).toBe(1);
     expect(outcome.stdout).toBe("");
-    expect(outcome.stderr).toMatch(/^agent-comments-hook: the hook event on stdin is not JSON/);
+    expect(outcome.stderr).toMatch(/^eslint-agents-hook: the hook event on stdin is not JSON/);
   });
 
   it.each(["cursor", "codex", "aider"])("says --harness %s is not supported yet", async (name) => {
@@ -273,7 +295,7 @@ describe("hook failures", () => {
     expect(outcome).toEqual({
       exitCode: 1,
       stdout: "",
-      stderr: `agent-comments-hook: --harness ${name} is not supported yet. Supported harnesses: claude, gemini.\n`,
+      stderr: `eslint-agents-hook: --harness ${name} is not supported yet. Supported harnesses: claude, gemini.\n`,
     });
   });
 

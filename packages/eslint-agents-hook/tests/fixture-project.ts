@@ -19,7 +19,11 @@ const eslintConfig = [
   "  {",
   '    files: ["**/*.js"],',
   '    plugins: { "agent-comments": agentComments },',
-  '    rules: { "agent-comments/no-comments": "error", "no-unused-vars": "error" },',
+  "    rules: {",
+  '      "agent-comments/no-comments": "error",',
+  '      "no-unused-vars": "warn",',
+  '      "no-var": "error",',
+  "    },",
   "  },",
   "];",
 ].join("\n");
@@ -34,7 +38,7 @@ afterEach(async () => {
 export async function createFixtureProject(
   files: Readonly<Record<string, string>> = {},
 ): Promise<string> {
-  const project = await mkdtemp(join(tmpdir(), "agent-comments-hook-"));
+  const project = await mkdtemp(join(tmpdir(), "eslint-agents-hook-"));
   createdProjects.push(project);
   const contents = { "eslint.config.js": eslintConfig, ...files };
   await Promise.all(

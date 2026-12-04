@@ -1,15 +1,16 @@
 {
-  "name": "agent-comments-hook",
+  "name": "eslint-agents-hook",
   "version": "0.0.0",
-  "description": "A coding agent hook that lints the files the agent edits and returns the errors to it",
+  "description": "A coding agent hook that lints each file the agent edits and feeds the ESLint errors back to it",
   "keywords": [
+    "eslint-agents",
     "eslint",
     "hooks",
     "claude-code",
     "gemini-cli",
     "agents"
   ],
-  "homepage": "https://github.com/mathewtrivett/eslint-agents/tree/main/packages/agent-comments-hook#readme",
+  "homepage": "https://github.com/mathewtrivett/eslint-agents/tree/main/packages/eslint-agents-hook#readme",
   "bugs": {
     "url": "https://github.com/mathewtrivett/eslint-agents/issues"
   },
@@ -17,11 +18,11 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mathewtrivett/eslint-agents.git",
-    "directory": "packages/agent-comments-hook"
+    "directory": "packages/eslint-agents-hook"
   },
   "type": "module",
   "bin": {
-    "agent-comments-hook": "./dist/bin.js"
+    "eslint-agents-hook": "./dist/bin.js"
   },
   "exports": {
     "./package.json": "./package.json"

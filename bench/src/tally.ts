@@ -24,7 +24,7 @@ export interface CategorisedComment {
   text: string;
 }
 
-export const EMPTY_TALLY: CommentTally = { comments: 0, lines: 0, characters: 0 };
+const EMPTY_TALLY: CommentTally = { comments: 0, lines: 0, characters: 0 };
 
 const TALLY_KEYS: readonly (keyof CommentTally)[] = ["comments", "lines", "characters"];
 
@@ -58,6 +58,30 @@ export function categoriseComments(
     const location = locationOf(message);
     if (category === undefined || location === undefined) return [];
     return [{ category, text: commentText(source, location) }];
+  });
+}
+
+const normalised = (text: string): string =>
+  text
+    .split("\n")
+    .map((line) => line.trim())
+    .join("\n");
+
+export function addedComments(
+  run: readonly CategorisedComment[],
+  baseline: readonly CategorisedComment[],
+): CategorisedComment[] {
+  const unmatched = new Map<string, number>();
+  for (const { text } of baseline) {
+    const key = normalised(text);
+    unmatched.set(key, (unmatched.get(key) ?? 0) + 1);
+  }
+  return run.filter(({ text }) => {
+    const key = normalised(text);
+    const remaining = unmatched.get(key) ?? 0;
+    if (remaining === 0) return true;
+    unmatched.set(key, remaining - 1);
+    return false;
   });
 }
 

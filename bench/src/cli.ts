@@ -2,15 +2,17 @@ import { mkdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
 import { Commands, parseCommand, USAGE, type Command } from "./args.js";
-import { countComments, type DirectoryCount } from "./count.js";
+import { CATEGORIES } from "./categories.js";
+import { countComments } from "./count.js";
 import {
   benchmarkEntries,
-  compareTallies,
+  compareRuns,
   DEFAULT_REPORT_OPTIONS,
   formatBenchmarkJson,
   formatCsv,
   formatMarkdown,
 } from "./report.js";
+import { addedComments, tallyComments, type CategorisedComment, type Tallies } from "./tally.js";
 
 const OUTPUT_FILES = { markdown: "report.md", csv: "report.csv" } as const;
 
@@ -23,16 +25,28 @@ const isDirectory = async (path: string): Promise<boolean> => {
   }
 };
 
-const count = async (dir: string): Promise<DirectoryCount> => {
+const commentsIn = async (dir: string): Promise<readonly CategorisedComment[]> => {
   const result = await countComments(resolve(dir));
   for (const file of result.unparsed) {
     process.stderr.write(`Not counted, could not parse ${file.filePath}: ${file.message}\n`);
   }
-  return result;
+  return result.comments;
 };
 
-const directoriesOf = (command: Command): string[] =>
-  command.name === Commands.Count ? [command.dir] : [command.dirA, command.dirB];
+const tallier = async (
+  baseline: string | undefined,
+): Promise<(dir: string) => Promise<Tallies>> => {
+  const baselineComments = baseline === undefined ? [] : await commentsIn(baseline);
+  return async (dir) => {
+    const comments = await commentsIn(dir);
+    return tallyComments(addedComments(comments, baselineComments), CATEGORIES);
+  };
+};
+
+const directoriesOf = (command: Command): string[] => [
+  ...(command.name === Commands.Count ? [command.dir] : [...command.a, ...command.b]),
+  ...(command.baseline === undefined ? [] : [command.baseline]),
+];
 
 const writeFiles = async (files: ReadonlyMap<string, string>): Promise<void> => {
   for (const [path, contents] of files) {
@@ -46,16 +60,24 @@ const outputs = async (
   command: Command,
 ): Promise<{ stdout: string; files: Map<string, string> }> => {
   const options = { ...DEFAULT_REPORT_OPTIONS, charactersPerToken: command.charactersPerToken };
+  const tally = await tallier(command.baseline);
   if (command.name === Commands.Count) {
-    const { tallies } = await count(command.dir);
+    const tallies = await tally(command.dir);
     const json = formatBenchmarkJson(benchmarkEntries(tallies, options));
     return command.out === undefined
       ? { stdout: json, files: new Map() }
       : { stdout: "", files: new Map([[command.out, json]]) };
   }
-  const [countA, countB] = await Promise.all([count(command.dirA), count(command.dirB)]);
-  const rows = compareTallies(countA.tallies, countB.tallies, options);
-  const markdown = formatMarkdown(rows, { a: command.dirA, b: command.dirB });
+  const [talliesA, talliesB] = await Promise.all([
+    Promise.all(command.a.map(tally)),
+    Promise.all(command.b.map(tally)),
+  ]);
+  const rows = compareRuns(talliesA, talliesB, options);
+  const markdown = formatMarkdown(rows, {
+    a: command.a,
+    b: command.b,
+    baseline: command.baseline,
+  });
   const csv = formatCsv(rows);
   return command.out === undefined
     ? { stdout: `${markdown}\n\`\`\`csv\n${csv}\`\`\`\n`, files: new Map() }

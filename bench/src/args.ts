@@ -10,14 +10,16 @@ export const Commands = {
 export type Command =
   | {
       name: typeof Commands.Compare;
-      dirA: string;
-      dirB: string;
+      a: readonly string[];
+      b: readonly string[];
+      baseline: string | undefined;
       out: string | undefined;
       charactersPerToken: number;
     }
   | {
       name: typeof Commands.Count;
       dir: string;
+      baseline: string | undefined;
       out: string | undefined;
       charactersPerToken: number;
     };
@@ -25,13 +27,16 @@ export type Command =
 export type ParsedCommand = { ok: true; command: Command } | { ok: false; error: string };
 
 export const USAGE = [
-  "Usage: pnpm bench:report -- <dirA> <dirB> [--out <dir>] [--chars-per-token <n>]",
-  "       pnpm bench:count -- <dir> [--out <file>] [--chars-per-token <n>]",
+  "Usage: pnpm bench:report -- --a <dir> [--a <dir>...] --b <dir> [--b <dir>...] [--baseline <dir>] [--out <dir>] [--chars-per-token <n>]",
+  "       pnpm bench:count -- <dir> [--baseline <dir>] [--out <file>] [--chars-per-token <n>]",
 ].join("\n");
 
 const ARGUMENT_SEPARATOR = "--";
 
 const OPTIONS = {
+  a: { type: "string", multiple: true },
+  b: { type: "string", multiple: true },
+  baseline: { type: "string" },
   out: { type: "string" },
   "chars-per-token": { type: "string" },
 } as const;
@@ -62,16 +67,23 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   if (!Number.isFinite(charactersPerToken) || charactersPerToken <= 0) {
     return { ok: false, error: "--chars-per-token needs a positive number." };
   }
+  const shared = { baseline: values.baseline, out: values.out, charactersPerToken };
   if (name === Commands.Count) {
     const [dir, ...extra] = positionals;
     if (dir === undefined || extra.length > 0) {
       return { ok: false, error: "Give exactly one directory to count." };
     }
-    return { ok: true, command: { name, dir, out: values.out, charactersPerToken } };
+    if (values.a !== undefined || values.b !== undefined) {
+      return { ok: false, error: "--a and --b are for compare." };
+    }
+    return { ok: true, command: { name, dir, ...shared } };
   }
-  const [dirA, dirB, ...extra] = positionals;
-  if (dirA === undefined || dirB === undefined || extra.length > 0) {
-    return { ok: false, error: "Give exactly two directories to compare." };
+  if (positionals.length > 0) {
+    return { ok: false, error: "Give the runs to compare with --a and --b." };
   }
-  return { ok: true, command: { name, dirA, dirB, out: values.out, charactersPerToken } };
+  const { a = [], b = [] } = values;
+  if (a.length === 0 || b.length === 0) {
+    return { ok: false, error: "Give at least one run with --a and one with --b." };
+  }
+  return { ok: true, command: { name, a, b, ...shared } };
 }

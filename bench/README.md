@@ -1,62 +1,73 @@
 # bench
 
-The bench measures the comments a coding agent writes. It compares two runs of the same tasks, one without the eslint-agents hook and one with it. The hook in the second run lints with the comment rules on. For each kind of comment it reports how many there are, how many lines they take and roughly how many tokens they cost.
+The bench measures the comments a coding agent writes. It compares runs of the same tasks without the eslint-agents hook, side A, and with it, side B. The hook in the B runs lints with the comment rules on. For each kind of comment it reports how many there are, how many lines they take and roughly how many tokens they cost.
 
 The bench is not published.
 
 ## Layout
 
-| Path                             | What it holds                                                                                          |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `fixtures/shop/`                 | A small TypeScript shop project with tests, a lockfile and an ESLint config with no comment rules      |
-| `with-hook/agent-lint.config.js` | The config the hook lints with in run B: the shop's parser and ignores, with only the comment rules on |
-| `tasks/`                         | Coding tasks to give the agent, one markdown prompt each. None mentions comments                       |
-| `src/`                           | The counter and the CLI                                                                                |
+| Path                             | What it holds                                                                                               |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `fixtures/shop/`                 | A small TypeScript shop project with tests, a lockfile and an ESLint config with no comment rules           |
+| `with-hook/agent-lint.config.js` | The config the hook lints with in the B runs: the shop's parser and ignores, with only the comment rules on |
+| `tasks/`                         | Coding tasks to give the agent, one markdown prompt each. None mentions comments                            |
+| `src/`                           | The counter and the CLI                                                                                     |
 
-## Produce two runs
+## Produce runs
 
-Each run is a copy of the fixture in a temporary directory outside this repository, so the agent sees only the shop. Run these from the repository root after `pnpm build`.
+Each run is a copy of the fixture in a temporary directory outside this repository, so the agent sees only the shop. Agents write different code each time, so make several runs of each side. Run these from the repository root after `pnpm build`.
 
-Run A is the fixture with no hook:
+A run for side A, without the hook:
 
 ```sh
-RUN_A=$(mktemp -d)
-cp -r bench/fixtures/shop/. "$RUN_A"
-(cd "$RUN_A" && npm ci)
+RUN=$(mktemp -d)
+cp -r bench/fixtures/shop/. "$RUN"
+(cd "$RUN" && npm ci)
 ```
 
-Run B adds the hook, which lints with `agent-lint.config.js`. That config turns the comment rules on. The project's `eslint.config.js` is the fixture's, so `npm run lint` is the same in both runs and reports no comments. Only the hook sees the comment rules. The plugin and the hook are installed from this workspace's build. Run B needs `eslint-agents-hook` from [#15](https://github.com/mathewtrivett/eslint-agents/pull/15) until it is published. `init` writes `--config agent-lint.config.js` into the hook's arguments in `.claude/settings.json`:
+A run for side B, with the hook, which lints with `agent-lint.config.js`. That config turns the comment rules on. The project's `eslint.config.js` is the fixture's, so `npm run lint` is the same in both runs and reports no comments. Only the hook sees the comment rules. The plugin and the hook are installed from this workspace's build. Side B needs `eslint-agents-hook` from [#15](https://github.com/mathewtrivett/eslint-agents/pull/15) until it is published. `init` writes `--config agent-lint.config.js` into the hook's arguments in `.claude/settings.json`:
 
 ```sh
 REPO=$(pwd)
-RUN_B=$(mktemp -d)
-cp -r bench/fixtures/shop/. "$RUN_B"
-cp bench/with-hook/agent-lint.config.js "$RUN_B"
-pnpm --filter eslint-plugin-agent-comments pack --pack-destination "$RUN_B"
-pnpm --filter eslint-agents-hook pack --pack-destination "$RUN_B"
-(cd "$RUN_B" && npm ci && npm install --save-dev ./eslint-plugin-agent-comments-*.tgz ./eslint-agents-hook-*.tgz)
-(cd "$RUN_B" && node "$REPO/packages/eslint-agents-hook/dist/bin.js" init --harness claude --config agent-lint.config.js)
+RUN=$(mktemp -d)
+cp -r bench/fixtures/shop/. "$RUN"
+cp bench/with-hook/agent-lint.config.js "$RUN"
+pnpm --filter eslint-plugin-agent-comments pack --pack-destination "$RUN"
+pnpm --filter eslint-agents-hook pack --pack-destination "$RUN"
+(cd "$RUN" && npm ci && npm install --save-dev ./eslint-plugin-agent-comments-*.tgz ./eslint-agents-hook-*.tgz)
+(cd "$RUN" && node "$REPO/packages/eslint-agents-hook/dist/bin.js" init --harness claude --config agent-lint.config.js)
 ```
 
-Start an agent session in each run. Give it the same task file from `tasks/`, pasted as the prompt. Do nothing else in the session. To run several tasks, run each one in a fresh session, in order, in the same run.
-
-## Compare two runs
+In each run, give the agent every task file from `tasks/`, in order, each in a fresh session. Do nothing else in the session. With Claude Code, from the run's directory:
 
 ```sh
-pnpm bench:report -- "$RUN_A" "$RUN_B"
+for task in "$REPO"/bench/tasks/*.md; do
+  claude -p "$(cat "$task")" --permission-mode acceptEdits \
+    --allowedTools "Bash(npm *)" "Bash(npx *)" "Bash(git diff*)" "Bash(git status*)"
+done
 ```
 
-The first directory is A and the second is B. Each delta is B minus A. The total row adds up the rows above it. The report prints a markdown table, then the same numbers as CSV in a fenced block. Add `--out <dir>` to write `report.md` and `report.csv` to a directory instead. Only the report goes to stdout.
+`acceptEdits` lets the agent edit files with its edit tools, which the hook sees. `--allowedTools` lets it run the project's scripts and `npx`. Other shell commands are refused, so the agent cannot write files with `sed` or a heredoc, which the hook would not see.
 
-To see what the agent added, compare a run with the untouched fixture: `pnpm bench:report -- bench/fixtures/shop "$RUN_A"`.
+Tasks 01 to 04 are closely specified. Tasks 05 and 06 leave more to the agent: 05 is a bug report to investigate, and 06 is a feature across several modules.
+
+## Compare runs
+
+```sh
+pnpm bench:report -- --a "$RUN_A1" --a "$RUN_A2" --b "$RUN_B1" --b "$RUN_B2" --baseline bench/fixtures/shop
+```
+
+Give each A run with `--a` and each B run with `--b`. With `--baseline`, each run counts only the comments it added over that directory. A comment is matched to the baseline by its text, with each line trimmed, so a comment the agent moved or re-indented is not counted. An edited comment counts as added. Without `--baseline`, every comment in each run is counted.
+
+For each category, each side gives the median over its runs. With more than one run on a side, the lowest and highest follow in brackets. The total row is the median of each run's total, so it need not add up the rows above it. Each delta is B's median minus A's. The report prints a markdown table, then the same numbers as CSV in a fenced block. The CSV gives the median, lowest and highest of each side. Add `--out <dir>` to write `report.md` and `report.csv` to a directory instead. Only the report goes to stdout.
 
 ## Count one run
 
 ```sh
-pnpm bench:count -- "$RUN_B" --out bench.json
+pnpm bench:count -- "$RUN" --baseline bench/fixtures/shop --out bench.json
 ```
 
-`bench:count` writes the counts of one run as JSON for [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) with `tool: customSmallerIsBetter`. Each entry has `name`, `unit` and `value`. There is one entry per category, named `comments/<category>`, with the number of comments, then `total/comments`, `total/lines` and `total/tokens`. Without `--out`, the JSON goes to stdout.
+`bench:count` writes the counts of one run as JSON for [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) with `tool: customSmallerIsBetter`. Each entry has `name`, `unit` and `value`. There is one entry per category, named `comments/<category>`, with the number of comments, then `total/comments`, `total/lines` and `total/tokens`. `--baseline` works as in the report. Without `--out`, the JSON goes to stdout.
 
 ## How it counts
 

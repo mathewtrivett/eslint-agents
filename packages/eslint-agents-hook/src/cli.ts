@@ -20,10 +20,12 @@ export interface CommandContext {
 
 export const usage = [
   "Usage:",
-  "  eslint-agents-hook --harness <claude|gemini> [--only <rule-or-namespace>]",
-  "                     [--max-messages <n>] [--config <path>]",
-  "                     [--suppressions-location <path>]",
-  "  eslint-agents-hook init [--harness <claude|gemini>]... [--dry-run]",
+  "  eslint-agents-hook --harness <claude|gemini> [hook options]",
+  "  eslint-agents-hook init [--harness <claude|gemini>]... [hook options] [--dry-run]",
+  "",
+  "Hook options:",
+  "  --only <rule-or-namespace>  --max-messages <n>  --config <path>",
+  "  --suppressions-location <path>",
 ].join("\n");
 
 const argumentOptions = {
@@ -38,15 +40,18 @@ const argumentOptions = {
 
 type OptionName = keyof typeof argumentOptions;
 
+const hookOptionNames = ["only", "max-messages", "config", "suppressions-location"] as const;
+
 const commandOptions = {
-  hook: ["harness", "only", "max-messages", "config", "suppressions-location", "help"],
-  init: ["harness", "dry-run", "help"],
+  hook: ["harness", ...hookOptionNames, "help"],
+  init: ["harness", ...hookOptionNames, "dry-run", "help"],
 } as const satisfies Record<string, readonly OptionName[]>;
 
 const parseArgumentsStrictly = (argv: readonly string[]) =>
   parseArgs({ args: [...argv], options: argumentOptions, allowPositionals: true });
 
 type ParsedArguments = ReturnType<typeof parseArgumentsStrictly>;
+type ParsedValues = ParsedArguments["values"];
 
 function parseArguments(argv: readonly string[]): Result<ParsedArguments> {
   try {
@@ -57,14 +62,14 @@ function parseArguments(argv: readonly string[]): Result<ParsedArguments> {
 }
 
 function unexpectedOption(
-  values: ParsedArguments["values"],
+  values: ParsedValues,
   allowed: readonly OptionName[],
 ): string | undefined {
   return Object.keys(values).find((option) => !allowed.some((name) => name === option));
 }
 
 function findHarnesses(names: readonly string[]): Result<readonly Harness[]> {
-  const lookups = names.map(findHarness);
+  const lookups = [...new Set(names)].map(findHarness);
   const failed = lookups.find((lookup) => !lookup.ok);
   if (failed !== undefined && !failed.ok) return fail(failed.reason);
   return succeed(lookups.flatMap((lookup) => (lookup.ok ? [lookup.value] : [])));
@@ -80,7 +85,7 @@ function readMaxMessages(value: string | undefined): Result<number> {
 const readReportedRules = (only: string | undefined): ReportedRules =>
   only === undefined ? defaultHookOptions.reportedRules : { scope: "only", ruleOrNamespace: only };
 
-const readLintOptions = (values: ParsedArguments["values"]): LintOptions => {
+const readLintOptions = (values: ParsedValues): LintOptions => {
   const config = values.config;
   const suppressionsLocation = values["suppressions-location"];
   return {
@@ -89,25 +94,53 @@ const readLintOptions = (values: ParsedArguments["values"]): LintOptions => {
   };
 };
 
+const stringOptionValues = (values: ParsedValues) =>
+  hookOptionNames.flatMap((name) => {
+    const value = values[name];
+    return value === undefined ? [] : [{ name, value }];
+  });
+
+function readHookOptions(values: ParsedValues): Result<HookOptions> {
+  const empty = stringOptionValues(values).find(({ value }) => value === "");
+  if (empty !== undefined) return fail(`--${empty.name} takes a value.`);
+  const maxMessages = readMaxMessages(values["max-messages"]);
+  if (!maxMessages.ok) return fail(maxMessages.reason);
+  return succeed({
+    reportedRules: readReportedRules(values.only),
+    maxMessages: maxMessages.value,
+    lint: readLintOptions(values),
+  });
+}
+
+function readHookArguments(values: ParsedValues): Result<readonly string[]> {
+  const options = stringOptionValues(values);
+  const unsafe = options.find(({ value }) => /[\s"'`$\\]/.test(value));
+  if (unsafe !== undefined) {
+    return fail(
+      `init writes --${unsafe.name} into the hook's command, so its value cannot contain spaces, quotes, backslashes or $.`,
+    );
+  }
+  return succeed(options.flatMap(({ name, value }) => [`--${name}`, value]));
+}
+
 const usageFailure = (reason: string): CommandOutcome => failedOutcome(`${reason}\n${usage}`);
 
-async function init(
-  values: ParsedArguments["values"],
-  context: CommandContext,
-): Promise<CommandOutcome> {
+async function init(values: ParsedValues, context: CommandContext): Promise<CommandOutcome> {
+  const options = readHookOptions(values);
+  if (!options.ok) return usageFailure(options.reason);
+  const hookArguments = readHookArguments(values);
+  if (!hookArguments.ok) return usageFailure(hookArguments.reason);
   const lookup = findHarnesses(values.harness ?? Object.keys(supportedHarnesses));
   if (!lookup.ok) return failedOutcome(lookup.reason);
   return initHooks({
     projectDir: context.cwd,
     harnesses: lookup.value,
+    hookArguments: hookArguments.value,
     dryRun: values["dry-run"] === true,
   });
 }
 
-async function hook(
-  values: ParsedArguments["values"],
-  context: CommandContext,
-): Promise<CommandOutcome> {
+async function hook(values: ParsedValues, context: CommandContext): Promise<CommandOutcome> {
   const [harnessName, ...otherHarnesses] = values.harness ?? [];
   if (harnessName === undefined || otherHarnesses.length > 0) {
     return usageFailure("Pass exactly one --harness.");
@@ -115,20 +148,15 @@ async function hook(
   const lookup = findHarness(harnessName);
   if (!lookup.ok) return failedOutcome(lookup.reason);
 
-  const maxMessages = readMaxMessages(values["max-messages"]);
-  if (!maxMessages.ok) return usageFailure(maxMessages.reason);
+  const options = readHookOptions(values);
+  if (!options.ok) return usageFailure(options.reason);
 
-  const options: HookOptions = {
-    reportedRules: readReportedRules(values.only),
-    maxMessages: maxMessages.value,
-    lint: readLintOptions(values),
-  };
   const stdin = await context.readStdin();
   return runHook({
     harness: lookup.value,
     stdin,
     env: context.env,
-    options,
+    options: options.value,
     createLinter: context.createLinter,
   });
 }

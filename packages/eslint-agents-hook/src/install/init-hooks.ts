@@ -13,12 +13,14 @@ import { mergeHook } from "./merge-hook.js";
 export interface InitRequest {
   readonly projectDir: string;
   readonly harnesses: readonly Harness[];
+  readonly hookArguments: readonly string[];
   readonly dryRun: boolean;
 }
 
 interface Installation {
   readonly projectDir: string;
   readonly binPath: string;
+  readonly hookArguments: readonly string[];
   readonly dryRun: boolean;
 }
 
@@ -46,10 +48,21 @@ async function installHook(harness: Harness, installation: Installation): Promis
   const parsed: Result<unknown> = text.trim() === "" ? succeed(undefined) : parseJson(text);
   if (!parsed.ok) return { ok: false, line: `${settingsPath}: ${parsed.reason}` };
 
-  const merged = mergeHook(parsed.value, harness.installation, installation.binPath);
+  const merged = mergeHook(
+    parsed.value,
+    harness.installation,
+    installation.binPath,
+    installation.hookArguments,
+  );
   if (!merged.ok) return { ok: false, line: `${settingsPath}: ${merged.reason}` };
   if (merged.value.status === "present") {
     return { ok: true, line: `${settingsPath} already runs ${packageName}.` };
+  }
+  if (merged.value.status === "differs") {
+    return {
+      ok: true,
+      line: `${settingsPath} already runs ${packageName} with other options. It was left unchanged.`,
+    };
   }
 
   const json = formatSettings(merged.value.settings);
@@ -72,12 +85,13 @@ async function reportInstall(harness: Harness, installation: Installation): Prom
 export async function initHooks({
   projectDir,
   harnesses,
+  hookArguments,
   dryRun,
 }: InitRequest): Promise<CommandOutcome> {
   const bin = await findInstalledBin(projectDir);
   if (!bin.ok) return failedOutcome(bin.reason);
 
-  const installation = { projectDir, binPath: bin.value, dryRun };
+  const installation = { projectDir, binPath: bin.value, hookArguments, dryRun };
   const reports = await Promise.all(
     harnesses.map((harness) => reportInstall(harness, installation)),
   );

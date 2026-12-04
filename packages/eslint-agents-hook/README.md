@@ -43,13 +43,21 @@ Cursor and Codex are not supported yet. Any other `--harness` exits with an erro
 npx eslint-agents-hook init --harness claude --harness gemini
 ```
 
-With no `--harness`, it sets up every supported harness. It keeps the settings and hooks already in the file. When the file already has an `eslint-agents-hook` hook, it leaves that hook as it is, so a second run changes nothing. `--dry-run` prints the resulting JSON and writes nothing.
+With no `--harness`, it sets up every supported harness. It keeps the settings and hooks already in the file. When the file already has an `eslint-agents-hook` hook, it leaves that hook as it is, so a second run changes nothing. When that hook runs with other options, `init` says so and leaves it unchanged. `--dry-run` prints the resulting JSON and writes nothing.
+
+`init` takes the hook's options and writes them into the hook's command, so the settings file needs no editing:
+
+```sh
+npx eslint-agents-hook init --harness claude --config eslint.agents.config.js
+```
+
+An option value written this way cannot contain spaces, quotes, backslashes or `$`.
 
 Run it from the project directory, after installing the package. The hook runs the installed copy of `eslint-agents-hook`, found in the `node_modules` of the project directory or of a directory above it, as in a workspace. [examples/claude-code](examples/claude-code/.claude/settings.json) and [examples/gemini-cli](examples/gemini-cli/.gemini/settings.json) show the settings it writes.
 
 ## What the hook does
 
-The harness passes the tool call's event as JSON on stdin. The hook reads the edited file from `tool_input.file_path`, resolved against the event's `cwd`. It lints the file with the ESLint Node API from the project directory: the directory the harness sets in the environment, or the event's `cwd` when the variable is not set or the `cwd` is outside it. Claude Code keeps `CLAUDE_PROJECT_DIR` at the main checkout when the agent enters a worktree, so when the `cwd` is inside `.claude/worktrees/<name>`, the project directory is that worktree. It skips the file when it is outside the project directory, when it no longer exists, or when the project's ESLint config ignores it, which includes files that no config block matches.
+The harness passes the tool call's event as JSON on stdin. The hook reads the edited file from `tool_input.file_path`, resolved against the event's `cwd`. It lints the file with the ESLint Node API from the file's project directory. For a file in a Claude Code worktree under `.claude/worktrees/<name>`, that is the worktree, because Claude Code keeps `CLAUDE_PROJECT_DIR` at the main checkout. Otherwise it is the directory the harness sets in the environment when the file is inside it, and the event's `cwd` when it is not. It skips the file when it is outside the project directory, when it no longer exists, or when the project's ESLint config ignores it, which includes files that no config block matches.
 
 It reports errors only, one per line, as `file:line rule message`:
 

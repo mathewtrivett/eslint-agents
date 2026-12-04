@@ -19,10 +19,12 @@ export const geminiCli: Harness = {
     settingsPath: posix.join(".gemini", "settings.json"),
     event: hookEventName,
     matcher: "write_file|replace",
-    handler: (binPath) => ({
+    handler: (binPath, hookArguments) => ({
       name: packageName,
       type: "command",
-      command: `node $${projectDirVariable}/${binPath} --harness ${name}`,
+      command: [`node $${projectDirVariable}/${binPath}`, "--harness", name, ...hookArguments].join(
+        " ",
+      ),
     }),
   },
 };

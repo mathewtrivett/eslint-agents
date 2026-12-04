@@ -25,10 +25,10 @@ export async function runHook({
 }: HookRun): Promise<CommandOutcome> {
   const payload = parseJson(stdin);
   if (!payload.ok) return failedOutcome(`the hook event on stdin is not JSON: ${payload.reason}`);
-  const event = harness.adapter.readEvent(payload.value, env);
-  if (event === undefined) return failedOutcome("the hook event on stdin has no cwd.");
 
   try {
+    const event = harness.adapter.readEvent(payload.value, env);
+    if (event === undefined) return failedOutcome("the hook event on stdin has no cwd.");
     const projectDir = realPath(event.projectDir);
     const files = event.filePaths
       .filter((filePath) => isInside(projectDir, filePath))

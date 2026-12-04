@@ -20,10 +20,10 @@ export const claudeCode: Harness = {
     settingsPath: posix.join(".claude", "settings.json"),
     event: "PostToolUse",
     matcher: "Edit|Write",
-    handler: (binPath) => ({
+    handler: (binPath, hookArguments) => ({
       type: "command",
       command: "node",
-      args: [`\${${projectDirVariable}}/${binPath}`, "--harness", name],
+      args: [`\${${projectDirVariable}}/${binPath}`, "--harness", name, ...hookArguments],
     }),
   },
 };

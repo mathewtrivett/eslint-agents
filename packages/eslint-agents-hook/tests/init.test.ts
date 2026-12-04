@@ -178,21 +178,136 @@ describe("init", () => {
     );
   });
 
+  const alreadyRuns = ".claude/settings.json already runs eslint-agents-hook.\n";
+  const runsOtherOptions =
+    ".claude/settings.json already runs eslint-agents-hook with other options. It was left unchanged.\n";
+
   it.each([
-    ["a field the user added", { ...claudeHandler, timeout: 30 }],
-    ["a command the user changed", { type: "command", command: "npx eslint-agents-hook -h" }],
+    ["a field the user added", { ...claudeHandler, timeout: 30 }, alreadyRuns],
     [
-      "a different project directory",
-      { type: "command", command: "node ./node_modules/eslint-agents-hook/dist/bin.js" },
+      "a command the user changed",
+      { type: "command", command: "npx eslint-agents-hook --harness claude" },
+      alreadyRuns,
     ],
-  ])("leaves a Claude Code hook with %s untouched", async (_, handler) => {
+    ["other options", { type: "command", command: "npx eslint-agents-hook -h" }, runsOtherOptions],
+    [
+      "a different project directory and no options",
+      { type: "command", command: "node ./node_modules/eslint-agents-hook/dist/bin.js" },
+      runsOtherOptions,
+    ],
+  ])("leaves a Claude Code hook with %s untouched", async (_, handler, stdout) => {
     const settings = { hooks: { PostToolUse: [{ matcher: "Edit", hooks: [handler] }] } };
     const project = await projectWithSettings(".claude/settings.json", settings);
 
     const outcome = await init(project, ["--harness", "claude"]);
 
-    expect(outcome.stdout).toBe(".claude/settings.json already runs eslint-agents-hook.\n");
+    expect(outcome.stdout).toBe(stdout);
     await expect(readSettings(project, ".claude/settings.json")).resolves.toEqual(settings);
+  });
+
+  it("writes the hook options into the Claude Code hook's args", async () => {
+    const project = await createFixtureProject(installedPackage);
+
+    await init(project, [
+      "--harness",
+      "claude",
+      "--only",
+      "no-var",
+      "--max-messages",
+      "5",
+      "--config",
+      "lint/agents.config.js",
+      "--suppressions-location",
+      "lint/suppressions.json",
+    ]);
+
+    await expect(readSettings(project, ".claude/settings.json")).resolves.toEqual({
+      hooks: {
+        PostToolUse: [
+          {
+            ...claudeHook,
+            hooks: [
+              {
+                ...claudeHandler,
+                args: [
+                  ...claudeHandler.args,
+                  "--only",
+                  "no-var",
+                  "--max-messages",
+                  "5",
+                  "--config",
+                  "lint/agents.config.js",
+                  "--suppressions-location",
+                  "lint/suppressions.json",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it("writes the hook options into the Gemini CLI hook's command, unquoted", async () => {
+    const project = await createFixtureProject(installedPackage);
+
+    await init(project, ["--harness", "gemini", "--config", "lint/agents.config.js"]);
+
+    const [handler] = geminiHook.hooks;
+    await expect(readSettings(project, ".gemini/settings.json")).resolves.toEqual({
+      hooks: {
+        AfterTool: [
+          {
+            ...geminiHook,
+            hooks: [{ ...handler, command: `${handler?.command} --config lint/agents.config.js` }],
+          },
+        ],
+      },
+    });
+  });
+
+  it("changes nothing when it runs a second time with the same options", async () => {
+    const project = await createFixtureProject(installedPackage);
+    const argv = ["--harness", "gemini", "--only", "no-var"];
+    await init(project, argv);
+    const text = await readFile(join(project, ".gemini/settings.json"), "utf8");
+
+    const outcome = await init(project, argv);
+
+    expect(outcome.stdout).toBe(".gemini/settings.json already runs eslint-agents-hook.\n");
+    await expect(readFile(join(project, ".gemini/settings.json"), "utf8")).resolves.toBe(text);
+  });
+
+  it("leaves the hook unchanged and says so when the options differ", async () => {
+    const project = await createFixtureProject(installedPackage);
+    await init(project, ["--harness", "claude"]);
+    const text = await readFile(join(project, ".claude/settings.json"), "utf8");
+
+    const outcome = await init(project, ["--harness", "claude", "--config", "agents.config.js"]);
+
+    expect(outcome.stdout).toBe(runsOtherOptions);
+    await expect(readFile(join(project, ".claude/settings.json"), "utf8")).resolves.toBe(text);
+  });
+
+  it("installs each harness once when --harness repeats", async () => {
+    const project = await createFixtureProject(installedPackage);
+
+    const outcome = await init(project, ["--harness", "claude", "--harness", "claude"]);
+
+    expect(outcome.stdout).toBe(".claude/settings.json now runs eslint-agents-hook.\n");
+    await expect(readSettings(project, ".claude/settings.json")).resolves.toEqual({
+      hooks: { PostToolUse: [claudeHook] },
+    });
+  });
+
+  it("rejects an option value it cannot write into a command", async () => {
+    const project = await createFixtureProject(installedPackage);
+
+    const outcome = await init(project, ["--harness", "gemini", "--config", "my config.js"]);
+
+    expect(outcome.exitCode).toBe(1);
+    expect(outcome.stderr).toContain("cannot contain spaces");
+    expect(existsSync(join(project, ".gemini"))).toBe(false);
   });
 
   it.each([

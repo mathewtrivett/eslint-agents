@@ -10,7 +10,7 @@ export interface HookInstallation {
   readonly settingsPath: string;
   readonly event: string;
   readonly matcher: string;
-  handler(binPath: string): Readonly<Record<string, unknown>>;
+  handler(binPath: string, hookArguments: readonly string[]): Readonly<Record<string, unknown>>;
 }
 
 export interface Harness {

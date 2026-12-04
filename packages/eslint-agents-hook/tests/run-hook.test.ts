@@ -447,13 +447,13 @@ describe("--config", () => {
 
 describe("arguments", () => {
   it.each([
-    [["init", "--only", "no-var"], "--only does not apply to init."],
-    [["init", "--max-messages", "5"], "--max-messages does not apply to init."],
-    [["init", "--config", "x.js"], "--config does not apply to init."],
+    [["--harness", "claude", "--only", ""], "--only takes a value."],
+    [["--harness", "claude", "--config", ""], "--config takes a value."],
     [
-      ["init", "--suppressions-location", "x.json"],
-      "--suppressions-location does not apply to init.",
+      ["--harness", "claude", "--suppressions-location", ""],
+      "--suppressions-location takes a value.",
     ],
+    [["init", "--config", ""], "--config takes a value."],
     [["--harness", "claude", "--dry-run"], "--dry-run does not apply to the hook."],
     [["--harness", "claude", "--max-messages", "1e1"], "--max-messages takes a positive integer."],
     [["--harness", "claude", "--max-messages", "0"], "--max-messages takes a positive integer."],
@@ -463,5 +463,33 @@ describe("arguments", () => {
     expect(outcome.exitCode).toBe(1);
     expect(outcome.stdout).toBe("");
     expect(outcome.stderr).toContain(reason);
+  });
+});
+
+describe("the project root per file", () => {
+  it("is CLAUDE_PROJECT_DIR for a file in it when the cwd is another directory", async () => {
+    const project = await createFixtureProject({ "src/shipping.js": varShipping });
+    const other = await createFixtureProject();
+    const stdin = await readHookEvent(claudeEvent, other, join(project, "src/shipping.js"));
+
+    const outcome = await runCommand(["--harness", "claude"], stdin, {
+      CLAUDE_PROJECT_DIR: project,
+    });
+
+    expect(outcome).toEqual(blockReason(varError));
+  });
+
+  it("exits 1 with a message when the event's cwd is not a directory", async () => {
+    const project = await createFixtureProject({ "src/shipping.js": varShipping });
+    const notADirectory = join(project, "src/shipping.js", "below");
+    const stdin = await readHookEvent(claudeEvent, notADirectory, join(project, "src/shipping.js"));
+
+    const outcome = await runCommand(["--harness", "claude"], stdin, {
+      CLAUDE_PROJECT_DIR: join(project, "src/shipping.js", "root"),
+    });
+
+    expect(outcome.exitCode).toBe(1);
+    expect(outcome.stdout).toBe("");
+    expect(outcome.stderr).toMatch(/^eslint-agents-hook: ENOTDIR/);
   });
 });

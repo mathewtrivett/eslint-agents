@@ -16,6 +16,8 @@ export type NoCommentsContext = string | { context: string; message?: string };
 export interface NoCommentsOptions {
   /** Selectors for the nodes whose comments to report. With none, every comment in the file is reported. */
   contexts?: NoCommentsContext[];
+  /** Ignore comments on declarations with any of these traits, out of every trait the declaration rules take. A trait prefixed with `!` matches declarations without it. File headers, trailing comments and comments on statements have no traits, so they are always reported. */
+  ignores?: IgnoredTrait[];
   /** The comment types to report: `line` (`//`), `block` (`/* *\/`) and `jsdoc` (`/** *\/`). Defaults to all three. */
   commentTypes?: CommentType[];
 }

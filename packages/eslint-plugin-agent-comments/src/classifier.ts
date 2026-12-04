@@ -21,6 +21,15 @@ export const Targets = {
 
 export type Target = (typeof Targets)[keyof typeof Targets];
 
+const NON_DECLARATION_TARGETS: ReadonlySet<Target> = new Set([
+  Targets.FileHeader,
+  Targets.Trailing,
+  Targets.Statement,
+]);
+
+export const isDeclarationTarget = (target: Target): boolean =>
+  !NON_DECLARATION_TARGETS.has(target);
+
 export const Accessibilities = {
   Public: "public",
   Protected: "protected",
@@ -39,7 +48,7 @@ export interface Classification {
 }
 
 export interface CommentClassifier {
-  visitors: TSESLint.RuleListener;
+  visit(node: TSESTree.Node): void;
   classify(): Map<TSESTree.Comment, Classification>;
 }
 
@@ -280,67 +289,85 @@ export function createCommentClassifier(
     return { target: beforeFirstStatement ? Targets.FileHeader : Targets.Statement };
   };
 
-  return {
-    visitors: {
-      Program(node) {
+  const visit = (node: TSESTree.Node): void => {
+    switch (node.type) {
+      case AST_NODE_TYPES.Program:
         firstStatement = node.body[0];
-      },
-      FunctionDeclaration: visitFunction,
-      TSDeclareFunction: visitFunction,
-      VariableDeclaration: visitVariable,
-      ClassDeclaration: visitClass,
-      ClassExpression: visitClass,
-      MethodDefinition: visitClassMember,
-      PropertyDefinition: visitClassMember,
-      AccessorProperty: visitClassMember,
-      TSAbstractMethodDefinition: visitClassMember,
-      TSAbstractPropertyDefinition: visitClassMember,
-      TSAbstractAccessorProperty: visitClassMember,
-      TSEnumDeclaration(node) {
+        return;
+      case AST_NODE_TYPES.FunctionDeclaration:
+      case AST_NODE_TYPES.TSDeclareFunction:
+        visitFunction(node);
+        return;
+      case AST_NODE_TYPES.VariableDeclaration:
+        visitVariable(node);
+        return;
+      case AST_NODE_TYPES.ClassDeclaration:
+      case AST_NODE_TYPES.ClassExpression:
+        visitClass(node);
+        return;
+      case AST_NODE_TYPES.MethodDefinition:
+      case AST_NODE_TYPES.PropertyDefinition:
+      case AST_NODE_TYPES.AccessorProperty:
+      case AST_NODE_TYPES.TSAbstractMethodDefinition:
+      case AST_NODE_TYPES.TSAbstractPropertyDefinition:
+      case AST_NODE_TYPES.TSAbstractAccessorProperty:
+        visitClassMember(node);
+        return;
+      case AST_NODE_TYPES.TSEnumDeclaration:
         claimExportable(node, Targets.Enum, node.id.name);
-      },
-      TSEnumMember(node) {
+        return;
+      case AST_NODE_TYPES.TSEnumMember: {
         const enumDeclaration = node.parent.parent;
         claim(
           node,
           { target: Targets.EnumMember, exported: isExportWrapper(enumDeclaration.parent) },
           enumDeclaration.id.name,
         );
-      },
-      TSInterfaceDeclaration(node) {
+        return;
+      }
+      case AST_NODE_TYPES.TSInterfaceDeclaration:
         claimExportable(node, Targets.Type, node.id.name, { kind: "interface" });
-      },
-      TSTypeAliasDeclaration(node) {
+        return;
+      case AST_NODE_TYPES.TSTypeAliasDeclaration:
         claimExportable(node, Targets.Type, node.id.name, { kind: "typeAlias" });
-      },
-      TSPropertySignature: visitTypeMember,
-      TSMethodSignature: visitTypeMember,
-      TSCallSignatureDeclaration: visitTypeMember,
-      TSConstructSignatureDeclaration: visitTypeMember,
-      TSIndexSignature: visitTypeMember,
-      TSModuleDeclaration(node) {
+        return;
+      case AST_NODE_TYPES.TSPropertySignature:
+      case AST_NODE_TYPES.TSMethodSignature:
+      case AST_NODE_TYPES.TSCallSignatureDeclaration:
+      case AST_NODE_TYPES.TSConstructSignatureDeclaration:
+      case AST_NODE_TYPES.TSIndexSignature:
+        visitTypeMember(node);
+        return;
+      case AST_NODE_TYPES.TSModuleDeclaration: {
         const name = node.id.type === AST_NODE_TYPES.Identifier ? node.id.name : undefined;
         claimExportable(node, Targets.Namespace, name);
-      },
-      ExportNamedDeclaration(node) {
+        return;
+      }
+      case AST_NODE_TYPES.ExportNamedDeclaration:
         if (node.source !== null) return;
         for (const specifier of node.specifiers) {
           if (specifier.local.type === AST_NODE_TYPES.Identifier) {
             exportedNames.add(specifier.local.name);
           }
         }
-      },
-      ExportDefaultDeclaration(node) {
+        return;
+      case AST_NODE_TYPES.ExportDefaultDeclaration:
         if (node.declaration.type === AST_NODE_TYPES.Identifier) {
           exportedNames.add(node.declaration.name);
         }
-      },
-      TSExportAssignment(node) {
+        return;
+      case AST_NODE_TYPES.TSExportAssignment:
         if (node.expression.type === AST_NODE_TYPES.Identifier) {
           exportedNames.add(node.expression.name);
         }
-      },
-    },
+        return;
+      default:
+        return;
+    }
+  };
+
+  return {
+    visit,
     classify() {
       const result = new Map<TSESTree.Comment, Classification>();
       for (const comment of sourceCode.getAllComments()) {

@@ -21,4 +21,6 @@ Several old options together become one list: `{ exported: false, kind: ["const"
 
 A member of an object type written outside an interface or type alias, such as a parameter's type, now takes `exported` from the module-level function, variable or class it is written in. Before, it matched only when `exported` was left out.
 
+`no-comments` takes `ignores` too, with every trait: `ignores: ["exported"]` bans every comment except those on exported declarations and their members. File headers, trailing comments and statement comments have no traits, so they are always reported.
+
 The README has recipes for common setups.

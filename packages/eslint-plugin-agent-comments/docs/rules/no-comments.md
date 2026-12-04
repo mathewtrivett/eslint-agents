@@ -41,6 +41,18 @@ it("adds the prices", () => {
 }]
 ```
 
+### `ignores`
+
+Ignore comments on declarations with any of these traits: any trait the declaration rules take, such as `"exported"`, `"implements"`, `"static"`, `"private"` or a kind like `"interface"`. Prefix a trait with `!` to match declarations without it. A member takes `exported` and `implements` from the class, enum, interface or type alias it belongs to. File headers, trailing comments and comments on statements have no traits, so they are always reported. See the [traits table](../../README.md#options) for what each means.
+
+```js
+"agent-comments/no-comments": ["error", { ignores: ["exported"] }]
+```
+
+With that option the rule bans every comment except those on exported declarations and their members. A kind matches wherever it appears: `"method"` is a class method and an interface method alike. To treat each kind of declaration differently, use the declaration rules.
+
+With `contexts`, `ignores` applies to the comments the selectors match.
+
 ### `commentTypes`
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.

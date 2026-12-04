@@ -1,10 +1,10 @@
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 
-import { createCommentClassifier, type Classification, type Target } from "./classifier.js";
+import { createCommentClassifier, type Target } from "./classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "./comment-types.js";
 import { createRule } from "./create-rule.js";
 import type { TargetRuleOptions } from "./options.js";
-import { matchesIgnored, negatable, traitsOf, type Trait } from "./traits.js";
+import { ignoresSchema, isIgnored, type Trait } from "./traits.js";
 
 export interface TargetRuleDefinition {
   name: string;
@@ -21,23 +21,11 @@ const schemaFor = (traits: readonly Trait[]): JSONSchema4 => ({
     ...(traits.length === 0
       ? {}
       : {
-          ignores: {
-            type: "array",
-            items: { type: "string", enum: negatable(traits) },
-            uniqueItems: true,
-            minItems: 1,
-            description:
-              "Ignore comments on declarations with any of these traits. A trait prefixed with ! matches declarations without it.",
-          },
+          ignores: ignoresSchema(traits),
         }),
   },
   additionalProperties: false,
 });
-
-const isIgnored = (classification: Classification, ignores: readonly string[]): boolean => {
-  const traits = traitsOf(classification);
-  return ignores.some((ignored) => matchesIgnored(traits, ignored));
-};
 
 export function createTargetRule(definition: TargetRuleDefinition) {
   return createRule<[TargetRuleOptions], "comment">({
@@ -55,7 +43,7 @@ export function createTargetRule(definition: TargetRuleDefinition) {
       const commentTypes = new Set(options.commentTypes ?? ALL_COMMENT_TYPES);
       const ignores = options.ignores ?? [];
       return {
-        ...classifier.visitors,
+        "*": classifier.visit,
         "Program:exit"() {
           for (const [comment, classification] of classifier.classify()) {
             if (

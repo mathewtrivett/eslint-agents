@@ -87,9 +87,23 @@ Ban comments inside bodies and at the end of lines, and leave comments on declar
 }
 ```
 
+### No comments except on exports
+
+The shortest strict setup: ban every comment, and keep those on exported declarations and their members, which are a module's contract:
+
+```js
+{
+  files: ["src/**/*.ts"],
+  plugins: { "agent-comments": agentComments },
+  rules: { "agent-comments/no-comments": ["error", { ignores: ["exported"] }] },
+}
+```
+
+File headers, narration in bodies and trailing comments are reported too. A member of an exported class keeps its comments whatever its accessibility; use `no-class-member-comments` for that.
+
 ### Document only what a module exports
 
-Allow comments on exported declarations, and on the members of exported enums, interfaces and type aliases, which are a module's contract. Report them on everything only the module uses:
+The same idea, one declaration kind at a time, leaving file headers and comments in bodies to other rules. Each line can take its own severity and traits:
 
 ```js
 {
@@ -229,24 +243,24 @@ Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and D
 
 Every rule takes `commentTypes`: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`), defaulting to all three.
 
-The declaration rules take `ignores`: a list of traits. A comment on a declaration with any of them is ignored, and the rest are reported. Prefix a trait with `!` to match declarations without it: `"!implements"` is a class with no `implements` clause, and `"!static"` an instance member. Leave `ignores` out to report every declaration the rule covers.
+The declaration rules and `no-comments` take `ignores`: a list of traits. A comment on a declaration with any of them is ignored, and the rest are reported. Prefix a trait with `!` to match declarations without it: `"!implements"` is a class with no `implements` clause, and `"!static"` an instance member. Leave `ignores` out to report every declaration the rule covers.
 
 The traits are TypeScript's and typescript-eslint's names:
 
-| Traits                                                                         | Rules                                                                                                                            |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `"exported"`                                                                   | every declaration rule; for the member rules, whether the class, enum, interface or type alias the member belongs to is exported |
-| `"implements"`                                                                 | `no-class-comments`, `no-class-member-comments`: the class has an `implements` clause                                            |
-| `"static"`                                                                     | `no-class-member-comments`                                                                                                       |
-| `"public"`, `"protected"`, `"private"`                                         | `no-class-member-comments`                                                                                                       |
-| `"const"`, `"let"`, `"var"`                                                    | `no-variable-comments`                                                                                                           |
-| `"interface"`, `"typeAlias"`                                                   | `no-type-comments`                                                                                                               |
-| `"constructor"`, `"method"`, `"get"`, `"set"`, `"property"`                    | `no-class-member-comments`                                                                                                       |
-| `"property"`, `"method"`, `"get"`, `"set"`, `"call"`, `"construct"`, `"index"` | `no-type-member-comments`                                                                                                        |
+| Traits                                                                         | Rules                                                                                                                                              |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"exported"`                                                                   | every declaration rule and `no-comments`; for the member rules, whether the class, enum, interface or type alias the member belongs to is exported |
+| `"implements"`                                                                 | `no-class-comments`, `no-class-member-comments`: the class has an `implements` clause                                                              |
+| `"static"`                                                                     | `no-class-member-comments`                                                                                                                         |
+| `"public"`, `"protected"`, `"private"`                                         | `no-class-member-comments`                                                                                                                         |
+| `"const"`, `"let"`, `"var"`                                                    | `no-variable-comments`                                                                                                                             |
+| `"interface"`, `"typeAlias"`                                                   | `no-type-comments`                                                                                                                                 |
+| `"constructor"`, `"method"`, `"get"`, `"set"`, `"property"`                    | `no-class-member-comments`                                                                                                                         |
+| `"property"`, `"method"`, `"get"`, `"set"`, `"call"`, `"construct"`, `"index"` | `no-type-member-comments`                                                                                                                          |
 
 Unlike `!` in a config's `ignores` globs, which takes back an earlier pattern, `!` here negates one trait.
 
-A kind always describes the declaration the comment is on. `no-enum-member-comments` takes only `exported`.
+A kind always describes the declaration the comment is on. `no-enum-member-comments` takes only `exported`. `no-comments` takes every trait, and a kind matches wherever it appears: `"method"` is a class method and an interface method alike. File headers, trailing comments and comments on statements have no traits, so `ignores` never leaves them out.
 
 Each kind of declaration has one rule, and members have their own: classes and class members, enums and enum members, types (interfaces and type aliases) and type members. To ban every comment on types, turn on both `no-type-comments` and `no-type-member-comments`.
 

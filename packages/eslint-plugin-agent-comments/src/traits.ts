@@ -1,4 +1,6 @@
-import { Accessibilities, type Classification } from "./classifier.js";
+import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
+
+import { Accessibilities, isDeclarationTarget, type Classification } from "./classifier.js";
 
 export const Traits = {
   Exported: "exported",
@@ -29,18 +31,29 @@ export type Trait =
   | (typeof ClassMemberKinds)[number]
   | (typeof TypeMemberKinds)[number];
 
+export const ALL_TRAITS: readonly Trait[] = [
+  ...new Set<Trait>([
+    ...Object.values(Traits),
+    ...AccessibilityTraits,
+    ...VariableKinds,
+    ...TypeKinds,
+    ...ClassMemberKinds,
+    ...TypeMemberKinds,
+  ]),
+];
+
 export type IgnoredTrait = Trait | `!${Trait}`;
 
 const NEGATION = "!";
 
-export const negatable = (traits: readonly Trait[]): IgnoredTrait[] => [
+const negatable = (traits: readonly Trait[]): IgnoredTrait[] => [
   ...traits,
   ...traits.map((trait): IgnoredTrait => `${NEGATION}${trait}`),
 ];
 
 const when = (fact: boolean | undefined, trait: Trait): Trait[] => (fact ? [trait] : []);
 
-export const traitsOf = (classification: Classification): ReadonlySet<string> =>
+const traitsOf = (classification: Classification): ReadonlySet<string> =>
   new Set<string>([
     ...when(classification.exported, Traits.Exported),
     ...when(classification.implements, Traits.Implements),
@@ -49,5 +62,20 @@ export const traitsOf = (classification: Classification): ReadonlySet<string> =>
     ...(classification.kind === undefined ? [] : [classification.kind]),
   ]);
 
-export const matchesIgnored = (traits: ReadonlySet<string>, ignored: string): boolean =>
+const matchesIgnored = (traits: ReadonlySet<string>, ignored: string): boolean =>
   ignored.startsWith(NEGATION) ? !traits.has(ignored.slice(NEGATION.length)) : traits.has(ignored);
+
+export const ignoresSchema = (traits: readonly Trait[]): JSONSchema4 => ({
+  type: "array",
+  items: { type: "string", enum: negatable(traits) },
+  uniqueItems: true,
+  minItems: 1,
+  description:
+    "Ignore comments on declarations with any of these traits. A trait prefixed with ! matches declarations without it.",
+});
+
+export const isIgnored = (classification: Classification, ignores: readonly string[]): boolean => {
+  if (!isDeclarationTarget(classification.target)) return false;
+  const traits = traitsOf(classification);
+  return ignores.some((ignored) => matchesIgnored(traits, ignored));
+};

@@ -16,6 +16,14 @@ ESLint plugins for codebases that coding agents work in.
 
 Each package is published to npm on its own, has its own README and changelog, and is versioned independently.
 
+## Actions
+
+| Action               | Description                                                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [`ratchet`](ratchet) | Fails a pull request that adds ESLint suppressions, and reports the suppressions and comment tokens it removes. |
+
+Use it as `mathewtrivett/eslint-agents/ratchet@v1`. Its source is a private workspace package, and its bundle is committed in `ratchet/dist`.
+
 ## Development
 
 The repository is a pnpm workspace, and turbo runs each task across the packages in dependency order. It needs Node `^22.13.0 || >=24` and pnpm, which corepack installs from `packageManager`:

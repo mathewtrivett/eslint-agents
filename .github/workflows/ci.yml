@@ -23,10 +23,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm build
+      - name: Check the committed ratchet bundle matches its source
+        run: test -z "$(git status --porcelain -- ratchet/dist)" || { git status -- ratchet/dist; exit 1; }
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm docs:check
+      - name: Run the ratchet action on this repository
+        uses: ./ratchet
+        with:
+          comment: false
 
   changeset:
     if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')

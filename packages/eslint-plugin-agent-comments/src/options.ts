@@ -1,20 +1,14 @@
-import type { Accessibility } from "./classifier.js";
 import type { CommentType } from "./comment-types.js";
+import type { IgnoredTrait } from "./traits.js";
 
-/** The options every rule but `no-comments` takes. Each rule accepts only the filters its target has. */
+/** The options every rule but `no-comments` takes. Each rule accepts only the traits its declarations have. */
 export interface TargetRuleOptions {
   /** The comment types to report: `line` (`//`), `block` (`/* *\/`) and `jsdoc` (`/** *\/`). Defaults to all three. */
   commentTypes?: CommentType[];
-  /** Only declarations that are (`true`) or are not (`false`) exported; for a member, whether the class, enum, interface or type alias it belongs to is. Leave it out to report both. */
-  exported?: boolean;
-  /** Only classes, or members of classes, that have (`true`) or lack (`false`) an `implements` clause. */
-  implements?: boolean;
-  /** Only class members that are (`true`) or are not (`false`) `static`. */
-  static?: boolean;
-  /** Only declarations of these kinds: variables (`const`, `let`, `var`), types (`interface`, `typeAlias`), class members (`constructor`, `method`, `get`, `set`, `property`) or type members (`property`, `method`, `get`, `set`, `call`, `construct`, `index`). */
-  kind?: string[];
-  /** Only class members with one of these accessibilities. A member with no modifier is `public`; a `#private` member is `private`. */
-  accessibility?: Accessibility[];
+  /** Ignore comments on declarations with any of these traits, and report the rest. A trait prefixed with `!` matches declarations without it: `"!implements"` is a class with no `implements` clause. Each rule accepts the traits its declarations have: `exported` (for a member, whether the class, enum, interface or type alias it belongs to is exported), `implements` (a class with an `implements` clause, or a member of one), `static`, an accessibility (`public`, `protected`, `private`) and a kind: variables (`const`, `let`, `var`), types (`interface`, `typeAlias`), class members (`constructor`, `method`, `get`, `set`, `property`) or type members (`property`, `method`, `get`, `set`, `call`, `construct`, `index`). */
+  ignores?: IgnoredTrait[];
+  /** The message to report in place of the rule's own. */
+  message?: string;
 }
 
 /** A selector for `no-comments`, or a selector with the message to report for it. */
@@ -24,6 +18,10 @@ export type NoCommentsContext = string | { context: string; message?: string };
 export interface NoCommentsOptions {
   /** Selectors for the nodes whose comments to report. With none, every comment in the file is reported. */
   contexts?: NoCommentsContext[];
+  /** Ignore comments on declarations with any of these traits, out of every trait the declaration rules take. A trait prefixed with `!` matches declarations without it. File headers, trailing comments and comments on statements have no traits, so they are always reported. */
+  ignores?: IgnoredTrait[];
+  /** The message to report in place of "Comments are not allowed here.". A `contexts` entry's own `message` takes precedence for the comments it matches. */
+  message?: string;
   /** The comment types to report: `line` (`//`), `block` (`/* *\/`) and `jsdoc` (`/** *\/`). Defaults to all three. */
   commentTypes?: CommentType[];
 }

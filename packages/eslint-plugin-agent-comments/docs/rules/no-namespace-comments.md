@@ -29,10 +29,24 @@ export namespace Config {}
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
-### `exported`
+### `ignores`
 
-`true` reports only declarations the module exports; `false` only those it does not. A declaration counts as exported when it is declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`. Leave it out to report both.
+Ignore comments on namespaces with any of these traits, and report the rest. Prefix a trait with `!` to match declarations without it. Leave it out to report every namespace.
+
+- `"exported"`: the module exports the namespace. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
 
 ```js
-"agent-comments/no-namespace-comments": ["error", { exported: false }]
+"agent-comments/no-namespace-comments": ["error", { ignores: ["exported"] }]
+```
+
+### `message`
+
+Agents read the message in their tool output and people in their editor, so use it to say what your codebase does instead, such as where the docs belong.
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment on a namespace. Make its name and contents say it.
+
+```js
+"agent-comments/no-namespace-comments": ["error", { message: "Name the namespace so it needs no comment." }]
 ```

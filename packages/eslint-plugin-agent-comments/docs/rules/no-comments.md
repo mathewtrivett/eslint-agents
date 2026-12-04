@@ -30,7 +30,7 @@ it("adds the prices", () => {
 
 ### `contexts`
 
-[ESLint selectors](https://eslint.org/docs/latest/extend/selectors) for the nodes whose comments to report, as in `eslint-plugin-jsdoc`. Each entry is a selector string, or an object with `context` and an optional `message`. A comment is on a node when it sits inside it, or directly before it (or before the `export` around it). When a comment matches several entries, the first entry's message is used.
+[ESLint selectors](https://eslint.org/docs/latest/extend/selectors) for the nodes whose comments to report, as in `eslint-plugin-jsdoc`. Each entry is a selector string, or an object with `context` and an optional `message`. A comment is on a node when it sits inside it, or is attached to it as comments attach to declarations: it starts its own line directly above the node, or above its decorators or the `export` around it, with no blank line in between. When a comment matches several entries, the first entry's message is used.
 
 ```js
 "agent-comments/no-comments": ["error", {
@@ -41,10 +41,35 @@ it("adds the prices", () => {
 }]
 ```
 
+### `ignores`
+
+Ignore comments on declarations with any of these traits: any trait the declaration rules take, such as `"exported"`, `"implements"`, `"static"`, `"private"` or a kind like `"interface"`. Prefix a trait with `!` to match declarations without it. A member takes `exported` and `implements` from the class, enum, interface or type alias it belongs to. File headers, trailing comments and comments on statements have no traits, so they are always reported. See the [traits table](../../README.md#options) for what each means.
+
+```js
+"agent-comments/no-comments": ["error", { ignores: ["exported"] }]
+```
+
+With that option the rule bans every comment except those on exported declarations and their members. A kind matches wherever it appears: `"method"` is a class method and an interface method alike. To treat each kind of declaration differently, use the declaration rules.
+
+With `contexts`, `ignores` applies to the comments the selectors match.
+
 ### `commentTypes`
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
 ```js
 "agent-comments/no-comments": ["error", { commentTypes: ["jsdoc"] }]
+```
+
+### `message`
+
+Agents read the message in their tool output and people in their editor, so use it to say what your codebase does instead, such as where the docs belong.
+
+The message to report in place of "Comments are not allowed here.". A `contexts` entry's own `message` takes precedence for the comments that entry matches, so `message` is the fallback for the rest.
+
+```js
+"agent-comments/no-comments": ["error", {
+  contexts: [{ context: "CallExpression[callee.name=/^(it|test)$/]", message: "Put what the test checks in its name." }, "Program"],
+  message: "Tests need no comments.",
+}]
 ```

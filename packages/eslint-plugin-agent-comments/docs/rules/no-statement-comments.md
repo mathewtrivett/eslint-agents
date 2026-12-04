@@ -49,3 +49,15 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 ```js
 "agent-comments/no-statement-comments": ["error", { commentTypes: ["line", "block"] }]
 ```
+
+### `message`
+
+Agents read the message in their tool output and people in their editor, so use it to say what your codebase does instead, such as where the docs belong.
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment. Make the code say it with clearer names, or move the reason to the declaration it belongs to.
+
+```js
+"agent-comments/no-statement-comments": ["error", { message: "Extract a well-named function instead of narrating." }]
+```

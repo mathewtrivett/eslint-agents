@@ -51,3 +51,15 @@ The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"j
 ## When not to use it
 
 When a project requires header comments, such as copyright notices that are not marked `@license`.
+
+### `message`
+
+Agents read the message in their tool output and people in their editor, so use it to say what your codebase does instead, such as where the docs belong.
+
+The message to report in place of the rule's own, which is:
+
+> Remove this file header comment, or move what it says onto the declaration it describes.
+
+```js
+"agent-comments/no-file-header-comments": ["error", { message: "Put what this file is for in its name." }]
+```

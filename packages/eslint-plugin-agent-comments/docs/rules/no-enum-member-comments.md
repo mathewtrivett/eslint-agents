@@ -33,10 +33,24 @@ enum Color {
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
-### `exported`
+### `ignores`
 
-`true` reports only members of enums the module exports; `false` only members of enums it does not. Exported means declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`. Leave it out to report both.
+Ignore comments on enum members with any of these traits, and report the rest. Prefix a trait with `!` to match declarations without it. Leave it out to report every enum member.
+
+- `"exported"`: the module exports the enum the member belongs to. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
 
 ```js
-"agent-comments/no-enum-member-comments": ["error", { exported: false }]
+"agent-comments/no-enum-member-comments": ["error", { ignores: ["exported"] }]
+```
+
+### `message`
+
+Agents read the message in their tool output and people in their editor, so use it to say what your codebase does instead, such as where the docs belong.
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment on an enum member. Make its name say it.
+
+```js
+"agent-comments/no-enum-member-comments": ["error", { message: "Name the member so it needs no comment." }]
 ```

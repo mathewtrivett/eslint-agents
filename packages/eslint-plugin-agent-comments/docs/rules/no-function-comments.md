@@ -34,10 +34,24 @@ function roundToCents(value: number) {}
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
-### `exported`
+### `ignores`
 
-`true` reports only declarations the module exports; `false` only those it does not. A declaration counts as exported when it is declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`. Leave it out to report both.
+Ignore comments on functions with any of these traits, and report the rest. Prefix a trait with `!` to match declarations without it. Leave it out to report every function.
+
+- `"exported"`: the module exports the function. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
 
 ```js
-"agent-comments/no-function-comments": ["error", { exported: false }]
+"agent-comments/no-function-comments": ["error", { ignores: ["exported"] }]
+```
+
+### `message`
+
+Agents read the message in their tool output and people in their editor, so use it to say what your codebase does instead, such as where the docs belong.
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment on a function. Make its name and parameters say it, or document the interface it implements.
+
+```js
+"agent-comments/no-function-comments": ["error", { message: "Only exported functions are documented." }]
 ```

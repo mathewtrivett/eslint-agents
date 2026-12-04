@@ -25,11 +25,11 @@ ruleTester.run("no-class-member-comments", noClassMemberComments, {
     "class Store {\n  read() {}\n}",
     {
       code: "class Store {\n  /** Reads. */\n  read() {}\n}\nexport default Store;",
-      options: [{ exported: false }],
+      options: [{ ignores: ["exported"] }],
     },
     {
       code: "export class Store {\n  /** Reads. */\n  read() {}\n}",
-      options: [{ implements: true }],
+      options: [{ ignores: ["!implements"] }],
     },
   ],
   invalid: [
@@ -39,39 +39,37 @@ ruleTester.run("no-class-member-comments", noClassMemberComments, {
     },
     {
       code: store,
-      options: [
-        {
-          implements: true,
-          accessibility: ["public"],
-          static: false,
-          kind: ["method", "get", "set", "property"],
-        },
-      ],
+      options: [{ ignores: ["!implements", "protected", "private", "static", "constructor"] }],
       errors: [12, 14].map((line) => ({ messageId: "comment" as const, line })),
     },
     {
       code: store,
-      options: [{ accessibility: ["private", "protected"] }],
+      options: [{ ignores: ["!static"] }],
+      errors: [{ messageId: "comment", line: 4 }],
+    },
+    {
+      code: store,
+      options: [{ ignores: ["public"] }],
       errors: [6, 8, 10].map((line) => ({ messageId: "comment" as const, line })),
     },
     {
       code: store,
-      options: [{ kind: ["constructor"] }],
+      options: [{ ignores: ["!constructor"] }],
       errors: [{ messageId: "comment", line: 2 }],
     },
     {
       code: "export const store = class implements Store {\n  // Reads.\n  read() {}\n};",
-      options: [{ implements: true }],
+      options: [{ ignores: ["!implements"] }],
       errors: [{ messageId: "comment", line: 2 }],
     },
     {
       code: "class Store {\n  /** Reads. */\n  read() {}\n}\nexport class Cache {\n  /** Gets. */\n  get() {}\n}",
-      options: [{ exported: false }],
+      options: [{ ignores: ["exported"] }],
       errors: [{ messageId: "comment", line: 2 }],
     },
     {
       code: "export const Store = class {\n  /** Reads. */\n  read() {}\n};\nconst Cache = class {\n  /** Gets. */\n  get() {}\n};",
-      options: [{ exported: true }],
+      options: [{ ignores: ["!exported"] }],
       errors: [{ messageId: "comment", line: 2 }],
     },
     {

@@ -33,35 +33,32 @@ export class PostgresStore implements Store {
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
-### `exported`
+### `ignores`
 
-`true` reports only members of classes the module exports; `false` only members of classes it does not. Exported means declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`. Leave it out to report both.
+Ignore comments on members with any of these traits, and report the rest. Prefix a trait with `!` to match declarations without it. Leave it out to report every member.
 
-A member of a class expression belongs to the variable the class is assigned to; a class expression anywhere else counts as not exported.
-
-### `implements`
-
-`true` reports only members of classes with an `implements` clause; `false` only members of classes without one.
-
-### `accessibility`
-
-Only members with one of these accessibilities: any of `"public"`, `"protected"` and `"private"`. A member with no modifier is `public`, and a `#private` member is `private`.
-
-### `static`
-
-`true` reports only `static` members; `false` only instance members.
-
-### `kind`
-
-Only members of these kinds: any of `"constructor"`, `"method"`, `"get"`, `"set"` and `"property"`. Accessor properties (`accessor x`) are `"property"`.
+- `"exported"`: the module exports the class the member belongs to. A member of a class expression takes this from the variable the class is assigned to; anywhere else it is not exported. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`.
+- `"implements"`: the class the member belongs to has an `implements` clause.
+- `"static"`: the member is `static`.
+- `"public"`, `"protected"` or `"private"`: the member's accessibility. A member with no modifier is `public`, and a `#private` member is `private`.
+- The kind of member: `"constructor"`, `"method"`, `"get"`, `"set"` or `"property"`. Accessor properties (`accessor x`) are `"property"`.
 
 ```js
 "agent-comments/no-class-member-comments": ["error", {
-  implements: true,
-  accessibility: ["public"],
-  static: false,
-  kind: ["method", "get", "set", "property"],
+  ignores: ["!implements", "protected", "private", "static", "constructor"],
 }]
 ```
 
-With those options the rule reports comments on the members that implement the class's interface, and allows them on the constructor, static members and members only the class uses.
+With those options the rule reports comments on the members that implement the class's interface, and ignores them on the constructor, static members, members only the class uses, and members of classes with no interface.
+
+### `message`
+
+Agents read the message in their tool output and people in their editor, so use it to say what your codebase does instead, such as where the docs belong.
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment on a class member. Make its name say it, or document the interface the class implements.
+
+```js
+"agent-comments/no-class-member-comments": ["error", { message: "Document the interface method instead." }]
+```

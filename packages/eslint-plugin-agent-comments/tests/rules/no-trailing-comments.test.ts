@@ -10,6 +10,11 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     { code: "const a = 1; // seconds", options: [{ commentTypes: ["block", "jsdoc"] }] },
   ],
   invalid: [
+    {
+      code: "const a = 1; // seconds",
+      options: [{ message: "Name the unit in the variable." }],
+      errors: [{ messageId: "custom", data: { message: "Name the unit in the variable." } }],
+    },
     { code: "const timeout = 30; // seconds", errors: [{ messageId: "comment" }] },
     { code: "call(/* retries */ 3);", errors: [{ messageId: "comment" }] },
     {

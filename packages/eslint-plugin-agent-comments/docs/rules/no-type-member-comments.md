@@ -40,18 +40,27 @@ export interface Row {
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.
 
-### `exported`
+### `ignores`
 
-`true` reports only members of interfaces and type aliases the module exports; `false` only members of interfaces and type aliases it does not. Exported means declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`. Leave it out to report both.
+Ignore comments on type members with any of these traits, and report the rest. Prefix a trait with `!` to match declarations without it. Leave it out to report every type member.
 
-A member of an object type nested inside a type alias belongs to that alias. A member of an inline object type outside any interface or type alias, such as a parameter's type, matches only when `exported` is left out.
-
-### `kind`
-
-Only members of these kinds: any of `"property"`, `"method"`, `"get"`, `"set"`, `"call"`, `"construct"` and `"index"`.
+- `"exported"`: the module exports the declaration the member belongs to. It counts as exported when declared with `export` or `export default`, or exported later with `export { name }`, `export default name` or `export =`. That declaration is the interface or type alias the member is in, nested object types included. For an object type written elsewhere, such as a parameter's type, it is the module-level function, variable or class the type is written in. An object type inside a body belongs to no declaration, so it is not exported.
+- The kind of member: `"property"`, `"method"`, `"get"`, `"set"`, `"call"`, `"construct"` or `"index"`.
 
 ```js
-"agent-comments/no-type-member-comments": ["error", { exported: false }]
+"agent-comments/no-type-member-comments": ["error", { ignores: ["exported"] }]
 ```
 
-With that option the rule allows comments on the members of exported interfaces and type aliases, which document a module's contract, and reports them everywhere else.
+With that option the rule ignores comments on the members of exported interfaces and type aliases, and of the object types in exported functions' signatures, which document a module's contract, and reports them everywhere else.
+
+### `message`
+
+Agents read the message in their tool output and people in their editor, so use it to say what your codebase does instead, such as where the docs belong.
+
+The message to report in place of the rule's own, which is:
+
+> Remove this comment on a type member. Make its name say it.
+
+```js
+"agent-comments/no-type-member-comments": ["error", { message: "Name the property so it needs no comment." }]
+```

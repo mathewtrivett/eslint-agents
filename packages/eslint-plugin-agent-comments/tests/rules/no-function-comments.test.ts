@@ -5,17 +5,31 @@ ruleTester.run("no-function-comments", noFunctionComments, {
   valid: [
     "function add() {}",
     "const a = 1;\n// a divider\n\nfunction add() {}",
-    { code: "/** Adds. */\nexport function add() {}", options: [{ exported: false }] },
-    { code: "/** Adds. */\nfunction add() {}\nexport { add };", options: [{ exported: false }] },
+    { code: "/** Adds. */\nexport function add() {}", options: [{ ignores: ["exported"] }] },
+    {
+      code: "/** Adds. */\nfunction add() {}\nexport { add };",
+      options: [{ ignores: ["exported"] }],
+    },
     {
       code: "/** Adds. */\nfunction add() {}\nexport default add;",
-      options: [{ exported: false }],
+      options: [{ ignores: ["exported"] }],
     },
-    { code: "/** Adds. */\nfunction add() {}", options: [{ exported: true }] },
+    { code: "/** Adds. */\nfunction add() {}", options: [{ ignores: ["!exported"] }] },
     { code: "// Adds.\nfunction add() {}", options: [{ commentTypes: ["jsdoc"] }] },
     "/** A limit. */\nconst limit = 3;",
   ],
   invalid: [
+    {
+      code: "/** Adds. */\nfunction add() {}\n/** Subtracts. */\nexport function subtract() {}",
+      options: [{ ignores: ["exported"], message: "Only exported functions are documented." }],
+      errors: [
+        {
+          messageId: "custom",
+          data: { message: "Only exported functions are documented." },
+          line: 1,
+        },
+      ],
+    },
     { code: "/** Adds. */\nfunction add() {}", errors: [{ messageId: "comment" }] },
     { code: "// Adds.\nexport function add() {}", errors: [{ messageId: "comment" }] },
     {
@@ -42,12 +56,12 @@ ruleTester.run("no-function-comments", noFunctionComments, {
     },
     {
       code: "/** Adds. */\nfunction add() {}\n/** Subtracts. */\nexport function subtract() {}",
-      options: [{ exported: false }],
+      options: [{ ignores: ["exported"] }],
       errors: [{ messageId: "comment", line: 1 }],
     },
     {
       code: "/** Adds. */\nexport function add() {}",
-      options: [{ exported: true }],
+      options: [{ ignores: ["!exported"] }],
       errors: [{ messageId: "comment" }],
     },
   ],

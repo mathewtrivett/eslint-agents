@@ -28,16 +28,18 @@ const code = [
 ].join("\n");
 
 javascriptTester.run("no-class-comments (JavaScript)", noClassComments, {
-  valid: [{ code, options: [{ implements: true }] }],
-  invalid: [{ code, options: [{ exported: true }], errors: [{ messageId: "comment", line: 1 }] }],
+  valid: [{ code, options: [{ ignores: ["!implements"] }] }],
+  invalid: [
+    { code, options: [{ ignores: ["!exported"] }], errors: [{ messageId: "comment", line: 1 }] },
+  ],
 });
 
 javascriptTester.run("no-class-member-comments (JavaScript)", noClassMemberComments, {
-  valid: [{ code, options: [{ implements: true }] }],
+  valid: [{ code, options: [{ ignores: ["!implements"] }] }],
   invalid: [
     {
       code,
-      options: [{ accessibility: ["private"] }],
+      options: [{ ignores: ["!private"] }],
       errors: [{ messageId: "comment", line: 5 }],
     },
   ],

@@ -50,4 +50,19 @@ describe("configs", () => {
       });
     }
   }
+
+  for (const { version, ESLint } of versions) {
+    it(`a preset and a plugins entry share one plugin in ESLint ${version}`, async () => {
+      const eslint = new ESLint({
+        overrideConfigFile: true,
+        overrideConfig: [
+          { files: ["**/*.ts"], languageOptions: { parser: tsParser } },
+          agentComments.configs.recommended,
+          { plugins: { "agent-comments": agentComments } },
+        ],
+      });
+      const [result] = await eslint.lintText(code, { filePath: "src/fixture.ts" });
+      expect(result?.messages.map((message) => message.line)).toEqual([5, 6, 9]);
+    });
+  }
 });

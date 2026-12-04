@@ -21,6 +21,8 @@ const base = {
   rules: rules as unknown as ESLintRules,
 } satisfies ESLint.Plugin;
 
-const plugin: ESLint.Plugin & { configs: Configs } = { ...base, configs: createConfigs(base) };
+const plugin: ESLint.Plugin & { configs: Configs } = Object.assign(base, {
+  configs: createConfigs(base),
+});
 
 export default plugin;

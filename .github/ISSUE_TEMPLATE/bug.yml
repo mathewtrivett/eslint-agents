@@ -1,0 +1,43 @@
+name: Bug
+description: A rule, the hook or the ratchet action does something wrong, crashes or rejects a valid config.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - eslint-plugin-agent-comments
+        - agent-comments-hook
+        - ratchet action
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The package, ESLint and Node versions.
+      placeholder: eslint-plugin-agent-comments 0.3.0, ESLint 10.16.0, Node 24.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration
+      description: The smallest `eslint.config.js`, hook config or workflow that shows the bug.
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The output or error, copied in full.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true

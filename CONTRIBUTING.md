@@ -1,0 +1,51 @@
+# Contributing
+
+## Setup
+
+The repository is a pnpm workspace. It needs Node `^22.13.0 || >=24`:
+
+```sh
+corepack enable
+pnpm install
+```
+
+The commands are in the [README](README.md#development). Before you open a pull request, run what CI runs:
+
+```sh
+pnpm format:check && pnpm build && pnpm lint && pnpm typecheck && pnpm test && pnpm docs:check
+```
+
+A pull request that changes a published package adds a changeset with `pnpm changeset`.
+
+The repository lints itself with its own plugin, so source and tests have no comments. Names carry the meaning.
+
+## Tests
+
+Each package's tests are in its `tests` folder and run with vitest:
+
+```sh
+pnpm --filter eslint-plugin-agent-comments test
+pnpm --filter eslint-plugin-agent-comments exec vitest run tests/rules/no-trailing-comments.test.ts
+```
+
+Rule tests use `ruleTester` from `tests/rule-tester.ts`. Every invalid case lists its `suggestions`, and a case with `fix: true` gives its `output`.
+
+## Adding a rule
+
+In `packages/eslint-plugin-agent-comments`:
+
+1. Read [docs/design.md](packages/eslint-plugin-agent-comments/docs/design.md). A new idea that cuts across declarations is a trait, not a rule.
+2. Add `src/rules/<name>.ts`. A rule for one target uses `createTargetRule` with its `target`, `description`, `message` and the `traits` its `ignores` accepts. The message says what to do instead of the comment, starts with "Remove this" and stays under 200 characters.
+3. Register it in `src/rules/index.ts`.
+4. Add `tests/rules/<name>.test.ts`.
+5. Add `docs/rules/<name>.md` in the shape of the other rule pages, then run `pnpm --filter eslint-plugin-agent-comments docs` to generate its header and the README's rule list.
+
+## Adding a harness adapter
+
+In `packages/agent-comments-hook`:
+
+1. Read the harness's official hook docs: the event that runs after a file edit, its stdin payload, and how a hook's output reaches the model. Cite them in the pull request.
+2. Add `src/harnesses/<harness>.ts` exporting a `Harness`: an `adapter` that reads the event and reports the errors, and an `installation` that `init` merges into the harness's settings file.
+3. Register it in `supportedHarnesses` in `src/harnesses/index.ts`.
+4. Add a fixture event payload in `tests/fixtures/` and cases to `tests/run-hook.test.ts` and `tests/init.test.ts`.
+5. Add an example to `examples/` and a row to `docs/harness-support.md`.

@@ -20,7 +20,7 @@ export interface CommandContext {
 export const usage = [
   "Usage:",
   "  eslint-agents-hook --harness <claude|gemini> [--only <rule-or-namespace>]",
-  "                     [--max-messages <n>]",
+  "                     [--max-messages <n>] [--suppressions-location <path>]",
   "  eslint-agents-hook init [--harness <claude|gemini>]... [--dry-run]",
 ].join("\n");
 
@@ -28,6 +28,7 @@ const argumentOptions = {
   harness: { type: "string", multiple: true },
   only: { type: "string" },
   "max-messages": { type: "string" },
+  "suppressions-location": { type: "string" },
   "dry-run": { type: "boolean" },
   help: { type: "boolean" },
 } as const;
@@ -107,9 +108,11 @@ export async function main(
   const maxMessages = readMaxMessages(values["max-messages"]);
   if (maxMessages === undefined) return usageFailure("--max-messages takes a positive integer.");
 
+  const suppressionsLocation = values["suppressions-location"];
   const options: HookOptions = {
     reportedRules: readReportedRules(values.only),
     maxMessages,
+    ...(suppressionsLocation === undefined ? {} : { suppressionsLocation }),
   };
   const stdin = await context.readStdin();
   return runHook({

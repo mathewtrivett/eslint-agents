@@ -6,8 +6,18 @@ export interface LintError {
 }
 
 export interface FileLinter {
-  lintableFiles(filePaths: readonly string[]): Promise<readonly string[]>;
   lint(filePaths: readonly string[]): Promise<readonly LintError[]>;
 }
 
-export type CreateFileLinter = (projectDir: string) => Promise<FileLinter>;
+export interface LinterOptions {
+  readonly suppressionsLocation?: string;
+}
+
+export type CreatedLinter =
+  | { readonly created: true; readonly linter: FileLinter }
+  | { readonly created: false; readonly reason: string };
+
+export type CreateFileLinter = (
+  projectDir: string,
+  options: LinterOptions,
+) => Promise<CreatedLinter>;

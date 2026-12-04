@@ -3,8 +3,8 @@ import { formatFeedback, isReported } from "./feedback.js";
 import type { Harness } from "./harness.js";
 import type { HookOptions } from "./hook-options.js";
 import { describeError, parseJson } from "./json.js";
-import type { CreateFileLinter } from "./lint/file-linter.js";
-import type { Environment } from "./tool-event.js";
+import type { CreateFileLinter, LinterOptions } from "./lint/file-linter.js";
+import { type Environment, isInside } from "./tool-event.js";
 
 export interface HookRun {
   readonly harness: Harness;
@@ -13,6 +13,11 @@ export interface HookRun {
   readonly options: HookOptions;
   readonly createLinter: CreateFileLinter;
 }
+
+const linterOptions = (options: HookOptions): LinterOptions =>
+  options.suppressionsLocation === undefined
+    ? {}
+    : { suppressionsLocation: options.suppressionsLocation };
 
 export async function runHook({
   harness,
@@ -27,14 +32,14 @@ export async function runHook({
   }
   const event = harness.adapter.readEvent(payload.value, env);
   if (event === undefined) return failedOutcome("the hook event on stdin has no cwd.");
-  if (event.filePaths.length === 0) return silentOutcome;
+  const files = event.filePaths.filter((filePath) => isInside(event.projectDir, filePath));
+  if (files.length === 0) return silentOutcome;
 
   try {
-    const linter = await createLinter(event.projectDir);
-    const files = await linter.lintableFiles(event.filePaths);
-    if (files.length === 0) return silentOutcome;
+    const created = await createLinter(event.projectDir, linterOptions(options));
+    if (!created.created) return failedOutcome(created.reason);
 
-    const errors = await linter.lint(files);
+    const errors = await created.linter.lint(files);
     const reported = errors.filter((error) => isReported(error, options.reportedRules));
     if (reported.length === 0) return silentOutcome;
 

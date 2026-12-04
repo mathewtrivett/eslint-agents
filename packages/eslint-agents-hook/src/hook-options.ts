@@ -4,6 +4,7 @@ export type ReportedRules =
 export interface HookOptions {
   readonly reportedRules: ReportedRules;
   readonly maxMessages: number;
+  readonly suppressionsLocation?: string;
 }
 
 export const defaultHookOptions: HookOptions = {

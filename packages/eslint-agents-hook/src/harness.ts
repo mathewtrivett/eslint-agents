@@ -11,7 +11,6 @@ export interface HookInstallation {
   readonly event: string;
   readonly matcher: string;
   handler(binPath: string): Readonly<Record<string, unknown>>;
-  isHandler(entry: unknown): boolean;
 }
 
 export interface Harness {

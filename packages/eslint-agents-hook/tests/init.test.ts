@@ -181,6 +181,10 @@ describe("init", () => {
   it.each([
     ["a field the user added", { ...claudeHandler, timeout: 30 }],
     ["a command the user changed", { type: "command", command: "npx eslint-agents-hook -h" }],
+    [
+      "a different project directory",
+      { type: "command", command: "node ./node_modules/eslint-agents-hook/dist/bin.js" },
+    ],
   ])("leaves a Claude Code hook with %s untouched", async (_, handler) => {
     const settings = { hooks: { PostToolUse: [{ matcher: "Edit", hooks: [handler] }] } };
     const project = await projectWithSettings(".claude/settings.json", settings);
@@ -193,7 +197,10 @@ describe("init", () => {
 
   it.each([
     ["a field the user added", { ...geminiHook.hooks[0], timeout: 5000 }],
-    ["a command the user changed", { name: "eslint-agents-hook", type: "command", command: "x" }],
+    [
+      "a command the user changed",
+      { type: "command", command: "npx eslint-agents-hook --harness gemini" },
+    ],
   ])("leaves a Gemini CLI hook with %s untouched", async (_, handler) => {
     const settings = { hooks: { AfterTool: [{ matcher: "replace", hooks: [handler] }] } };
     const project = await projectWithSettings(".gemini/settings.json", settings);
@@ -202,6 +209,26 @@ describe("init", () => {
 
     expect(outcome.stdout).toBe(".gemini/settings.json already runs eslint-agents-hook.\n");
     await expect(readSettings(project, ".gemini/settings.json")).resolves.toEqual(settings);
+  });
+
+  it.each([
+    ["a name alone", { name: "eslint-agents-hook", type: "command", command: "lint.sh" }],
+    [
+      "a command that only contains the name",
+      { type: "command", command: "my-eslint-agents-hook.sh" },
+    ],
+  ])("adds the hook next to a Gemini CLI hook with %s", async (_, handler) => {
+    const existing = { matcher: "replace", hooks: [handler] };
+    const project = await projectWithSettings(".gemini/settings.json", {
+      hooks: { AfterTool: [existing] },
+    });
+
+    const outcome = await init(project, ["--harness", "gemini"]);
+
+    expect(outcome.stdout).toBe(".gemini/settings.json now runs eslint-agents-hook.\n");
+    await expect(readSettings(project, ".gemini/settings.json")).resolves.toEqual({
+      hooks: { AfterTool: [existing, geminiHook] },
+    });
   });
 
   it("prints the resulting JSON and writes nothing with --dry-run", async () => {

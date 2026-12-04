@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { isAbsolute, relative, resolve } from "node:path";
 
 import { isRecord } from "./json.js";
 
@@ -8,6 +8,11 @@ export interface ToolEvent {
   readonly projectDir: string;
   readonly filePaths: readonly string[];
 }
+
+export const isInside = (directory: string, path: string): boolean => {
+  const fromDirectory = relative(directory, path);
+  return !fromDirectory.startsWith("..") && !isAbsolute(fromDirectory);
+};
 
 export type ReadToolEvent = (payload: unknown, env: Environment) => ToolEvent | undefined;
 

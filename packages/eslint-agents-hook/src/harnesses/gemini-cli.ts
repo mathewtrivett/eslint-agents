@@ -1,7 +1,6 @@
 import { posix } from "node:path";
 
 import type { Harness } from "../harness.js";
-import { isRecord } from "../json.js";
 import { packageName } from "../package-name.js";
 import { readToolInputFilePath } from "../tool-event.js";
 import { additionalContext, reportAs } from "./hook-output.js";
@@ -24,6 +23,5 @@ export const geminiCli: Harness = {
       type: "command",
       command: `node "$${projectDirVariable}/${binPath}" --harness gemini`,
     }),
-    isHandler: (entry) => isRecord(entry) && entry.name === packageName,
   },
 };

@@ -1,6 +1,6 @@
 # eslint-plugin-agent-comments
 
-ESLint rules for the comments coding agents leave behind.
+ESLint rules to control comment bloat.
 
 Each rule bans the comments on one kind of thing: file headers, trailing comments, narration inside function bodies, or a kind of declaration, from functions and variables to class members, enums and type members. Agents, and people, write these comments readily, and they repeat the code or go stale.
 

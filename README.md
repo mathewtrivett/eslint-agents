@@ -10,9 +10,9 @@ ESLint plugins for codebases that coding agents work in.
 
 ## Packages
 
-| Package                                                                 | Description                                               |
-| ----------------------------------------------------------------------- | --------------------------------------------------------- |
-| [`eslint-plugin-agent-comments`](packages/eslint-plugin-agent-comments) | ESLint rules for the comments coding agents leave behind. |
+| Package                                                                 | Description                            |
+| ----------------------------------------------------------------------- | -------------------------------------- |
+| [`eslint-plugin-agent-comments`](packages/eslint-plugin-agent-comments) | ESLint rules to control comment bloat. |
 
 Each package is published to npm on its own, has its own README and changelog, and is versioned independently.
 

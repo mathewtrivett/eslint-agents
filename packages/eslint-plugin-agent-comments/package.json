@@ -1,7 +1,7 @@
 {
   "name": "eslint-plugin-agent-comments",
   "version": "0.2.0",
-  "description": "ESLint rules for the comments coding agents leave behind",
+  "description": "ESLint rules to control comment bloat",
   "keywords": [
     "eslint",
     "eslintplugin",

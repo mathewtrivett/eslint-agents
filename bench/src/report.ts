@@ -1,4 +1,4 @@
-import { EMPTY_TALLY, sumTallies, type CommentTally, type Tallies } from "./tally.js";
+import { EMPTY_TALLY, type CommentTally, type Tallies } from "./tally.js";
 
 export const Metrics = {
   Comments: "comments",
@@ -39,6 +39,17 @@ const measure = (tally: CommentTally, options: ReportOptions): Measures => ({
   tokens: Math.round(tally.characters / options.charactersPerToken),
 });
 
+const NO_MEASURES: Measures = { comments: 0, lines: 0, tokens: 0 };
+
+const addMeasures = (a: Measures, b: Measures): Measures => ({
+  comments: a.comments + b.comments,
+  lines: a.lines + b.lines,
+  tokens: a.tokens + b.tokens,
+});
+
+const sumMeasures = (measures: readonly Measures[]): Measures =>
+  measures.reduce(addMeasures, NO_MEASURES);
+
 export function compareTallies(
   a: Tallies,
   b: Tallies,
@@ -52,8 +63,8 @@ export function compareTallies(
   }));
   const total = {
     category: options.totalLabel,
-    a: measure(sumTallies(a), options),
-    b: measure(sumTallies(b), options),
+    a: sumMeasures(rows.map((row) => row.a)),
+    b: sumMeasures(rows.map((row) => row.b)),
   };
   return [...rows, total];
 }

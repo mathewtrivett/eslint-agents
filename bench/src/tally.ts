@@ -1,3 +1,5 @@
+import type { TSESLint } from "@typescript-eslint/utils";
+
 import type { Category } from "./categories.js";
 
 export interface CommentTally {
@@ -8,20 +10,13 @@ export interface CommentTally {
 
 export type Tallies = ReadonlyMap<string, CommentTally>;
 
-export interface CommentLocation {
-  line: number;
-  column: number;
-  endLine: number;
-  endColumn: number;
-}
+type LocationKey = "line" | "column" | "endLine" | "endColumn";
 
-export interface ReportedMessage {
-  ruleId: string | null;
-  line?: number | undefined;
-  column?: number | undefined;
-  endLine?: number | undefined;
-  endColumn?: number | undefined;
-}
+export type ReportedMessage = Pick<TSESLint.ESLint.LintMessage, "ruleId" | LocationKey>;
+
+export type CommentLocation = {
+  [Key in LocationKey]: NonNullable<TSESLint.ESLint.LintMessage[Key]>;
+};
 
 export interface CategorisedComment {
   category: string;
@@ -35,9 +30,6 @@ const addTallies = (a: CommentTally, b: CommentTally): CommentTally => ({
   lines: a.lines + b.lines,
   characters: a.characters + b.characters,
 });
-
-export const sumTallies = (tallies: Tallies): CommentTally =>
-  [...tallies.values()].reduce(addTallies, EMPTY_TALLY);
 
 const LINE_BREAK = /\r\n|\r|\n/;
 

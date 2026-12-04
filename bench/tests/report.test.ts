@@ -43,6 +43,15 @@ describe("compareTallies", () => {
     expect(rows.map((row) => row.a.tokens)).toEqual([8, 1, 9]);
   });
 
+  it("totals the rounded tokens of the rows, so the total row adds up", () => {
+    const halves = new Map([
+      ["statement", { comments: 1, lines: 1, characters: 2 }],
+      ["trailing", { comments: 1, lines: 1, characters: 2 }],
+    ]);
+    const rows = compareTallies(halves, halves);
+    expect(rows.map((row) => row.a.tokens)).toEqual([1, 1, 2]);
+  });
+
   it("includes a category only one side has", () => {
     const rows = compareTallies(new Map(), b);
     expect(rows.map((row) => row.category)).toEqual(["statement", "trailing", "total"]);

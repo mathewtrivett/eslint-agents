@@ -5,7 +5,7 @@ export interface Category {
   ruleId: string;
 }
 
-const RULES_OUTSIDE_TARGETS: ReadonlySet<string> = new Set(["no-comments"]);
+export const RULE_OUTSIDE_TARGETS = "no-comments";
 
 const categoryName = (ruleName: string): string =>
   ruleName.replace(/^no-/, "").replace(/-comments$/, "");
@@ -13,7 +13,7 @@ const categoryName = (ruleName: string): string =>
 export const PLUGIN_NAMESPACE = agentComments.meta.namespace;
 
 export const CATEGORIES: readonly Category[] = Object.keys(agentComments.rules)
-  .filter((ruleName) => !RULES_OUTSIDE_TARGETS.has(ruleName))
+  .filter((ruleName) => ruleName !== RULE_OUTSIDE_TARGETS)
   .map((ruleName) => ({
     name: categoryName(ruleName),
     ruleId: `${PLUGIN_NAMESPACE}/${ruleName}`,

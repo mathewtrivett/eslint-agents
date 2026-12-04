@@ -15,7 +15,7 @@ The bench is not published.
 
 ## Produce two runs
 
-Copy the fixture twice and install each copy:
+Copy the fixture twice and install each copy. The fixture installs the published `eslint-plugin-agent-comments` from npm, and the report counts with the plugin in this workspace, so the two can be different versions.
 
 ```sh
 mkdir -p bench/runs
@@ -25,7 +25,7 @@ cp -r bench/fixtures/shop bench/runs/with-hook
 (cd bench/runs/with-hook && npm install)
 ```
 
-Install the hook in one copy:
+Install the hook in one copy. The hook is the `agent-comments-hook` package in `packages/agent-comments-hook`:
 
 ```sh
 (cd bench/runs/with-hook && npx agent-comments-hook init --harness claude)
@@ -39,7 +39,7 @@ Start an agent session in each copy. Give it the same task file from `tasks/`, p
 pnpm bench:report -- bench/runs/without-hook bench/runs/with-hook
 ```
 
-The first directory is A and the second is B. Each delta is B minus A. The report prints a markdown table, then the same numbers as CSV in a fenced block. Add `--out <dir>` to write `report.md` and `report.csv` to a directory instead.
+The first directory is A and the second is B. Each delta is B minus A. The total row adds up the rows above it. The report prints a markdown table, then the same numbers as CSV in a fenced block. Add `--out <dir>` to write `report.md` and `report.csv` to a directory instead.
 
 To see what the agent added, compare a run with the untouched fixture: `pnpm bench:report -- bench/fixtures/shop bench/runs/without-hook`.
 
@@ -49,11 +49,11 @@ The report lints every JavaScript and TypeScript file in each directory with the
 
 The directory's own ESLint config is not used, and inline config is off, so an `eslint-disable` comment cannot hide a comment from the count. Directives, such as `eslint-disable` and `@ts-expect-error`, are never counted, because the plugin never reports them.
 
-| Measure  | Definition                                                                                  |
-| -------- | ------------------------------------------------------------------------------------------- |
-| Comments | The number of comments                                                                      |
-| Lines    | The lines each comment spans, summed                                                        |
-| Tokens   | The characters of the comments, delimiters included, divided by 4 and rounded to an integer |
+| Measure  | Definition                                                                                                     |
+| -------- | -------------------------------------------------------------------------------------------------------------- |
+| Comments | The number of comments                                                                                         |
+| Lines    | The lines each comment spans, summed                                                                           |
+| Tokens   | For each category, the characters of its comments, delimiters included, divided by 4 and rounded to an integer |
 
 Four characters per token is a rough average for English text and code. It is an estimate and matches no tokenizer exactly. Change it with `--chars-per-token <n>`.
 

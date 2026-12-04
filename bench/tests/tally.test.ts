@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { categoriseComments, commentText, sumTallies, tallyComments } from "../src/tally.js";
+import { categoriseComments, commentText, tallyComments } from "../src/tally.js";
+
+const STATEMENT = "agent-comments/no-statement-comments";
+const TRAILING = "agent-comments/no-trailing-comments";
 
 const categories = [
-  { name: "statement", ruleId: "agent-comments/no-statement-comments" },
-  { name: "trailing", ruleId: "agent-comments/no-trailing-comments" },
+  { name: "statement", ruleId: STATEMENT },
+  { name: "trailing", ruleId: TRAILING },
 ];
 
 describe("commentText", () => {
@@ -20,6 +23,13 @@ describe("commentText", () => {
       "/* one\n  two */",
     );
   });
+
+  it("slices a comment across CRLF line endings", () => {
+    const source = "/* one\r\n two */\r\na;";
+    expect(commentText(source, { line: 1, column: 1, endLine: 2, endColumn: 8 })).toBe(
+      "/* one\n two */",
+    );
+  });
 });
 
 describe("categoriseComments", () => {
@@ -28,11 +38,17 @@ describe("categoriseComments", () => {
     const comments = categoriseComments(
       source,
       [
-        { ruleId: "agent-comments/no-trailing-comments", line: 1, column: 4, endColumn: 10 },
-        { ruleId: "agent-comments/no-statement-comments", line: 2, column: 1, endColumn: 7 },
-        { ruleId: "no-console", line: 3, column: 1, endColumn: 3 },
-        { ruleId: null, line: 1, column: 1 },
-        { ruleId: "agent-comments/no-trailing-comments" },
+        { ruleId: TRAILING, line: 1, column: 4, endLine: 1, endColumn: 10 },
+        { ruleId: STATEMENT, line: 2, column: 1, endLine: undefined, endColumn: 7 },
+        { ruleId: "no-console", line: 3, column: 1, endLine: 3, endColumn: 3 },
+        { ruleId: null, line: 1, column: 1, endLine: 1, endColumn: 2 },
+        {
+          ruleId: TRAILING,
+          line: undefined,
+          column: undefined,
+          endLine: undefined,
+          endColumn: undefined,
+        },
       ],
       categories,
     );
@@ -56,6 +72,5 @@ describe("tallyComments", () => {
       statement: { comments: 2, lines: 3, characters: 22 },
       trailing: { comments: 0, lines: 0, characters: 0 },
     });
-    expect(sumTallies(tallies)).toEqual({ comments: 2, lines: 3, characters: 22 });
   });
 });

@@ -34,11 +34,13 @@ const lintConfig = (options: CountOptions): TSESLint.FlatConfig.ConfigArray => [
   {
     files: [...options.files],
     languageOptions: { parser: typescriptParser },
-    linterOptions: { reportUnusedDisableDirectives: "off" },
     plugins: { [PLUGIN_NAMESPACE]: agentComments },
     rules: Object.fromEntries(options.categories.map((category) => [category.ruleId, "error"])),
   },
 ];
+
+const sourceOf = async (result: TSESLint.ESLint.LintResult): Promise<string> =>
+  result.source ?? readFile(result.filePath, "utf8");
 
 export async function countComments(
   directory: string,
@@ -61,7 +63,7 @@ export async function countComments(
     results
       .filter((result) => result.messages.some((message) => message.fatal !== true))
       .map(async (result) => {
-        const source = await readFile(result.filePath, "utf8");
+        const source = await sourceOf(result);
         return categoriseComments(source, result.messages, options.categories);
       }),
   );

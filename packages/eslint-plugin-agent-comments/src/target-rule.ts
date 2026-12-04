@@ -43,7 +43,7 @@ export function createTargetRule(definition: TargetRuleDefinition) {
     name: definition.name,
     meta: {
       type: "suggestion",
-      docs: { description: definition.description },
+      docs: { description: definition.description, target: definition.target },
       ...removalMeta(fixable),
       schema: [schemaFor(definition.traits ?? [])],
       defaultOptions: [{}],

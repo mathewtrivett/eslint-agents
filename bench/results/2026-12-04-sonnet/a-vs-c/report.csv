@@ -1,0 +1,14 @@
+category,comments_a_median,comments_a_min,comments_a_max,comments_b_median,comments_b_min,comments_b_max,comments_delta,lines_a_median,lines_a_min,lines_a_max,lines_b_median,lines_b_min,lines_b_max,lines_delta,tokens_a_median,tokens_a_min,tokens_a_max,tokens_b_median,tokens_b_min,tokens_b_max,tokens_delta
+class,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+class-member,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+enum,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+enum-member,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+file-header,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+function,3,2,3,3,3,3,0,11.5,10,12,12,11,14,0.5,131,112,149,137,113,165,6
+namespace,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+statement,7,5,8,4,2,4,-3,7,5,8,4,2,4,-3,100,85,114,58.5,31,65,-41.5
+trailing,0,0,1,0,0,3,0,0,0,1,0,0,3,0,0,0,10,0,0,10,0
+type,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+type-member,2,2,2,0.5,0,2,-1.5,2,2,2,0.5,0,5,-1.5,33.5,24,36,5,0,50,-28.5
+variable,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0,0,21,0,0,20,0
+total,12,10,14,8.5,5,11,-3.5,21,18,22,18,13,21,-3,267.5,234,285,225,158,253,-42.5

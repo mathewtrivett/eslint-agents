@@ -33,6 +33,18 @@ Agents love writing code. They also love writing comments.
 - Comments can go stale.
 - Sometimes agents will read the comments and skip the code.
 
+## Results
+
+The [bench](https://github.com/mathewtrivett/eslint-agents/tree/main/bench) gives Claude Sonnet six coding tasks on a small TypeScript project and counts the comments it adds. Six runs of each setup:
+
+| Setup                                                                                                                                                       | Comments added, median (lowest–highest) |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------: |
+| No comment rules                                                                                                                                            |                              12 (10–14) |
+| The comment rules in a config the agent can read, no hook                                                                                                   |                              8.5 (5–11) |
+| The comment rules, checked after every edit by [`eslint-agents-hook`](https://github.com/mathewtrivett/eslint-agents/tree/main/packages/eslint-agents-hook) |                               3.5 (2–5) |
+
+Every run passed its tests, lint and typecheck. With the hook, runs cost about 3% more. The setup and full results are in [bench/results/2026-12-04-sonnet](https://github.com/mathewtrivett/eslint-agents/tree/main/bench/results/2026-12-04-sonnet).
+
 ## Usage
 
 ### Configurations

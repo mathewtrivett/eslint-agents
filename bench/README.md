@@ -38,6 +38,8 @@ pnpm --filter eslint-agents-hook pack --pack-destination "$RUN"
 (cd "$RUN" && node "$REPO/packages/eslint-agents-hook/dist/bin.js" init --harness claude --config agent-lint.config.js)
 ```
 
+A run for a config-only side is the same as one for side B without the `init` step. The agent can read the comment rules in `agent-lint.config.js`, but no hook runs. It separates what the agent does when it sees the rules from what the hook does.
+
 In each run, give the agent every task file from `tasks/`, in order, each in a fresh session. Do nothing else in the session. With Claude Code, from the run's directory:
 
 ```sh
@@ -68,6 +70,10 @@ pnpm bench:count -- "$RUN" --baseline bench/fixtures/shop --out bench.json
 ```
 
 `bench:count` writes the counts of one run as JSON for [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) with `tool: customSmallerIsBetter`. Each entry has `name`, `unit` and `value`. There is one entry per category, named `comments/<category>`, with the number of comments, then `total/comments`, `total/lines` and `total/tokens`. `--baseline` works as in the report. Without `--out`, the JSON goes to stdout.
+
+## Results
+
+Each experiment's scores and setup are in a folder in [results/](results/), named by date and model.
 
 ## How it counts
 

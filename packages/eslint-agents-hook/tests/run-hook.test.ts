@@ -129,19 +129,27 @@ describe("Gemini CLI AfterTool", () => {
     );
   });
 
+  it("writes one JSON object to stdout for errors", async () => {
+    const project = await createFixtureProject({ "src/shipping.js": varShipping });
+    const stdin = await readHookEvent(geminiEvent, project, "src/shipping.js");
+
+    const outcome = await runCommand(["--harness", "gemini"], stdin);
+
+    expect(outcome.exitCode).toBe(0);
+    expect(JSON.parse(outcome.stdout)).toBeTypeOf("object");
+  });
+
   it.each([
-    ["errors", { "src/shipping.js": varShipping }, "src/shipping.js"],
     ["no errors", { "src/shipping.js": cleanShipping }, "src/shipping.js"],
     ["an unlinted file", { "notes.md": "# Notes\n" }, "notes.md"],
     ["a missing file", {}, "src/deleted.js"],
-  ])("writes nothing or one JSON object to stdout for %s", async (_, files, filePath) => {
+  ])("writes nothing to stdout for %s", async (_, files, filePath) => {
     const project = await createFixtureProject(files);
     const stdin = await readHookEvent(geminiEvent, project, filePath);
 
     const outcome = await runCommand(["--harness", "gemini"], stdin);
 
-    expect(outcome.exitCode).toBe(0);
-    expect(outcome.stdout === "" || typeof JSON.parse(outcome.stdout) === "object").toBe(true);
+    expect(outcome).toMatchObject({ exitCode: 0, stdout: "" });
   });
 
   it.each([

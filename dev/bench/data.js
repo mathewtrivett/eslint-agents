@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796508775152,
+  "lastUpdate": 1796508864316,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -377,6 +377,70 @@ window.BENCHMARK_DATA = {
           {
             "name": "total/suppressions",
             "value": 18,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "57106710f9221ae62bf5f9aeab0a408b447c445a",
+          "message": "Report conditionals inside expect",
+          "timestamp": "2026-12-05T22:14:12Z",
+          "tree_id": "576dac41b2a4b7a8b0d34391d0b84feb893f338b",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/57106710f9221ae62bf5f9aeab0a408b447c445a"
+        },
+        "date": 1796508863638,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/agent-types/no-inline-object-types",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/complexity",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines",
+            "value": 4,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines-per-function",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-statements",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/no-restricted-syntax",
+            "value": 1,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/vitest/prefer-each",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 19,
             "unit": "suppressions"
           }
         ]

@@ -18,12 +18,14 @@ export type { IgnoredTrait, Trait } from "./traits.js";
 
 type ESLintRules = NonNullable<ESLint.Plugin["rules"]>;
 
+export type AgentCommentsPlugin = ESLint.Plugin & { configs: Configs };
+
 const base = {
   meta: { name: packageJson.name, version: packageJson.version, namespace: SETTINGS_KEY },
   rules: rules as unknown as ESLintRules,
 } satisfies ESLint.Plugin;
 
-const plugin: ESLint.Plugin & { configs: Configs } = Object.assign(base, {
+const plugin: AgentCommentsPlugin = Object.assign(base, {
   configs: createConfigs(base),
 });
 

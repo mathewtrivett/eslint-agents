@@ -17,6 +17,9 @@
   "packages/eslint-agents-hook/tests/run-hook.test.ts": {
     "max-lines": {
       "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "packages/eslint-plugin-agent-comments/src/classifier.ts": {

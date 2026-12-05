@@ -28,6 +28,18 @@ const sizeAndComplexity = {
   "max-params": ["error", 4],
 };
 
+const singleCaseAssertions = {
+  "no-restricted-syntax": [
+    "error",
+    {
+      selector:
+        "CallExpression[callee.name='expect'] > :matches(ConditionalExpression, LogicalExpression)",
+      message:
+        "Assert one case: narrow with assert() from vitest first, then expect a single value.",
+    },
+  ],
+};
+
 const testSuiteBlocks = {
   "max-lines-per-function": "off",
   "max-statements": "off",
@@ -58,4 +70,5 @@ export default defineConfig(
     files: ["packages/*/src/options.ts"],
     rules: { "agent-comments/no-comments": "off", ...banEverythingExceptTypes },
   },
+  { files: ["**/tests/**"], rules: singleCaseAssertions },
 );

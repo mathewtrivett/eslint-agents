@@ -1,6 +1,6 @@
 {
   "name": "eslint-suppression-burndown",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Shows how a project's ESLint suppressions go down over time, by rule or by file, from the suppressions file's git history",
   "keywords": [
     "eslint",

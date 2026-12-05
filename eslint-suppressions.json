@@ -47,10 +47,5 @@
     "max-lines": {
       "count": 1
     }
-  },
-  "packages/eslint-suppression-burndown/src/history.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
   }
 }

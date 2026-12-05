@@ -19,6 +19,20 @@ A pull request that changes a published package adds a changeset with `pnpm chan
 
 The repository lints itself with `agent-comments/no-comments`, so source and tests have no comments. Names carry the meaning.
 
+## Releasing
+
+Merging a pull request with a changeset updates the "chore: version packages" pull request. Merging that publishes the new versions to npm from the release workflow, with trusted publishing.
+
+npm only takes a trusted publisher for a package that is already on npm, so a new package is published once by hand first:
+
+```sh
+npm login
+pnpm publish:new            # lists the public packages not on npm yet
+pnpm publish:new --publish  # builds and publishes them
+```
+
+Then, on npmjs.com, add a trusted publisher to each new package: GitHub Actions, `mathewtrivett/eslint-agents` and `release.yml`. The script prints the links.
+
 ## Tests
 
 Each package's tests are in its `tests` folder and run with vitest:

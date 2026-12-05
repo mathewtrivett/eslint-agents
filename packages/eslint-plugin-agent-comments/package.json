@@ -7,12 +7,20 @@
     "eslintplugin",
     "eslint-plugin",
     "comments",
+    "code-comments",
+    "no-comments",
+    "comment-bloat",
     "ai",
+    "ai-generated-code",
+    "coding-agents",
     "agents",
     "llm",
     "claude-code",
     "cursor",
-    "codex"
+    "codex",
+    "code-quality",
+    "clean-code",
+    "eslint-agents"
   ],
   "homepage": "https://github.com/mathewtrivett/eslint-agents/tree/main/packages/eslint-plugin-agent-comments#readme",
   "bugs": {

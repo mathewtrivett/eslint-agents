@@ -44,6 +44,7 @@ export default defineConfig(
     rules: {
       ...testSuiteBlocks,
       "vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "expectTypeOf"] }],
+      "vitest/no-conditional-in-test": "error",
       "vitest/prefer-each": "error",
     },
   },

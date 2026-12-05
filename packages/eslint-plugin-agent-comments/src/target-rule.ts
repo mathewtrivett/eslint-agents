@@ -3,6 +3,14 @@ import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 import { createCommentClassifier, type Target } from "./classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "./comment-types.js";
 import { createRule } from "./create-rule.js";
+import {
+  createCommentReporter,
+  isFixableTarget,
+  REMOVE_MESSAGE,
+  REMOVE_MESSAGE_ID,
+  removalMeta,
+  type CommentMessageId,
+} from "./fix.js";
 import { CUSTOM_MESSAGE, messageSchema } from "./messages.js";
 import type { TargetRuleOptions } from "./options.js";
 import { ignoresSchema, isIgnored, type Trait } from "./traits.js";
@@ -30,20 +38,27 @@ const schemaFor = (traits: readonly Trait[]): JSONSchema4 => ({
 });
 
 export function createTargetRule(definition: TargetRuleDefinition) {
-  return createRule<[TargetRuleOptions], "comment" | "custom">({
+  const fixable = isFixableTarget(definition.target);
+  return createRule<[TargetRuleOptions], CommentMessageId>({
     name: definition.name,
     meta: {
       type: "suggestion",
-      docs: { description: definition.description },
+      docs: { description: definition.description, target: definition.target },
+      ...removalMeta(fixable),
       schema: [schemaFor(definition.traits ?? [])],
       defaultOptions: [{}],
-      messages: { comment: definition.message, custom: CUSTOM_MESSAGE },
+      messages: {
+        comment: definition.message,
+        custom: CUSTOM_MESSAGE,
+        [REMOVE_MESSAGE_ID]: REMOVE_MESSAGE,
+      },
     },
     defaultOptions: [{}],
     create(context, [options]) {
       const classifier = createCommentClassifier(context.sourceCode, context.settings);
       const commentTypes = new Set(options.commentTypes ?? ALL_COMMENT_TYPES);
       const ignores = options.ignores ?? [];
+      const reportComment = createCommentReporter(context);
       return {
         "*": classifier.visit,
         "Program:exit"() {
@@ -53,15 +68,7 @@ export function createTargetRule(definition: TargetRuleDefinition) {
               commentTypes.has(commentTypeOf(comment)) &&
               !isIgnored(classification, ignores)
             ) {
-              if (options.message === undefined) {
-                context.report({ loc: comment.loc, messageId: "comment" });
-              } else {
-                context.report({
-                  loc: comment.loc,
-                  messageId: "custom",
-                  data: { message: options.message },
-                });
-              }
+              reportComment({ comment, message: options.message, fixable });
             }
           }
         },

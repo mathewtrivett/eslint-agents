@@ -1,13 +1,18 @@
 {
   "name": "eslint-plugin-agent-comments",
   "version": "0.2.0",
-  "description": "ESLint rules that ban comments by where they sit in the code",
+  "description": "ESLint rules to control comment bloat",
   "keywords": [
     "eslint",
     "eslintplugin",
     "eslint-plugin",
     "comments",
-    "agents"
+    "ai",
+    "agents",
+    "llm",
+    "claude-code",
+    "cursor",
+    "codex"
   ],
   "homepage": "https://github.com/mathewtrivett/eslint-agents/tree/main/packages/eslint-plugin-agent-comments#readme",
   "bugs": {
@@ -53,11 +58,13 @@
     "@typescript-eslint/utils": "^8.74.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.19.0",
     "@typescript-eslint/parser": "^8.74.0",
     "@typescript-eslint/rule-tester": "^8.74.0",
     "eslint": "^10.16.0",
     "eslint-doc-generator": "^3.7.1",
+    "eslint-v9": "npm:eslint@^9.39.5",
     "espree": "^11.2.0",
     "prettier": "^3.4.2",
     "tsup": "^9.0.0",

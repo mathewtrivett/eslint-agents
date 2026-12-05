@@ -1,0 +1,18 @@
+{
+  "session_id": "abc123",
+  "transcript_path": "/home/user/.gemini/tmp/example/chats/session.json",
+  "cwd": "/home/user/project",
+  "hook_event_name": "AfterTool",
+  "timestamp": "2026-12-04T12:00:00.000Z",
+  "tool_name": "replace",
+  "tool_input": {
+    "file_path": "src/widget.js",
+    "old_string": "const a = 1;",
+    "new_string": "const a = 2;",
+    "instruction": "Change the value"
+  },
+  "tool_response": {
+    "llmContent": "Successfully modified file: src/widget.js (1 replacements).",
+    "returnDisplay": "src/widget.js"
+  }
+}

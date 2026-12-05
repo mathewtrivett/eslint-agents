@@ -10,9 +10,10 @@ ESLint plugins for codebases that coding agents work in.
 
 ## Packages
 
-| Package                                                                 | Description                                                                                            |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| [`eslint-plugin-agent-comments`](packages/eslint-plugin-agent-comments) | Rules that ban comments by what they are on, so each set of files allows only the comments you choose. |
+| Package                                                                 | Description                                                                                                 |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [`eslint-plugin-agent-comments`](packages/eslint-plugin-agent-comments) | ESLint rules to control comment bloat.                                                                      |
+| [`eslint-agents-hook`](packages/eslint-agents-hook)                     | A hook for Claude Code and Gemini CLI that lints each file the agent edits and feeds the errors back to it. |
 
 Each package is published to npm on its own, has its own README and changelog, and is versioned independently.
 
@@ -33,18 +34,20 @@ corepack enable
 pnpm install
 ```
 
-| Command           | What it does                                             |
-| ----------------- | -------------------------------------------------------- |
-| `pnpm build`      | Builds every package                                     |
-| `pnpm test`       | Runs every package's tests                               |
-| `pnpm typecheck`  | Type-checks every package                                |
-| `pnpm lint`       | Builds the packages, then lints the repository with them |
-| `pnpm docs:check` | Checks the generated rule docs are up to date            |
-| `pnpm format`     | Formats the repository with Prettier                     |
+| Command                              | What it does                                                  |
+| ------------------------------------ | ------------------------------------------------------------- |
+| `pnpm build`                         | Builds every package                                          |
+| `pnpm test`                          | Runs every package's tests                                    |
+| `pnpm typecheck`                     | Type-checks every package                                     |
+| `pnpm lint`                          | Builds the packages, then lints the repository with them      |
+| `pnpm docs:check`                    | Checks the generated rule docs are up to date                 |
+| `pnpm format`                        | Formats the repository with Prettier                          |
+| `pnpm bench:report -- <dirA> <dirB>` | Compares the comments in two runs of the [bench](bench)       |
+| `pnpm bench:count -- <dir>`          | Counts the comments in one run of the bench as benchmark JSON |
 
 Add `--filter <package>` to run a task for one package, for example `pnpm --filter eslint-plugin-agent-comments test`.
 
-The repository lints itself with its own plugins: every file is linted with `agent-comments/no-comments`, and a package's `src/options.ts` may keep the comments on the option types it exports.
+The repository lints itself with its own plugins: every file is linted with `agent-comments/no-comments`, and a package's `src/options.ts` may keep the comments on the option types it exports. The bench's fixture is left out of linting and formatting, because it is data that holds comments.
 
 ### Adding a package
 

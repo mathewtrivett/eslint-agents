@@ -219,6 +219,8 @@ With `--by file`, there is one entry per file. `--rules` and `--files` narrow it
 
 The charts start at the first run. For the history before that, use the trend above. The benchmark step needs no history, so the checkout can be shallow.
 
+This repository charts its own suppressions this way: [eslint-agents' lint debt](https://mathewtrivett.github.io/eslint-agents/dev/bench/).
+
 ## License
 
 [MIT](LICENSE)

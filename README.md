@@ -44,6 +44,8 @@ Add `--filter <package>` to run a task for one package, for example `pnpm --filt
 
 The repository lints itself with its own plugins: every file is linted with `agent-comments/no-comments` and every source file with `agent-types/no-inline-object-types`, and a package's `src/options.ts` may keep the comments on the option types it exports. The bench's fixture is left out of linting and formatting, because it is data that holds comments.
 
+When a rule is turned on, the violations already there are suppressed in `eslint-suppressions.json`, and [`eslint-suppression-burndown`](packages/eslint-suppression-burndown) charts them going down on each push to `main`: [see the chart](https://mathewtrivett.github.io/eslint-agents/dev/bench/).
+
 ### Adding a package
 
 Create it under `packages/`, give it `build`, `test` and `typecheck` scripts, and turbo picks it up.

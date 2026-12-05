@@ -31,11 +31,15 @@ For one area of the codebase, by file:
 npx eslint-suppression-burndown --files "src/checkout/**" --by file --since 2026-10-01
 ```
 
-For what a branch changes:
+Against a branch, tag or commit:
 
 ```sh
 npx eslint-suppression-burndown --base origin/main
+npx eslint-suppression-burndown --base v1.2.0
+npx eslint-suppression-burndown --base 3f2c1a9
 ```
+
+`--base` takes any git revision. It compares the working tree with the merge base of that revision and `HEAD`, the commit your branch started from. Against a branch, that shows only your branch's changes, as a pull request diff does, even if the branch has moved on. Against a tag or commit your branch contains, the merge base is that commit, so it shows the change since then.
 
 Requires git and Node `^22.13.0 || >=24`. It does not run ESLint.
 
@@ -44,7 +48,7 @@ Requires git and Node `^22.13.0 || >=24`. It does not run ESLint.
 | Option                                 | Default                    | Description                                                                                                                         |
 | -------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `--since <date>`                       | The file's first commit    | Start the trend at this date.                                                                                                       |
-| `--base <revision>`                    |                            | Compare the working tree with its merge base with this revision, instead of showing the trend.                                      |
+| `--base <revision>`                    |                            | A branch, tag or commit. Compare the working tree with its merge base with `HEAD`, instead of showing the trend.                    |
 | `--rules <rule-or-prefix/>`            | Every rule                 | Count only these rules. An entry that ends in `/` is a plugin prefix. Repeat, or separate with commas.                              |
 | `--files <glob>`                       | Every file                 | Count only files that match. Repeat for more.                                                                                       |
 | `--by <rule\|file>`                    | `rule`                     | Group the counts by rule or by file.                                                                                                |
@@ -59,6 +63,7 @@ Requires git and Node `^22.13.0 || >=24`. It does not run ESLint.
 - The line has 20 points, evenly spaced from the start to now. Each point is the total at that time.
 - `--files` globs match the paths as the suppressions file writes them, relative to the directory ESLint runs in.
 - Rows are sorted by change, biggest drop first. With `--base`, only the rows that changed are shown.
+- `--base` reads the file at the merge base of the revision and `HEAD`, not at the revision itself, so changes made on the base branch since yours started don't count.
 
 ## Paying down lint debt with a team
 

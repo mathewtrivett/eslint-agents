@@ -29,7 +29,7 @@ export const usage = [
   "Usage: eslint-suppression-burndown [--since <date> | --base <revision>] [options]",
   "",
   "  --since <date>                      Start the trend at this date. Default: the file's first commit",
-  "  --base <revision>                   Compare the working tree with its merge base with this revision",
+  "  --base <revision>                   A branch, tag or commit. Compare the working tree with its merge base with HEAD",
   "  --rules <rule-or-prefix/>           Count only these rules. Repeat or separate with commas",
   "  --files <glob>                      Count only files that match. Repeat for more",
   "  --by <rule|file>                    Group the counts by rule or by file. Default: rule",

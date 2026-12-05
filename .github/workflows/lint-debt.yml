@@ -19,9 +19,9 @@ jobs:
         with:
           node-version: 24.x
       - if: github.event_name == 'pull_request'
-        run: npx eslint-suppression-burndown --from "origin/$GITHUB_BASE_REF" --changed >> "$GITHUB_STEP_SUMMARY"
+        run: npx --yes eslint-suppression-burndown --from "origin/$GITHUB_BASE_REF" --changed >> "$GITHUB_STEP_SUMMARY"
       - if: github.event_name != 'pull_request'
-        run: npx eslint-suppression-burndown >> "$GITHUB_STEP_SUMMARY"
+        run: npx --yes eslint-suppression-burndown >> "$GITHUB_STEP_SUMMARY"
 
   chart:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24.x
-      - run: npx eslint-suppression-burndown --format benchmark > suppressions.json
+      - run: npx --yes eslint-suppression-burndown --format benchmark > suppressions.json
       - uses: benchmark-action/github-action-benchmark@v1
         with:
           name: ESLint suppressions

@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796500698910,
+  "lastUpdate": 1796502985405,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -23,6 +23,55 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/mathewtrivett/eslint-agents/commit/28b381acfe463df18b6643fd1a204a923c7887cb"
         },
         "date": 1796500698221,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/complexity",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines",
+            "value": 4,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines-per-function",
+            "value": 5,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-statements",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 14,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "86032d5952facbabd282929b8afbae96d38564c4",
+          "message": "Ask for a changeset only when published files change",
+          "timestamp": "2026-12-05T20:36:15Z",
+          "tree_id": "08b8af652d994a9632dfd722eb8b1ab5d056e7a6",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/86032d5952facbabd282929b8afbae96d38564c4"
+        },
+        "date": 1796502984944,
         "tool": "customSmallerIsBetter",
         "benches": [
           {

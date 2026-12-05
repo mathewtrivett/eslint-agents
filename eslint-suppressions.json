@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "packages/eslint-agents-hook/src/install/init-hooks.ts": {
-    "max-statements": {
-      "count": 1
-    }
-  },
   "packages/eslint-agents-hook/tests/init.test.ts": {
     "max-lines": {
       "count": 1

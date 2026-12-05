@@ -14,6 +14,7 @@ ESLint plugins for codebases that coding agents work in.
 | Package                                                                 | Description                                                                                                 |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | [`eslint-plugin-agent-comments`](packages/eslint-plugin-agent-comments) | ESLint rules to control comment bloat.                                                                      |
+| [`eslint-plugin-agent-types`](packages/eslint-plugin-agent-types)       | ESLint rules for the types coding agents write.                                                             |
 | [`eslint-agents-hook`](packages/eslint-agents-hook)                     | A hook for Claude Code and Gemini CLI that lints each file the agent edits and feeds the errors back to it. |
 | [`eslint-suppression-burndown`](packages/eslint-suppression-burndown)   | Shows ESLint's bulk suppressions going down over time, by rule or by file, from git history.                |
 
@@ -41,7 +42,7 @@ pnpm install
 
 Add `--filter <package>` to run a task for one package, for example `pnpm --filter eslint-plugin-agent-comments test`.
 
-The repository lints itself with its own plugins: every file is linted with `agent-comments/no-comments`, and a package's `src/options.ts` may keep the comments on the option types it exports. The bench's fixture is left out of linting and formatting, because it is data that holds comments.
+The repository lints itself with its own plugins: every file is linted with `agent-comments/no-comments` and every source file with `agent-types/no-inline-object-types`, and a package's `src/options.ts` may keep the comments on the option types it exports. The bench's fixture is left out of linting and formatting, because it is data that holds comments.
 
 ### Adding a package
 

@@ -1,6 +1,6 @@
 {
   "name": "eslint-agents-hook",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A coding agent hook that lints each file the agent edits and feeds the ESLint errors back to it",
   "keywords": [
     "eslint",

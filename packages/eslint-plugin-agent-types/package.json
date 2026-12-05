@@ -10,6 +10,8 @@
     "types",
     "type-literal",
     "inline-types",
+    "inline-object-types",
+    "no-inline-object-types",
     "named-types",
     "interfaces",
     "type-aliases",

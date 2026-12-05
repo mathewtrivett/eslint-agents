@@ -1,9 +1,9 @@
-import { preferNamedTypes } from "../../src/rules/prefer-named-types.js";
+import { noInlineObjectTypes } from "../../src/rules/no-inline-object-types.js";
 import { ruleTester } from "../rule-tester.js";
 
 const inline = { messageId: "inline" } as const;
 
-ruleTester.run("prefer-named-types", preferNamedTypes, {
+ruleTester.run("no-inline-object-types", noInlineObjectTypes, {
   valid: [
     "interface Point { x: number; y: number }",
     "type Point = { x: number; y: number };",

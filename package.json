@@ -31,6 +31,7 @@
     "eslint": "^10.16.0",
     "eslint-agents-hook": "workspace:*",
     "eslint-plugin-agent-comments": "workspace:*",
+    "eslint-plugin-agent-types": "workspace:*",
     "eslint-plugin-eslint-plugin": "^7.6.2",
     "prettier": "^3.4.2",
     "turbo": "^2.11.13",

@@ -1,7 +1,7 @@
 import { AST_NODE_TYPES, type TSESTree } from "@typescript-eslint/utils";
 
 import { createRule } from "../create-rule.js";
-import type { PreferNamedTypesOptions } from "../options.js";
+import type { NoInlineObjectTypesOptions } from "../options.js";
 
 type MessageId = "inline" | "custom";
 
@@ -20,12 +20,12 @@ const isInsideNamedOrOuterType = (node: TSESTree.TSTypeLiteral): boolean => {
   return false;
 };
 
-export const preferNamedTypes = createRule<[PreferNamedTypesOptions], MessageId>({
-  name: "prefer-named-types",
+export const noInlineObjectTypes = createRule<[NoInlineObjectTypesOptions], MessageId>({
+  name: "no-inline-object-types",
   meta: {
     type: "suggestion",
     docs: {
-      description: "Require object types to be declared as a named interface or type alias",
+      description: "Disallow object types written inline, outside a named interface or type alias",
     },
     schema: [
       {

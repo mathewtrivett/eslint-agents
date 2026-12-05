@@ -206,6 +206,9 @@ importers:
       eslint-plugin-agent-comments:
         specifier: workspace:*
         version: link:packages/eslint-plugin-agent-comments
+      eslint-plugin-agent-types:
+        specifier: workspace:*
+        version: link:packages/eslint-plugin-agent-types
       eslint-plugin-eslint-plugin:
         specifier: ^7.6.2
         version: 7.6.2(eslint@10.16.0)

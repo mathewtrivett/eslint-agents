@@ -1,5 +1,5 @@
-/** The options of `prefer-named-types`. */
-export interface PreferNamedTypesOptions {
+/** The options of `no-inline-object-types`. */
+export interface NoInlineObjectTypesOptions {
   /** The message to report in place of the rule's own. */
   message?: string;
 }

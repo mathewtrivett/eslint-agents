@@ -1,5 +1,5 @@
-import { preferNamedTypes } from "./prefer-named-types.js";
+import { noInlineObjectTypes } from "./no-inline-object-types.js";
 
 export const rules = {
-  "prefer-named-types": preferNamedTypes,
+  "no-inline-object-types": noInlineObjectTypes,
 };

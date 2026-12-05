@@ -33,7 +33,7 @@ describe("configs", () => {
       });
       const [result] = await eslint.lintText(code, { filePath: "src/fixture.ts" });
       expect(result?.messages.map(({ ruleId, line }) => ({ ruleId, line }))).toEqual([
-        { ruleId: "agent-types/prefer-named-types", line: 6 },
+        { ruleId: "agent-types/no-inline-object-types", line: 6 },
       ]);
     });
   }

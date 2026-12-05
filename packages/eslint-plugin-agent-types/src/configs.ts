@@ -3,7 +3,7 @@ import type { ESLint, Linter } from "eslint";
 import { PLUGIN_NAMESPACE } from "./settings.js";
 
 const recommendedRules: Linter.RulesRecord = {
-  [`${PLUGIN_NAMESPACE}/prefer-named-types`]: "error",
+  [`${PLUGIN_NAMESPACE}/no-inline-object-types`]: "error",
 };
 
 export type Configs = Record<"recommended", Linter.Config>;

@@ -22,8 +22,9 @@ const versions = [
 ];
 
 describe("configs", () => {
-  for (const { version, ESLint } of versions) {
-    it(`recommended reports inline object types in ESLint ${version}`, async () => {
+  it.each(versions)(
+    "recommended reports inline object types in ESLint $version",
+    async ({ ESLint }) => {
       const eslint = new ESLint({
         overrideConfigFile: true,
         overrideConfig: [
@@ -35,6 +36,6 @@ describe("configs", () => {
       expect(result?.messages.map(({ ruleId, line }) => ({ ruleId, line }))).toEqual([
         { ruleId: "agent-types/no-inline-object-types", line: 6 },
       ]);
-    });
-  }
+    },
+  );
 });

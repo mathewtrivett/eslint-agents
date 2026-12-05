@@ -16,7 +16,7 @@ The hook reports the errors from whatever rules `eslint.config.js` turns on. Req
 [`eslint-plugin-agent-comments`](../eslint-plugin-agent-comments) bans comments by what they are on. With its rules on, an agent that writes a comment gets this back after the edit:
 
 ```text
-src/shipping.js:2 agent-comments/no-comments Comments are not allowed here.
+src/shipping.js:2 agent-comments/no-comments Remove this comment. If the intent is unclear, rename the identifier or extract a function.
 ```
 
 To report only that plugin's rules, pass `--only agent-comments` in the hook's command. In `AGENTS.md`, tell the agent to fix these errors by removing the comment, or by renaming the code so the name says what the comment said.

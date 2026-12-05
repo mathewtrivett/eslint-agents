@@ -234,7 +234,9 @@ describe("which errors are reported", () => {
     const outcome = await runCommand(["--harness", "claude", "--only", "agent-comments"], stdin);
 
     expect(outcome).toEqual(
-      blockReason("src/shipping.js:3 agent-comments/no-comments Comments are not allowed here."),
+      blockReason(
+        "src/shipping.js:3 agent-comments/no-comments Remove this comment. If the intent is unclear, rename the identifier or extract a function.",
+      ),
     );
   });
 

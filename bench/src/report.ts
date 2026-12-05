@@ -1,5 +1,6 @@
 import { sumCounts } from "./counts.js";
-import { EMPTY_TALLY, type CommentTally, type Tallies } from "./tally.js";
+import { spreadOf, type Spread } from "./spread.js";
+import type { CommentTally, Tallies } from "./tally.js";
 
 export const Metrics = {
   Comments: "comments",
@@ -13,10 +14,12 @@ const METRICS: readonly Metric[] = Object.values(Metrics);
 
 export type Measures = Record<Metric, number>;
 
+export type Spreads = Record<Metric, Spread>;
+
 export interface ReportRow {
   category: string;
-  a: Measures;
-  b: Measures;
+  a: Spreads;
+  b: Spreads;
 }
 
 export interface ReportOptions {
@@ -29,10 +32,17 @@ export const DEFAULT_REPORT_OPTIONS: ReportOptions = {
   totalLabel: "total",
 };
 
-export interface RunLabels {
-  a: string;
-  b: string;
+export interface ReportLabels {
+  a: readonly string[];
+  b: readonly string[];
+  baseline: string | undefined;
 }
+
+const byMetric = <Value>(valueOf: (metric: Metric) => Value): Record<Metric, Value> => ({
+  [Metrics.Comments]: valueOf(Metrics.Comments),
+  [Metrics.Lines]: valueOf(Metrics.Lines),
+  [Metrics.Tokens]: valueOf(Metrics.Tokens),
+});
 
 const measure = (tally: CommentTally, options: ReportOptions): Measures => ({
   comments: tally.comments,
@@ -45,26 +55,42 @@ const NO_MEASURES: Measures = { comments: 0, lines: 0, tokens: 0 };
 const sumMeasures = (measures: readonly Measures[]): Measures =>
   sumCounts(METRICS, NO_MEASURES, measures);
 
-export function compareTallies(
-  a: Tallies,
-  b: Tallies,
+export function measureRun(
+  tallies: Tallies,
   options: ReportOptions = DEFAULT_REPORT_OPTIONS,
-): ReportRow[] {
-  const categories = [...new Set([...a.keys(), ...b.keys()])];
-  const rows = categories.map((category) => ({
+): Map<string, Measures> {
+  const categories = [...tallies].map(([category, tally]): [string, Measures] => [
     category,
-    a: measure(a.get(category) ?? EMPTY_TALLY, options),
-    b: measure(b.get(category) ?? EMPTY_TALLY, options),
-  }));
-  const total = {
-    category: options.totalLabel,
-    a: sumMeasures(rows.map((row) => row.a)),
-    b: sumMeasures(rows.map((row) => row.b)),
-  };
-  return [...rows, total];
+    measure(tally, options),
+  ]);
+  const total = sumMeasures(categories.map(([, measures]) => measures));
+  return new Map([...categories, [options.totalLabel, total]]);
 }
 
-const delta = (row: ReportRow, metric: Metric): number => row.b[metric] - row.a[metric];
+const spreadsOf = (runs: readonly ReadonlyMap<string, Measures>[], category: string): Spreads =>
+  byMetric((metric) => spreadOf(runs.map((run) => (run.get(category) ?? NO_MEASURES)[metric])));
+
+export function compareRuns(
+  a: readonly Tallies[],
+  b: readonly Tallies[],
+  options: ReportOptions = DEFAULT_REPORT_OPTIONS,
+): ReportRow[] {
+  const runsA = a.map((tallies) => measureRun(tallies, options));
+  const runsB = b.map((tallies) => measureRun(tallies, options));
+  const measured = new Set([...runsA, ...runsB].flatMap((run) => [...run.keys()]));
+  const categories = [
+    ...[...measured].filter((category) => category !== options.totalLabel),
+    options.totalLabel,
+  ];
+  return categories.map((category) => ({
+    category,
+    a: spreadsOf(runsA, category),
+    b: spreadsOf(runsB, category),
+  }));
+}
+
+const delta = (row: ReportRow, metric: Metric): number =>
+  row.b[metric].median - row.a[metric].median;
 
 const signed = (value: number): string => (value > 0 ? `+${value}` : `${value}`);
 
@@ -72,7 +98,18 @@ const capitalise = (word: string): string => word.charAt(0).toUpperCase() + word
 
 const tableRow = (cells: readonly string[]): string => `| ${cells.join(" | ")} |`;
 
-export function formatMarkdown(rows: readonly ReportRow[], labels: RunLabels): string {
+const cell = (spread: Spread, runs: number): string =>
+  runs === 1 ? `${spread.median}` : `${spread.median} (${spread.min}–${spread.max})`;
+
+const runsLine = (side: string, directories: readonly string[]): string =>
+  `${side}, ${directories.length} ${directories.length === 1 ? "run" : "runs"}: ${directories.map((directory) => `\`${directory}\``).join(", ")}`;
+
+const baselineLines = (baseline: string | undefined): string[] =>
+  baseline === undefined
+    ? []
+    : [`Each run counts only the comments it added over \`${baseline}\`.`, ""];
+
+export function formatMarkdown(rows: readonly ReportRow[], labels: ReportLabels): string {
   const header = [
     "Category",
     ...METRICS.flatMap((metric) => {
@@ -85,17 +122,23 @@ export function formatMarkdown(rows: readonly ReportRow[], labels: RunLabels): s
     tableRow([
       row.category,
       ...METRICS.flatMap((metric) => [
-        `${row.a[metric]}`,
-        `${row.b[metric]}`,
+        cell(row.a[metric], labels.a.length),
+        cell(row.b[metric], labels.b.length),
         signed(delta(row, metric)),
       ]),
     ]),
   );
+  const ranges =
+    labels.a.length > 1 || labels.b.length > 1
+      ? ["Each cell is the median over the runs, with the lowest and highest in brackets.", ""]
+      : [];
   return [
-    `A: \`${labels.a}\``,
+    runsLine("A", labels.a),
     "",
-    `B: \`${labels.b}\``,
+    runsLine("B", labels.b),
     "",
+    ...baselineLines(labels.baseline),
+    ...ranges,
     tableRow(header),
     tableRow(alignment),
     ...body,
@@ -103,15 +146,25 @@ export function formatMarkdown(rows: readonly ReportRow[], labels: RunLabels): s
   ].join("\n");
 }
 
+const SPREAD_KEYS: readonly (keyof Spread)[] = ["median", "min", "max"];
+
 export function formatCsv(rows: readonly ReportRow[]): string {
   const header = [
     "category",
-    ...METRICS.flatMap((metric) => [`${metric}_a`, `${metric}_b`, `${metric}_delta`]),
+    ...METRICS.flatMap((metric) => [
+      ...SPREAD_KEYS.map((key) => `${metric}_a_${key}`),
+      ...SPREAD_KEYS.map((key) => `${metric}_b_${key}`),
+      `${metric}_delta`,
+    ]),
   ];
   const body = rows.map((row) =>
     [
       row.category,
-      ...METRICS.flatMap((metric) => [row.a[metric], row.b[metric], delta(row, metric)]),
+      ...METRICS.flatMap((metric) => [
+        ...SPREAD_KEYS.map((key) => row.a[metric][key]),
+        ...SPREAD_KEYS.map((key) => row.b[metric][key]),
+        delta(row, metric),
+      ]),
     ].join(","),
   );
   return [header.join(","), ...body, ""].join("\n");
@@ -127,13 +180,11 @@ export function benchmarkEntries(
   tallies: Tallies,
   options: ReportOptions = DEFAULT_REPORT_OPTIONS,
 ): BenchmarkEntry[] {
-  const categories = [...tallies].map(([category, tally]) => ({
-    category,
-    measures: measure(tally, options),
-  }));
-  const total = sumMeasures(categories.map(({ measures }) => measures));
+  const run = measureRun(tallies, options);
+  const total = run.get(options.totalLabel) ?? NO_MEASURES;
+  const categories = [...run].filter(([category]) => category !== options.totalLabel);
   return [
-    ...categories.map(({ category, measures }) => ({
+    ...categories.map(([category, measures]) => ({
       name: `${Metrics.Comments}/${category}`,
       unit: Metrics.Comments,
       value: measures.comments,

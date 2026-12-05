@@ -4,9 +4,10 @@ import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { CATEGORIES } from "../src/categories.js";
 import { countComments } from "../src/count.js";
-import { compareTallies } from "../src/report.js";
-import type { Tallies } from "../src/tally.js";
+import { compareRuns } from "../src/report.js";
+import { addedComments, tallyComments, type Tallies } from "../src/tally.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -18,6 +19,11 @@ const project = async (files: Record<string, string>): Promise<string> => {
     await writeFile(join(root, path), contents);
   }
   return root;
+};
+
+const talliesOf = async (root: string): Promise<Tallies> => {
+  const { comments } = await countComments(root);
+  return tallyComments(comments, CATEGORIES);
 };
 
 const commentCount = (tallies: Tallies): number =>
@@ -52,7 +58,8 @@ const source = [
 describe("countComments", () => {
   it("counts each comment once, by the category of the rule that reports it", async () => {
     const root = await project({ "src/cart.ts": source });
-    const { tallies, unparsed } = await countComments(root);
+    const { comments, unparsed } = await countComments(root);
+    const tallies = tallyComments(comments, CATEGORIES);
     expect(unparsed).toEqual([]);
     expect(Object.fromEntries(tallies)).toMatchObject({
       "file-header": { comments: 1, lines: 1, characters: 19 },
@@ -75,7 +82,7 @@ describe("countComments", () => {
         "export const b = 2; // also kept",
       ].join("\n"),
     });
-    const { tallies } = await countComments(root);
+    const tallies = await talliesOf(root);
     expect(commentCount(tallies)).toBe(2);
     expect(tallies.get("trailing")?.comments).toBe(2);
   });
@@ -86,23 +93,23 @@ describe("countComments", () => {
       "src/b.mts": "export const b = 1; // two\n",
       "dist/a.js": "export const a = 1; // built\n",
     });
-    const { tallies } = await countComments(root);
+    const tallies = await talliesOf(root);
     expect(tallies.get("trailing")).toEqual({ comments: 2, lines: 2, characters: 12 });
   });
 
   it("reports files it cannot parse", async () => {
     const root = await project({ "broken.ts": "const = ;\n// lost\n" });
-    const { tallies, unparsed } = await countComments(root);
+    const { comments, unparsed } = await countComments(root);
     expect(unparsed).toHaveLength(1);
     expect(unparsed[0]?.filePath).toBe(join(root, "broken.ts"));
-    expect(tallies.get("statement")?.comments).toBe(0);
+    expect(comments).toEqual([]);
   });
 
   it("leaves out a shebang", async () => {
     const root = await project({
       "bin.js": "#!/usr/bin/env node\n// header\nconsole.log(1);\n",
     });
-    const { tallies } = await countComments(root);
+    const tallies = await talliesOf(root);
     expect(commentCount(tallies)).toBe(1);
     expect(tallies.get("file-header")).toEqual({ comments: 1, lines: 1, characters: 9 });
   });
@@ -111,12 +118,12 @@ describe("countComments", () => {
     const root = await project({
       "a.ts": "export const a = 1;\r\n/* one\r\n   two */\r\nexport const b = 2;\r\n",
     });
-    const { tallies } = await countComments(root);
+    const tallies = await talliesOf(root);
     expect(tallies.get("variable")).toEqual({ comments: 1, lines: 2, characters: 16 });
   });
 });
 
-describe("comparing two directories", () => {
+describe("comparing runs", () => {
   it("counts a file that exists only in B", async () => {
     const shared = "export const a = 1; // one\n";
     const dirA = await project({ "a.ts": shared });
@@ -124,11 +131,37 @@ describe("comparing two directories", () => {
       "a.ts": shared,
       "b.ts": "export function b(): void {\n  // narrate\n}\n",
     });
-    const [countA, countB] = await Promise.all([countComments(dirA), countComments(dirB)]);
-    const rows = compareTallies(countA.tallies, countB.tallies);
+    const [talliesA, talliesB] = await Promise.all([talliesOf(dirA), talliesOf(dirB)]);
+    const rows = compareRuns([talliesA], [talliesB]);
     const row = (category: string) => rows.find((each) => each.category === category);
-    expect(row("trailing")).toMatchObject({ a: { comments: 1 }, b: { comments: 1 } });
-    expect(row("statement")).toMatchObject({ a: { comments: 0 }, b: { comments: 1, lines: 1 } });
-    expect(row("total")).toMatchObject({ a: { comments: 1 }, b: { comments: 2 } });
+    expect(row("trailing")).toMatchObject({
+      a: { comments: { median: 1 } },
+      b: { comments: { median: 1 } },
+    });
+    expect(row("statement")).toMatchObject({
+      a: { comments: { median: 0 } },
+      b: { comments: { median: 1 }, lines: { median: 1 } },
+    });
+    expect(row("total")).toMatchObject({
+      a: { comments: { median: 1 } },
+      b: { comments: { median: 2 } },
+    });
+  });
+
+  it("counts only what a run added over the baseline", async () => {
+    const baseline = await project({ "a.ts": "export const a = 1; // one\n" });
+    const run = await project({
+      "a.ts": "export const a = 1;\n",
+      "b.ts": "export const b = 2; // one\nexport const c = 3; // two\n",
+    });
+    const [baselineCount, runCount] = await Promise.all([
+      countComments(baseline),
+      countComments(run),
+    ]);
+    const tallies = tallyComments(
+      addedComments(runCount.comments, baselineCount.comments),
+      CATEGORIES,
+    );
+    expect(tallies.get("trailing")).toEqual({ comments: 1, lines: 1, characters: 6 });
   });
 });

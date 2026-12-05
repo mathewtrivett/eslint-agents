@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { categoriseComments, commentText, tallyComments } from "../src/tally.js";
+import { addedComments, categoriseComments, commentText, tallyComments } from "../src/tally.js";
 
 const STATEMENT = "agent-comments/no-statement-comments";
 const TRAILING = "agent-comments/no-trailing-comments";
@@ -72,5 +72,36 @@ describe("tallyComments", () => {
       statement: { comments: 2, lines: 3, characters: 22 },
       trailing: { comments: 0, lines: 0, characters: 0 },
     });
+  });
+});
+
+describe("addedComments", () => {
+  it("leaves out each baseline comment once, by its text, whatever its category", () => {
+    const run = [
+      { category: "function", text: "// kept from the baseline" },
+      { category: "statement", text: "// same" },
+      { category: "statement", text: "// same" },
+      { category: "trailing", text: "// new" },
+    ];
+    const baseline = [
+      { category: "statement", text: "// kept from the baseline" },
+      { category: "statement", text: "// same" },
+    ];
+    expect(addedComments(run, baseline)).toEqual([
+      { category: "statement", text: "// same" },
+      { category: "trailing", text: "// new" },
+    ]);
+  });
+
+  it("matches a block comment whose lines were indented again", () => {
+    const run = [{ category: "function", text: "/**\n     * Adds.\n     */" }];
+    const baseline = [{ category: "function", text: "/**\n * Adds.\n */" }];
+    expect(addedComments(run, baseline)).toEqual([]);
+  });
+
+  it("counts an edited comment as added", () => {
+    const run = [{ category: "statement", text: "// two" }];
+    const baseline = [{ category: "statement", text: "// one" }];
+    expect(addedComments(run, baseline)).toEqual(run);
   });
 });

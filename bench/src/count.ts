@@ -5,7 +5,7 @@ import { TSESLint } from "@typescript-eslint/utils";
 import agentComments from "eslint-plugin-agent-comments";
 
 import { CATEGORIES, PLUGIN_NAMESPACE, type Category } from "./categories.js";
-import { categoriseComments, tallyComments, type Tallies } from "./tally.js";
+import { categoriseComments, type CategorisedComment } from "./tally.js";
 
 export interface CountOptions {
   files: readonly string[];
@@ -25,7 +25,7 @@ export interface UnparsedFile {
 }
 
 export interface DirectoryCount {
-  tallies: Tallies;
+  comments: readonly CategorisedComment[];
   unparsed: readonly UnparsedFile[];
 }
 
@@ -72,5 +72,5 @@ export async function countComments(
         return categoriseComments(source, result.messages, options.categories);
       }),
   );
-  return { tallies: tallyComments(commentsPerFile.flat(), options.categories), unparsed };
+  return { comments: commentsPerFile.flat(), unparsed };
 }

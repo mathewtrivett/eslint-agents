@@ -3,12 +3,26 @@
   "version": "0.0.0",
   "description": "A coding agent hook that lints each file the agent edits and feeds the ESLint errors back to it",
   "keywords": [
-    "eslint-agents",
     "eslint",
+    "lint",
+    "linting",
     "hooks",
+    "agent-hooks",
+    "posttooluse",
     "claude-code",
     "gemini-cli",
-    "agents"
+    "coding-agents",
+    "ai-agents",
+    "agents",
+    "ai",
+    "llm",
+    "feedback-loop",
+    "code-quality",
+    "cli",
+    "eslint-agents",
+    "linter",
+    "javascript",
+    "typescript"
   ],
   "homepage": "https://github.com/mathewtrivett/eslint-agents/tree/main/packages/eslint-agents-hook#readme",
   "bugs": {

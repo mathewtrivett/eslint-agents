@@ -23,7 +23,17 @@
     "github-action-benchmark",
     "monorepo",
     "cli",
-    "eslint-agents"
+    "eslint-agents",
+    "incremental",
+    "gradual",
+    "legacy",
+    "suppression",
+    "linting",
+    "linter",
+    "ci",
+    "quality",
+    "javascript",
+    "typescript"
   ],
   "homepage": "https://github.com/mathewtrivett/eslint-agents/tree/main/packages/eslint-suppression-burndown#readme",
   "bugs": {

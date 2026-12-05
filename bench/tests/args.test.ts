@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 
 import { parseCommand } from "../src/args.js";
 
@@ -77,5 +77,27 @@ describe("parseCommand", () => {
     [["count", "runs/a", "--a", "runs/b"]],
   ])("rejects %j", (argv) => {
     expect(parseCommand(argv)).toMatchObject({ ok: false });
+  });
+
+  it.each([[["compare", "--help"]], [["count", "--help"]]])("gives the help for %j", (argv) => {
+    const parsed = parseCommand(argv);
+    expect(parsed).toMatchObject({ ok: false, exitCode: 0 });
+    assert(!parsed.ok, "expected help, not a command");
+    expect(parsed.output).toContain("--chars-per-token <n>");
+  });
+
+  it.each([
+    [
+      ["compare", "--a", "runs/a", "--b", "runs/b", "--chars-per-token", "0"],
+      "--chars-per-token needs a positive number.",
+    ],
+    [["compare", "--a", "runs/a"], "required option '--b <dir>' not specified"],
+    [["count", "runs/a", "--a", "runs/b"], "unknown option '--a'"],
+    [["measure"], "unknown command 'measure'"],
+  ])("says what is wrong with %j", (argv, message) => {
+    const parsed = parseCommand(argv);
+    assert(!parsed.ok, "expected an error");
+    expect(parsed.exitCode).toBe(1);
+    expect(parsed.output).toContain(message);
   });
 });

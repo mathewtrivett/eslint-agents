@@ -1,0 +1,82 @@
+{
+  "name": "eslint-suppression-burndown",
+  "version": "0.0.0",
+  "description": "Shows how a project's ESLint suppressions go down over time, by rule or by file, from the suppressions file's git history",
+  "keywords": [
+    "eslint",
+    "eslint-suppressions",
+    "bulk-suppressions",
+    "suppressions",
+    "lint-debt",
+    "technical-debt",
+    "tech-debt",
+    "burndown",
+    "baseline",
+    "ratchet",
+    "incremental-adoption",
+    "legacy-code",
+    "code-quality",
+    "metrics",
+    "trend",
+    "report",
+    "github-actions",
+    "github-action-benchmark",
+    "monorepo",
+    "cli",
+    "eslint-agents",
+    "incremental",
+    "gradual",
+    "legacy",
+    "suppression",
+    "linting",
+    "linter",
+    "ci",
+    "quality",
+    "javascript",
+    "typescript"
+  ],
+  "homepage": "https://github.com/mathewtrivett/eslint-agents/tree/main/packages/eslint-suppression-burndown#readme",
+  "bugs": {
+    "url": "https://github.com/mathewtrivett/eslint-agents/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mathewtrivett/eslint-agents.git",
+    "directory": "packages/eslint-suppression-burndown"
+  },
+  "type": "module",
+  "bin": {
+    "eslint-suppression-burndown": "./dist/bin.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-agent-comments": "workspace:*",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@commander-js/extra-typings": "~15.1.0",
+    "commander": "~15.1.0"
+  }
+}

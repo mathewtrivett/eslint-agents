@@ -1,5 +1,5 @@
 name: Bug
-description: A package or the eslint-suppression-burndown action does something wrong, crashes or rejects a valid config.
+description: A package does something wrong, crashes or rejects a valid config.
 labels: ["bug"]
 body:
   - type: dropdown

@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+
+import { countSuppressions, parseList, parseSuppressions } from "../src/suppressions.js";
+
+const text = JSON.stringify({
+  "src/checkout/pay.ts": {
+    "agent-comments/no-comments": { count: 3 },
+    "no-console": { count: 1 },
+  },
+  "src/cart.ts": { "agent-comments/no-statement-comments": { count: 2 } },
+});
+
+const everything = { rules: [], files: [] };
+
+describe("parseSuppressions", () => {
+  it("reads one entry per file and rule", () => {
+    expect(parseSuppressions(text, "s.json")).toEqual([
+      { file: "src/checkout/pay.ts", rule: "agent-comments/no-comments", count: 3 },
+      { file: "src/checkout/pay.ts", rule: "no-console", count: 1 },
+      { file: "src/cart.ts", rule: "agent-comments/no-statement-comments", count: 2 },
+    ]);
+  });
+
+  it.each([["[]"], ['{"a.ts": 1}'], ['{"a.ts": {"no-var": {"count": -1}}}']])(
+    "rejects %s",
+    (bad) => {
+      expect(() => parseSuppressions(bad, "s.json")).toThrow(/s\.json/);
+    },
+  );
+});
+
+describe("countSuppressions", () => {
+  const suppressions = parseSuppressions(text, "s.json");
+
+  it("adds up the counts of each rule", () => {
+    expect(Object.fromEntries(countSuppressions(suppressions, everything, "rule"))).toEqual({
+      "agent-comments/no-comments": 3,
+      "no-console": 1,
+      "agent-comments/no-statement-comments": 2,
+    });
+  });
+
+  it("adds up the counts of each file", () => {
+    expect(Object.fromEntries(countSuppressions(suppressions, everything, "file"))).toEqual({
+      "src/checkout/pay.ts": 4,
+      "src/cart.ts": 2,
+    });
+  });
+
+  it("counts only the rules named, or the rules of a plugin prefix", () => {
+    const counts = countSuppressions(
+      suppressions,
+      { rules: ["agent-comments/", "no-var"], files: [] },
+      "file",
+    );
+    expect(Object.fromEntries(counts)).toEqual({ "src/checkout/pay.ts": 3, "src/cart.ts": 2 });
+  });
+
+  it("counts only the files that match a glob", () => {
+    const counts = countSuppressions(
+      suppressions,
+      { rules: [], files: ["src/checkout/**"] },
+      "rule",
+    );
+    expect(Object.fromEntries(counts)).toEqual({
+      "agent-comments/no-comments": 3,
+      "no-console": 1,
+    });
+  });
+});
+
+describe("parseList", () => {
+  it("splits on commas, spaces and new lines", () => {
+    expect(parseList("a, b\nc  d,")).toEqual(["a", "b", "c", "d"]);
+  });
+});

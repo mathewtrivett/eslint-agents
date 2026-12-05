@@ -25,21 +25,21 @@ npx eslint-suppression-burndown
 | Total                                |        187 |  48 |   -139 |
 ```
 
-For one area of the codebase, by file:
+## Use cases
 
-```sh
-npx eslint-suppression-burndown --files "src/checkout/**" --by file --since 2026-10-01
-```
+| Question                                    | Command                                                        |
+| ------------------------------------------- | -------------------------------------------------------------- |
+| Is our lint debt going down?                | `npx eslint-suppression-burndown`                              |
+| How did we do since a date?                 | `npx eslint-suppression-burndown --from 2026-11-01`            |
+| How did we do since the last release?       | `npx eslint-suppression-burndown --from v1.2.0`                |
+| What does this branch change?               | `npx eslint-suppression-burndown --from origin/main --changed` |
+| How many of a new rule are left, and where? | `npx eslint-suppression-burndown --rules curly --by file`      |
+| How is one plugin's adoption going?         | `npx eslint-suppression-burndown --rules @typescript-eslint/`  |
+| How is my area doing?                       | `npx eslint-suppression-burndown --files "src/checkout/**"`    |
+| What should I fix next?                     | `npx eslint-suppression-burndown --by file --sort count`       |
+| What are the numbers for a script or chart? | `--format json` or `--format benchmark`                        |
 
-Against a branch, tag or commit:
-
-```sh
-npx eslint-suppression-burndown --base origin/main
-npx eslint-suppression-burndown --base v1.2.0
-npx eslint-suppression-burndown --base 3f2c1a9
-```
-
-`--base` takes any git revision. It compares the working tree with the merge base of that revision and `HEAD`, the commit your branch started from. Against a branch, that shows only your branch's changes, as a pull request diff does, even if the branch has moved on. Against a tag or commit your branch contains, the merge base is that commit, so it shows the change since then.
+`--from` takes a date (`YYYY-MM-DD`) or any git revision: a branch, tag or commit. With a revision, it compares with the merge base of that revision and `HEAD`, the commit your branch started from. Against a branch, that shows only your branch's changes, as a pull request diff does, even if the branch has moved on. Against a tag or commit your branch contains, the merge base is that commit, so it shows the change since then.
 
 Requires git and Node `^22.13.0 || >=24`. It does not run ESLint.
 
@@ -47,10 +47,11 @@ Requires git and Node `^22.13.0 || >=24`. It does not run ESLint.
 
 | Option                                 | Default                    | Description                                                                                                                                          |
 | -------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--since <date>`                       | The file's first commit    | Start the trend at this date.                                                                                                                        |
-| `--base <revision>`                    |                            | A branch, tag or commit. Compare the working tree with its merge base with `HEAD`, instead of showing the trend.                                     |
+| `--from <date\|revision>`              | The file's first commit    | Compare with a date, or with the merge base of a branch, tag or commit and `HEAD`.                                                                   |
 | `--rules <rule-or-prefix/>`            | Every rule                 | Count only these rules. An entry that ends in `/` is a plugin prefix. Repeat, or separate with commas.                                               |
 | `--files <glob>`                       | Every file                 | Count only files that match. Repeat for more.                                                                                                        |
+| `--sort <change\|count>`               | `change`                   | Sort rows by change, biggest drop first, or by the count now, biggest first.                                                                         |
+| `--changed`                            |                            | Show only the rows that changed.                                                                                                                     |
 | `--by <rule\|file>`                    | `rule`                     | Group the counts by rule or by file.                                                                                                                 |
 | `--suppressions-location <path>`       | `eslint-suppressions.json` | The suppressions file, as in ESLint's own flag.                                                                                                      |
 | `--format <markdown\|json\|benchmark>` | `markdown`                 | JSON gives the same numbers, with the trend line as the commits that changed the file. `benchmark` gives the counts now for github-action-benchmark. |
@@ -59,11 +60,10 @@ Requires git and Node `^22.13.0 || >=24`. It does not run ESLint.
 
 - The suppressions file records a count for each file and rule. Each total is the sum of those counts.
 - The trend reads the file at each commit that changed it, following the first parent from `HEAD`. "Now" is the file in the working tree, so uncommitted changes count.
-- With `--since`, the starting counts are the file as it was at that date.
+- With a `--from` date, the starting counts are the file as it was at that date.
+- With a `--from` revision, the starting counts are the file at the merge base of the revision and `HEAD`, not at the revision itself, so changes made on the base branch since yours started don't count.
 - In JSON, the trend line has a point for the start, each commit that changed the file, with its SHA, and now. The Markdown line samples it at 20 evenly spaced times, so gaps between commits show as flat stretches.
 - `--files` globs match the paths as the suppressions file writes them, relative to the directory ESLint runs in.
-- Rows are sorted by change, biggest drop first. With `--base`, only the rows that changed are shown.
-- `--base` reads the file at the merge base of the revision and `HEAD`, not at the revision itself, so changes made on the base branch since yours started don't count.
 
 ## Monorepos
 
@@ -91,7 +91,7 @@ for package in packages/*/; do
 done
 ```
 
-`--base` works in a package too. For charts, give each package its own github-action-benchmark step with its own `name`, so the packages' rules are kept apart.
+`--from` works in a package too. For charts, give each package its own github-action-benchmark step with its own `name`, so the packages' rules are kept apart.
 
 ## Paying down lint debt with a team
 
@@ -136,7 +136,7 @@ jobs:
 On a pull request, show what it changes:
 
 ```yaml
-- run: npx eslint-suppression-burndown --base "origin/$GITHUB_BASE_REF" >> "$GITHUB_STEP_SUMMARY"
+- run: npx eslint-suppression-burndown --from "origin/$GITHUB_BASE_REF" --changed >> "$GITHUB_STEP_SUMMARY"
 ```
 
 To post it as a comment, pass the output to any action that writes pull request comments.

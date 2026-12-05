@@ -24,10 +24,22 @@ export interface SeriesPoint {
   total: number;
 }
 
-const byChangeThenSize = (a: Row, b: Row): number =>
-  a.change - b.change || b.after - a.after || a.name.localeCompare(b.name);
+export const SortOrders = { Change: "change", Count: "count" } as const;
 
-export function compareCounts(before: Counts, after: Counts): Comparison {
+export type SortOrder = (typeof SortOrders)[keyof typeof SortOrders];
+
+const rowOrders: Record<SortOrder, (a: Row, b: Row) => number> = {
+  [SortOrders.Change]: (a, b) =>
+    a.change - b.change || b.after - a.after || a.name.localeCompare(b.name),
+  [SortOrders.Count]: (a, b) =>
+    b.after - a.after || a.change - b.change || a.name.localeCompare(b.name),
+};
+
+export function compareCounts(
+  before: Counts,
+  after: Counts,
+  order: SortOrder = SortOrders.Change,
+): Comparison {
   const names = [...new Set([...before.keys(), ...after.keys()])];
   const rows = names
     .map((name) => {
@@ -35,7 +47,7 @@ export function compareCounts(before: Counts, after: Counts): Comparison {
       const now = after.get(name) ?? 0;
       return { name, before: was, after: now, change: now - was };
     })
-    .toSorted(byChangeThenSize);
+    .toSorted(rowOrders[order]);
   const beforeTotal = totalOf(before);
   const afterTotal = totalOf(after);
   return {

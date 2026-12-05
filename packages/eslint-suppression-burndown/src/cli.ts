@@ -1,9 +1,8 @@
-import { parseArgs } from "node:util";
+import { Command, CommanderError, Option } from "@commander-js/extra-typings";
 
-import { compareCounts, type Point, seriesOf } from "./burndown.js";
-import type { SuppressionHistory } from "./history.js";
+import { compareCounts, type Point, type SortOrder, SortOrders, seriesOf } from "./burndown.js";
+import type { Revision, SuppressionHistory } from "./history.js";
 import { type Burndown, formatBenchmark, formatJson, formatMarkdown } from "./report.js";
-import { fail, type Result, succeed } from "./result.js";
 import {
   type Counts,
   countSuppressions,
@@ -25,93 +24,116 @@ export interface CommandOutcome {
   readonly stderr: string;
 }
 
-export const usage = [
-  "Usage: eslint-suppression-burndown [--since <date> | --base <revision>] [options]",
-  "",
-  "  --since <date>                      Start the trend at this date. Default: the file's first commit",
-  "  --base <revision>                   A branch, tag or commit. Compare the working tree with its merge base with HEAD",
-  "  --rules <rule-or-prefix/>           Count only these rules. Repeat or separate with commas",
-  "  --files <glob>                      Count only files that match. Repeat for more",
-  "  --by <rule|file>                    Group the counts by rule or by file. Default: rule",
-  "  --suppressions-location <path>      The suppressions file. Default: eslint-suppressions.json",
-  "  --format <markdown|json|benchmark>  Default: markdown. benchmark gives the counts now for github-action-benchmark",
-].join("\n");
+const NAME = "eslint-suppression-burndown";
 
 const Formats = { Markdown: "markdown", Json: "json", Benchmark: "benchmark" } as const;
 
-type Format = (typeof Formats)[keyof typeof Formats];
-
 const DEFAULT_SUPPRESSIONS_LOCATION = "eslint-suppressions.json";
 
-const argumentOptions = {
-  since: { type: "string" },
-  base: { type: "string" },
-  rules: { type: "string", multiple: true },
-  files: { type: "string", multiple: true },
-  by: { type: "string" },
-  "suppressions-location": { type: "string" },
-  format: { type: "string" },
-  help: { type: "boolean" },
-} as const;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T.*)?$/;
+
+type From =
+  | { kind: "first-commit" }
+  | { kind: "date"; date: string }
+  | { kind: "revision"; revision: string };
 
 interface Options {
-  mode: { kind: "trend"; since: string | undefined } | { kind: "branch"; base: string };
+  from: From;
   selection: Selection;
   grouping: Grouping;
+  order: SortOrder;
+  changedOnly: boolean;
   location: string;
-  format: Format;
 }
 
-const oneOf = <Value extends string>(
-  values: readonly Value[],
-  value: string | undefined,
-  fallback: Value,
-  option: string,
-): Result<Value> => {
-  if (value === undefined) return succeed(fallback);
-  const found = values.find((each) => each === value);
-  const choices = `${values.slice(0, -1).join(", ")} or ${values.at(-1) ?? ""}`;
-  return found === undefined ? fail(`--${option} takes ${choices}.`) : succeed(found);
-};
+const collect = (value: string, previous: readonly string[]): readonly string[] => [
+  ...previous,
+  value,
+];
 
-function readOptions(argv: readonly string[]): Result<Options | "help"> {
-  let parsed;
-  try {
-    parsed = parseArgs({ args: [...argv], options: argumentOptions, allowPositionals: false });
-  } catch (error) {
-    return fail(error instanceof Error ? error.message : String(error));
+const collectList = (value: string, previous: readonly string[]): readonly string[] => [
+  ...previous,
+  ...parseList(value),
+];
+
+const NONE: readonly string[] = [];
+
+const createProgram = () =>
+  new Command()
+    .name(NAME)
+    .description(
+      "Show ESLint's bulk suppressions going down over time, from the suppressions file's git history.",
+    )
+    .addOption(
+      new Option(
+        "--from <date|revision>",
+        "compare with a date (YYYY-MM-DD), or with the merge base of a branch, tag or commit and HEAD (default: the file's first commit)",
+      ),
+    )
+    .addOption(
+      new Option(
+        "--rules <rule-or-prefix/>",
+        "count only these rules; an entry that ends in / is a plugin prefix. Repeat or separate with commas",
+      )
+        .argParser(collectList)
+        .default(NONE, "every rule"),
+    )
+    .addOption(
+      new Option("--files <glob>", "count only files that match. Repeat for more")
+        .argParser(collect)
+        .default(NONE, "every file"),
+    )
+    .addOption(
+      new Option("--by <grouping>", "group the counts by rule or by file")
+        .choices(Object.values(Groupings))
+        .default(Groupings.Rule),
+    )
+    .addOption(
+      new Option("--sort <order>", "sort rows by change, biggest drop first, or by count now")
+        .choices(Object.values(SortOrders))
+        .default(SortOrders.Change),
+    )
+    .addOption(new Option("--changed", "show only the rows that changed"))
+    .addOption(
+      new Option("--suppressions-location <path>", "the suppressions file").default(
+        DEFAULT_SUPPRESSIONS_LOCATION,
+      ),
+    )
+    .addOption(
+      new Option(
+        "--format <format>",
+        "markdown, JSON, or the counts now for github-action-benchmark",
+      )
+        .choices(Object.values(Formats))
+        .default(Formats.Markdown),
+    )
+    .showHelpAfterError(`Run ${NAME} --help for the options.`);
+
+type Program = ReturnType<typeof createProgram>;
+
+function fromOf(program: Program, value: string | undefined): From {
+  if (value === undefined) return { kind: "first-commit" };
+  if (!ISO_DATE.test(value)) return { kind: "revision", revision: value };
+  if (Number.isNaN(Date.parse(value))) {
+    return program.error(`--from ${value} looks like a date but is not one.`);
   }
-  const { values } = parsed;
-  if (values.help === true) return succeed("help");
-  if (values.since !== undefined && values.base !== undefined) {
-    return fail("Pass --since or --base, not both.");
+  return { kind: "date", date: new Date(value).toISOString() };
+}
+
+function readOptions(program: Program): Options {
+  const values = program.opts();
+  const changedOnly = values.changed === true;
+  if (values.format === Formats.Benchmark && (values.from !== undefined || changedOnly)) {
+    program.error("--format benchmark gives the counts now, so it takes no --from or --changed.");
   }
-  if (values.since !== undefined && Number.isNaN(Date.parse(values.since))) {
-    return fail(`--since takes a date, such as 2026-10-01. Got "${values.since}".`);
-  }
-  const grouping = oneOf(Object.values(Groupings), values.by, Groupings.Rule, "by");
-  if (!grouping.ok) return fail(grouping.reason);
-  const format = oneOf(Object.values(Formats), values.format, Formats.Markdown, "format");
-  if (!format.ok) return fail(format.reason);
-  if (
-    format.value === Formats.Benchmark &&
-    (values.since !== undefined || values.base !== undefined)
-  ) {
-    return fail("--format benchmark gives the counts now, so it takes no --since or --base.");
-  }
-  return succeed({
-    mode:
-      values.base === undefined
-        ? { kind: "trend", since: values.since }
-        : { kind: "branch", base: values.base },
-    selection: {
-      rules: (values.rules ?? []).flatMap(parseList),
-      files: values.files ?? [],
-    },
-    grouping: grouping.value,
-    location: values["suppressions-location"] ?? DEFAULT_SUPPRESSIONS_LOCATION,
-    format: format.value,
-  });
+  return {
+    from: fromOf(program, values.from),
+    selection: { rules: values.rules, files: values.files },
+    grouping: values.by,
+    order: values.sort,
+    changedOnly,
+    location: values.suppressionsLocation,
+  };
 }
 
 const NO_COUNTS: Counts = new Map();
@@ -124,76 +146,99 @@ const countsOf = (text: string | undefined, source: string, options: Options): C
 const currentCounts = (options: Options, context: CommandContext): Counts =>
   countsOf(context.history.readCurrent(options.location), options.location, options);
 
-function burndownOf(options: Options, context: CommandContext): Burndown {
-  const { history } = context;
-  const { selection, grouping, location } = options;
-  const countsAt = (commit: string): Counts =>
-    countsOf(history.readAt(commit, location), `${location} at ${commit.slice(0, 7)}`, options);
-  const now: Point = { date: context.now().toISOString(), counts: currentCounts(options, context) };
+interface Span {
+  start: Point | undefined;
+  revision?: string;
+  changes: readonly Point[];
+}
 
-  if (options.mode.kind === "branch") {
-    const base = history.mergeBase(options.mode.base);
-    return {
-      kind: "branch",
-      grouping,
-      selection,
-      base: options.mode.base,
-      baseCommit: base.commit,
-      comparison: compareCounts(countsAt(base.commit), now.counts),
-    };
-  }
-
-  const { since } = options.mode;
-  const changes = history.changes(location, since).map((revision) => ({
+function spanOf(
+  options: Options,
+  history: SuppressionHistory,
+  countsAt: (commit: string) => Counts,
+): Span {
+  const { from, location } = options;
+  const pointAt = (revision: Revision): Point => ({
     date: revision.date,
     commit: revision.commit,
     counts: countsAt(revision.commit),
-  }));
-  const startedBefore = since === undefined ? undefined : history.lastChangeBefore(location, since);
-  const start: Point | undefined =
-    since === undefined
-      ? changes[0]
-      : {
-          date: new Date(since).toISOString(),
-          counts: startedBefore === undefined ? NO_COUNTS : countsAt(startedBefore.commit),
-        };
-  const points = [
-    ...(start === undefined ? [] : [start]),
-    ...(since === undefined ? changes.slice(1) : changes),
-    now,
-  ];
-  const from = points[0] ?? now;
+  });
+  if (from.kind === "revision") {
+    const base = history.mergeBase(from.revision);
+    return {
+      start: pointAt(base),
+      revision: from.revision,
+      changes: history.changesAfter(location, base.commit).map(pointAt),
+    };
+  }
+  if (from.kind === "date") {
+    const before = history.lastChangeBefore(location, from.date);
+    return {
+      start: {
+        date: from.date,
+        counts: before === undefined ? NO_COUNTS : countsAt(before.commit),
+      },
+      changes: history.changes(location, from.date).map(pointAt),
+    };
+  }
+  const [first, ...rest] = history.changes(location, undefined);
+  return { start: first === undefined ? undefined : pointAt(first), changes: rest.map(pointAt) };
+}
+
+function burndownOf(options: Options, context: CommandContext): Burndown {
+  const { location } = options;
+  const countsAt = (commit: string): Counts =>
+    countsOf(
+      context.history.readAt(commit, location),
+      `${location} at ${commit.slice(0, 7)}`,
+      options,
+    );
+  const now: Point = { date: context.now().toISOString(), counts: currentCounts(options, context) };
+  const span = spanOf(options, context.history, countsAt);
+  const start = span.start ?? now;
+  const comparison = compareCounts(start.counts, now.counts, options.order);
   return {
-    kind: "trend",
-    grouping,
-    selection,
-    from: from.date,
+    grouping: options.grouping,
+    selection: options.selection,
+    from: {
+      date: start.date,
+      ...(span.revision === undefined ? {} : { revision: span.revision }),
+      ...(start.commit === undefined ? {} : { commit: start.commit }),
+    },
     to: now.date,
-    comparison: compareCounts(from.counts, now.counts),
-    series: seriesOf(points),
+    comparison: options.changedOnly
+      ? { ...comparison, rows: comparison.rows.filter((row) => row.change !== 0) }
+      : comparison,
+    series: seriesOf(span.start === undefined ? [now] : [start, ...span.changes, now]),
   };
 }
 
-const failure = (reason: string): CommandOutcome => ({
-  exitCode: 1,
-  stdout: "",
-  stderr: `eslint-suppression-burndown: ${reason}\n`,
-});
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
 
 export function main(argv: readonly string[], context: CommandContext): CommandOutcome {
-  const options = readOptions(argv);
-  if (!options.ok) return failure(`${options.reason}\n${usage}`);
-  if (options.value === "help") return { exitCode: 0, stdout: `${usage}\n`, stderr: "" };
-  const { format } = options.value;
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  const program = createProgram()
+    .exitOverride()
+    .configureOutput({
+      writeOut: (text) => stdout.push(text),
+      writeErr: (text) => stderr.push(text),
+      outputError: (text, write) => write(`${NAME}: ${text.replace(/^error: /, "")}`),
+    });
   try {
-    const stdout =
+    program.parse([...argv], { from: "user" });
+    const options = readOptions(program);
+    const { format } = program.opts();
+    const output =
       format === Formats.Benchmark
-        ? formatBenchmark(currentCounts(options.value, context))
-        : (format === Formats.Json ? formatJson : formatMarkdown)(
-            burndownOf(options.value, context),
-          );
-    return { exitCode: 0, stdout, stderr: "" };
+        ? formatBenchmark(currentCounts(options, context))
+        : (format === Formats.Json ? formatJson : formatMarkdown)(burndownOf(options, context));
+    return { exitCode: 0, stdout: output, stderr: "" };
   } catch (error) {
-    return failure(error instanceof Error ? error.message : String(error));
+    if (error instanceof CommanderError) {
+      return { exitCode: error.exitCode, stdout: stdout.join(""), stderr: stderr.join("") };
+    }
+    return { exitCode: 1, stdout: "", stderr: `${NAME}: ${messageOf(error)}\n` };
   }
 }

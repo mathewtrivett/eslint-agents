@@ -10,6 +10,7 @@ export interface Revision {
 
 export interface SuppressionHistory {
   changes(path: string, since: string | undefined): readonly Revision[];
+  changesAfter(path: string, commit: string): readonly Revision[];
   lastChangeBefore(path: string, date: string): Revision | undefined;
   mergeBase(revision: string): Revision;
   readAt(commit: string, path: string): string | undefined;
@@ -47,14 +48,21 @@ export function createGitHistory(cwd: string): SuppressionHistory {
   const log = (args: readonly string[], path: string): Revision[] =>
     parseLog(git(["log", "--first-parent", LOG_FORMAT, ...args, "--", path]));
 
+  const fullLog = (args: readonly string[], path: string): Revision[] => {
+    if (isShallow()) {
+      throw new Error(
+        "The clone is shallow, so the history of the suppressions file is cut short. Fetch the whole history, for example with fetch-depth: 0 in actions/checkout.",
+      );
+    }
+    return log(args, path).toReversed();
+  };
+
   return {
     changes(path, since) {
-      if (isShallow()) {
-        throw new Error(
-          "The clone is shallow, so the history of the suppressions file is cut short. Fetch the whole history, for example with fetch-depth: 0 in actions/checkout.",
-        );
-      }
-      return log(since === undefined ? [] : [`--since=${since}`], path).toReversed();
+      return fullLog(since === undefined ? [] : [`--since=${since}`], path);
+    },
+    changesAfter(path, commit) {
+      return fullLog([`${commit}..HEAD`], path);
     },
     lastChangeBefore(path, date) {
       const [revision] = log(["-1", `--until=${date}`], path);

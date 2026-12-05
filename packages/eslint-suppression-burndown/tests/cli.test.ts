@@ -50,7 +50,7 @@ function monorepo(): GitRepository {
 describe("the trend", () => {
   it("runs from the file's first commit to the working tree", () => {
     const burndown = json(threeMonths());
-    expect(burndown.from).toBe("2026-09-01T10:00:00.000Z");
+    expect(burndown.from.date).toBe("2026-09-01T10:00:00.000Z");
     expect(burndown.to).toBe(NOW.toISOString());
     expect(burndown.comparison.total).toEqual({ before: 20, after: 8, change: -12 });
     expect(rowsOf(burndown)).toEqual({ "no-var": -8, "no-console": -4 });
@@ -74,9 +74,9 @@ describe("the trend", () => {
     expect(series.at(-1).commit).toBeUndefined();
   });
 
-  it("starts at --since, from the last change before it", () => {
-    const burndown = json(threeMonths(), "--since", "2026-10-15");
-    expect(burndown.from).toBe("2026-10-15T00:00:00.000Z");
+  it("starts at a --from date, from the last change before it", () => {
+    const burndown = json(threeMonths(), "--from", "2026-10-15");
+    expect(burndown.from).toEqual({ date: "2026-10-15T00:00:00.000Z" });
     expect(burndown.comparison.total).toEqual({ before: 13, after: 8, change: -5 });
     expect(burndown.series.map((point: { total: number }) => point.total)).toEqual([13, 8, 8]);
   });
@@ -173,6 +173,25 @@ describe("the trend", () => {
     ]);
   });
 
+  it("shows only the rows that changed with --changed", () => {
+    const repository = threeMonths();
+    repository.writeWorking({
+      "src/checkout/pay.ts": { "no-console": 2, "no-var": 6 },
+      "src/cart.ts": { "no-var": 1 },
+    });
+    const burndown = json(repository, "--from", "2026-10-15", "--changed");
+    expect(rowsOf(burndown)).toEqual({ "no-var": -4 });
+    expect(burndown.comparison.total).toEqual({ before: 13, after: 9, change: -4 });
+  });
+
+  it("sorts by the count now with --sort count", () => {
+    const burndown = json(threeMonths(), "--sort", "count", "--by", "file");
+    expect(burndown.comparison.rows.map((row: { name: string }) => row.name)).toEqual([
+      "src/cart.ts",
+      "src/checkout/pay.ts",
+    ]);
+  });
+
   it("writes markdown by default", () => {
     const outcome = run(threeMonths());
     expect(outcome.exitCode).toBe(0);
@@ -181,40 +200,57 @@ describe("the trend", () => {
   });
 });
 
-describe("a branch against --base", () => {
-  it("compares the working tree with the merge base", () => {
-    const repository = threeMonths();
-    repository.git("switch", "-q", "-c", "fix-cart");
-    repository.commit("2026-11-10T10:00:00Z", {
-      "src/checkout/pay.ts": { "no-var": 3 },
-      "src/cart.ts": { "no-var": 1 },
-    });
-    repository.git("switch", "-q", "main");
-    repository.commit("2026-11-11T10:00:00Z", {
-      "src/checkout/pay.ts": { "no-var": 1 },
-      "src/cart.ts": { "no-var": 5 },
-    });
-    repository.git("switch", "-q", "fix-cart");
-    const burndown = json(repository, "--base", "main");
-    expect(burndown.kind).toBe("branch");
+function branched(): GitRepository {
+  const repository = threeMonths();
+  repository.git("switch", "-q", "-c", "fix-cart");
+  repository.commit("2026-11-10T10:00:00Z", {
+    "src/checkout/pay.ts": { "no-var": 3 },
+    "src/cart.ts": { "no-var": 1 },
+  });
+  repository.git("switch", "-q", "main");
+  repository.commit("2026-11-11T10:00:00Z", {
+    "src/checkout/pay.ts": { "no-var": 1 },
+    "src/cart.ts": { "no-var": 5 },
+  });
+  repository.git("switch", "-q", "fix-cart");
+  return repository;
+}
+
+describe("--from a revision", () => {
+  it("compares a branch with its merge base, leaving out later changes on the base", () => {
+    const burndown = json(branched(), "--from", "main");
+    expect(burndown.from).toMatchObject({ date: "2026-11-01T10:00:00.000Z", revision: "main" });
     expect(burndown.comparison.total).toEqual({ before: 8, after: 4, change: -4 });
+    expect(burndown.series.map((point: { total: number }) => point.total)).toEqual([8, 4, 4]);
+  });
+
+  it("compares with a tag or commit the branch contains", () => {
+    const repository = branched();
+    repository.git("tag", "v1", "HEAD~2");
+    const byTag = json(repository, "--from", "v1");
+    expect(byTag.from.date).toBe("2026-10-01T10:00:00.000Z");
+    expect(byTag.comparison.total).toEqual({ before: 13, after: 4, change: -9 });
+    const commit = repository.git("rev-parse", "v1").trim();
+    expect(json(repository, "--from", commit).comparison.total).toEqual(byTag.comparison.total);
   });
 });
 
 describe("errors", () => {
   it.each([
-    [["--since", "2026-01-01", "--base", "main"], /not both/],
-    [["--since", "last tuesday-ish"], /--since takes a date/],
-    [["--by", "folder"], /--by takes rule or file/],
-    [["--format", "csv"], /--format takes markdown, json or benchmark/],
-    [["--format", "benchmark", "--since", "2026-10-01"], /takes no --since or --base/],
-    [["--unknown"], /Unknown option/],
-    [["extra"], /positional/],
+    [["--from", "2026-13-45"], /looks like a date but is not one/],
+    [["--by", "folder"], /Allowed choices are rule, file/],
+    [["--sort", "name"], /Allowed choices are change, count/],
+    [["--format", "csv"], /Allowed choices are markdown, json, benchmark/],
+    [["--format", "benchmark", "--from", "2026-10-01"], /takes no --from or --changed/],
+    [["--format", "benchmark", "--changed"], /takes no --from or --changed/],
+    [["--unknown"], /unknown option/],
+    [["extra"], /too many arguments/],
   ])("rejects %j", (argv, message) => {
     const outcome = run(threeMonths(), ...argv);
     expect(outcome.exitCode).toBe(1);
     expect(outcome.stderr).toMatch(message);
-    expect(outcome.stderr).toContain("Usage:");
+    expect(outcome.stderr).toMatch(/^eslint-suppression-burndown: /);
+    expect(outcome.stderr).toContain("--help for the options");
   });
 
   it("fails on a shallow clone, which cuts the history short", () => {
@@ -227,8 +263,8 @@ describe("errors", () => {
     expect(outcome.stderr).toMatch(/shallow/);
   });
 
-  it("fails when --base has no merge base", () => {
-    const outcome = run(threeMonths(), "--base", "no-such-branch");
+  it("fails when --from has no merge base", () => {
+    const outcome = run(threeMonths(), "--from", "no-such-branch");
     expect(outcome.exitCode).toBe(1);
     expect(outcome.stderr).toMatch(/No merge base of no-such-branch/);
   });

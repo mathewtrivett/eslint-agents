@@ -22,10 +22,9 @@ const comparison = compareCounts(
 );
 
 const trend: Burndown = {
-  kind: "trend",
   grouping: "rule",
   selection: { rules: [], files: [] },
-  from: "2026-10-01T00:00:00.000Z",
+  from: { date: "2026-10-01T00:00:00.000Z" },
   to: "2026-12-05T10:00:00.000Z",
   comparison,
   series: [
@@ -75,43 +74,24 @@ describe("formatMarkdown", () => {
     expect(markdown).toContain("| File | 2026-10-01 | Now | Change |");
   });
 
-  it("writes a branch's change, with only the rows that changed", () => {
+  it("compares with a revision's merge base, headed by the revision", () => {
     const markdown = formatMarkdown({
-      kind: "branch",
-      grouping: "rule",
-      selection: { rules: [], files: [] },
-      base: "origin/main",
-      baseCommit: "abc1234",
-      comparison,
+      ...trend,
+      from: { date: "2026-10-01T00:00:00.000Z", revision: "origin/main", commit: "abc1234" },
     });
-    expect(markdown).toBe(
-      [
-        "## ESLint suppressions on this branch",
-        "",
-        "7 suppressed, down 8 (53%) against the merge base with `origin/main`.",
-        "",
-        "| Rule | Base | Branch | Change |",
-        "| --- | ---: | ---: | ---: |",
-        "| `no-var` | 10 | 2 | -8 |",
-        "| Total | 15 | 7 | -8 |",
-        "",
-      ].join("\n"),
+    expect(markdown).toContain(
+      "7 suppressed, down 8 (53%) since the merge base with `origin/main`, 2026-10-01.",
     );
+    expect(markdown).toContain("| Rule | `origin/main` | Now | Change |");
   });
 
-  it("says when a branch changes nothing, without a table", () => {
-    const unchanged = compareCounts(new Map([["no-var", 2]]), new Map([["no-var", 2]]));
+  it("leaves out the table when there are no rows", () => {
     const markdown = formatMarkdown({
-      kind: "branch",
-      grouping: "rule",
-      selection: { rules: [], files: [] },
-      base: "main",
-      baseCommit: "abc1234",
-      comparison: unchanged,
+      ...trend,
+      comparison: { rows: [], total: { before: 2, after: 2, change: 0 } },
+      series: [{ date: "2026-12-05T10:00:00.000Z", total: 2 }],
     });
-    expect(markdown).toBe(
-      "## ESLint suppressions on this branch\n\n2 suppressed, no change against the merge base with `main`.\n",
-    );
+    expect(markdown).toBe("## ESLint suppressions\n\n2 suppressed, no change since 2026-10-01.\n");
   });
 });
 

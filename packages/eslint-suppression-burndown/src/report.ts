@@ -1,24 +1,20 @@
 import { type Comparison, type Row, sampleTotals, type SeriesPoint } from "./burndown.js";
 import { type Counts, type Grouping, type Selection, totalOf } from "./suppressions.js";
 
-export type Burndown =
-  | {
-      kind: "trend";
-      grouping: Grouping;
-      selection: Selection;
-      from: string;
-      to: string;
-      comparison: Comparison;
-      series: readonly SeriesPoint[];
-    }
-  | {
-      kind: "branch";
-      grouping: Grouping;
-      selection: Selection;
-      base: string;
-      baseCommit: string;
-      comparison: Comparison;
-    };
+export interface Start {
+  date: string;
+  revision?: string;
+  commit?: string;
+}
+
+export interface Burndown {
+  grouping: Grouping;
+  selection: Selection;
+  from: Start;
+  to: string;
+  comparison: Comparison;
+  series: readonly SeriesPoint[];
+}
 
 const SPARKLINE_WIDTH = 20;
 
@@ -77,33 +73,27 @@ function scope(selection: Selection): string[] {
   return parts.length === 0 ? [] : [`Counting only ${parts.join(" in ")}.`, ""];
 }
 
+const since = (from: Start): string =>
+  from.revision === undefined
+    ? day(from.date)
+    : `the merge base with \`${from.revision}\`, ${day(from.date)}`;
+
 export function formatMarkdown(burndown: Burndown): string {
-  const { comparison, grouping } = burndown;
-  const { total } = comparison;
-  if (burndown.kind === "trend") {
-    const values = sampleTotals(burndown.series, SPARKLINE_WIDTH);
-    return [
-      "## ESLint suppressions",
-      "",
-      ...scope(burndown.selection),
-      `${total.after} suppressed, ${movement(total)} since ${day(burndown.from)}.`,
-      "",
-      ...(values.length > 1
-        ? [`${sparkline(values)} ${day(burndown.from)} to ${day(burndown.to)}`, ""]
-        : []),
-      ...table(comparison.rows, total, [HEADINGS[grouping], day(burndown.from), "Now"]),
-      "",
-    ].join("\n");
-  }
-  const changed = comparison.rows.filter((row) => row.change !== 0);
+  const { comparison, from, grouping } = burndown;
+  const { rows, total } = comparison;
+  const values = sampleTotals(burndown.series, SPARKLINE_WIDTH);
+  const fromHeading = from.revision === undefined ? day(from.date) : `\`${from.revision}\``;
   return [
-    "## ESLint suppressions on this branch",
+    "## ESLint suppressions",
     "",
     ...scope(burndown.selection),
-    `${total.after} suppressed, ${movement(total)} against the merge base with \`${burndown.base}\`.`,
+    `${total.after} suppressed, ${movement(total)} since ${since(from)}.`,
     "",
-    ...(changed.length > 0
-      ? [...table(changed, total, [HEADINGS[grouping], "Base", "Branch"]), ""]
+    ...(values.length > 1
+      ? [`${sparkline(values)} ${day(from.date)} to ${day(burndown.to)}`, ""]
+      : []),
+    ...(rows.length > 0
+      ? [...table(rows, total, [HEADINGS[grouping], fromHeading, "Now"]), ""]
       : []),
   ].join("\n");
 }

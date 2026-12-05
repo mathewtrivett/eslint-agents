@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compareCounts, sampleTotals, seriesOf } from "../src/burndown.js";
+import { compareCounts, sampleTotals, seriesOf, SortOrders } from "../src/burndown.js";
 
 describe("compareCounts", () => {
   it("gives each name's change, biggest drop first, and the totals", () => {
@@ -25,6 +25,24 @@ describe("compareCounts", () => {
       ],
       total: { before: 17, after: 7, change: -10 },
     });
+  });
+});
+
+describe("compareCounts by count", () => {
+  it("sorts the rows by the count now, biggest first", () => {
+    const { rows } = compareCounts(
+      new Map([
+        ["a", 10],
+        ["b", 3],
+      ]),
+      new Map([
+        ["a", 1],
+        ["b", 4],
+        ["c", 2],
+      ]),
+      SortOrders.Count,
+    );
+    expect(rows.map((row) => row.name)).toEqual(["b", "c", "a"]);
   });
 });
 

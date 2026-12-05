@@ -7,6 +7,7 @@ ESLint plugins for codebases that coding agents work in.
 - Linting is fast.
 - It encodes conventions and principles in deterministic rules.
 - It steers humans and agents towards your conventions.
+- Lint enforced after every edit changes what agents write. In the [bench](https://github.com/mathewtrivett/eslint-agents/tree/main/bench/results/2026-12-04-sonnet), agents added a median of 12 comments per run with no comment rules, 8.5 with the rules alone, and 3.5 with the rules enforced by `eslint-agents-hook`.
 
 ## Packages
 

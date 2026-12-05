@@ -344,11 +344,12 @@ describe("hook failures", () => {
   it.each(["cursor", "codex", "aider"])("says --harness %s is not supported yet", async (name) => {
     const outcome = await runCommand(["--harness", name], "{}");
 
-    expect(outcome).toEqual({
-      exitCode: 1,
-      stdout: "",
-      stderr: `eslint-agents-hook: --harness ${name} is not supported yet. Supported harnesses: claude, gemini.\n`,
-    });
+    expect(outcome.exitCode).toBe(1);
+    expect(outcome.stdout).toBe("");
+    expect(outcome.stderr).toMatch(/^eslint-agents-hook: /);
+    expect(outcome.stderr).toContain(
+      `--harness ${name} is not supported yet. Supported harnesses: claude, gemini.`,
+    );
   });
 
   it("asks for a harness when none is passed", async () => {
@@ -448,6 +449,13 @@ describe("--config", () => {
 });
 
 describe("arguments", () => {
+  it.each([[["--help"]], [["init", "--help"]]])("prints the help for %j", async (argv) => {
+    const outcome = await runCommand(argv, "{}");
+
+    expect(outcome).toMatchObject({ exitCode: 0, stderr: "" });
+    expect(outcome.stdout).toContain("--harness <harness>");
+  });
+
   it.each([
     [["--harness", "claude", "--only", ""], "--only takes a value."],
     [["--harness", "claude", "--config", ""], "--config takes a value."],
@@ -456,7 +464,8 @@ describe("arguments", () => {
       "--suppressions-location takes a value.",
     ],
     [["init", "--config", ""], "--config takes a value."],
-    [["--harness", "claude", "--dry-run"], "--dry-run does not apply to the hook."],
+    [["--harness", "claude", "--dry-run"], "unknown option '--dry-run'"],
+    [["init", "--harness", "claude", "extra"], "too many arguments for 'init'"],
     [["--harness", "claude", "--max-messages", "1e1"], "--max-messages takes a positive integer."],
     [["--harness", "claude", "--max-messages", "0"], "--max-messages takes a positive integer."],
   ])("rejects %j", async (argv, reason) => {

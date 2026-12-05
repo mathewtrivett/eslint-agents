@@ -1,12 +1,13 @@
-import { parseArgs } from "node:util";
+import { Command, CommanderError, InvalidArgumentError, Option } from "@commander-js/extra-typings";
 
-import { type CommandOutcome, failedOutcome } from "./command-outcome.js";
+import { type CommandOutcome, failedOutcome, silentOutcome } from "./command-outcome.js";
 import { describeError } from "./errors.js";
 import type { Harness } from "./harness.js";
 import { findHarness, supportedHarnesses } from "./harnesses/index.js";
-import { defaultHookOptions, type HookOptions, type ReportedRules } from "./hook-options.js";
+import { defaultHookOptions, type HookOptions } from "./hook-options.js";
 import { initHooks } from "./install/init-hooks.js";
 import type { CreateFileLinter, LintOptions } from "./lint/file-linter.js";
+import { packageName } from "./package-name.js";
 import { fail, type Result, succeed } from "./result.js";
 import { runHook } from "./run-hook.js";
 import type { Environment } from "./tool-event.js";
@@ -18,102 +19,90 @@ export interface CommandContext {
   readonly createLinter: CreateFileLinter;
 }
 
-export const usage = [
-  "Usage:",
-  "  eslint-agents-hook --harness <claude|gemini> [hook options]",
-  "  eslint-agents-hook init [--harness <claude|gemini>]... [hook options] [--dry-run]",
-  "",
-  "Hook options:",
-  "  --only <rule-or-namespace>  --max-messages <n>  --config <path>",
-  "  --suppressions-location <path>",
-].join("\n");
-
-const argumentOptions = {
-  harness: { type: "string", multiple: true },
-  only: { type: "string" },
-  "max-messages": { type: "string" },
-  config: { type: "string" },
-  "suppressions-location": { type: "string" },
-  "dry-run": { type: "boolean" },
-  help: { type: "boolean" },
-} as const;
-
-type OptionName = keyof typeof argumentOptions;
-
-const hookOptionNames = ["only", "max-messages", "config", "suppressions-location"] as const;
-
-const commandOptions = {
-  hook: ["harness", ...hookOptionNames, "help"],
-  init: ["harness", ...hookOptionNames, "dry-run", "help"],
-} as const satisfies Record<string, readonly OptionName[]>;
-
-const parseArgumentsStrictly = (argv: readonly string[]) =>
-  parseArgs({ args: [...argv], options: argumentOptions, allowPositionals: true });
-
-type ParsedArguments = ReturnType<typeof parseArgumentsStrictly>;
-type ParsedValues = ParsedArguments["values"];
-
-function parseArguments(argv: readonly string[]): Result<ParsedArguments> {
-  try {
-    return succeed(parseArgumentsStrictly(argv));
-  } catch (error) {
-    return fail(describeError(error));
-  }
+interface HookValues {
+  readonly harness?: readonly Harness[] | undefined;
+  readonly only?: string | undefined;
+  readonly maxMessages?: number | undefined;
+  readonly config?: string | undefined;
+  readonly suppressionsLocation?: string | undefined;
 }
 
-function unexpectedOption(
-  values: ParsedValues,
-  allowed: readonly OptionName[],
-): string | undefined {
-  return Object.keys(values).find((option) => !allowed.some((name) => name === option));
+interface InitValues extends HookValues {
+  readonly dryRun?: true | undefined;
 }
 
-function findHarnesses(names: readonly string[]): Result<readonly Harness[]> {
-  const lookups = [...new Set(names)].map(findHarness);
-  const failed = lookups.find((lookup) => !lookup.ok);
-  if (failed !== undefined && !failed.ok) return fail(failed.reason);
-  return succeed(lookups.flatMap((lookup) => (lookup.ok ? [lookup.value] : [])));
-}
-
-function readMaxMessages(value: string | undefined): Result<number> {
-  if (value === undefined) return succeed(defaultHookOptions.maxMessages);
-  return /^[1-9]\d*$/.test(value)
-    ? succeed(Number(value))
-    : fail("--max-messages takes a positive integer.");
-}
-
-const readReportedRules = (only: string | undefined): ReportedRules =>
-  only === undefined ? defaultHookOptions.reportedRules : { scope: "only", ruleOrNamespace: only };
-
-const readLintOptions = (values: ParsedValues): LintOptions => {
-  const config = values.config;
-  const suppressionsLocation = values["suppressions-location"];
-  return {
-    ...(config === undefined ? {} : { config }),
-    ...(suppressionsLocation === undefined ? {} : { suppressionsLocation }),
-  };
+const collectHarness = (
+  name: string,
+  previous: readonly Harness[] | undefined,
+): readonly Harness[] => {
+  const lookup = findHarness(name);
+  if (!lookup.ok) throw new InvalidArgumentError(lookup.reason);
+  const harnesses = previous ?? [];
+  return harnesses.includes(lookup.value) ? harnesses : [...harnesses, lookup.value];
 };
 
-const stringOptionValues = (values: ParsedValues) =>
-  hookOptionNames.flatMap((name) => {
-    const value = values[name];
-    return value === undefined ? [] : [{ name, value }];
-  });
+const nonEmpty =
+  (option: string) =>
+  (value: string): string => {
+    if (value === "") throw new InvalidArgumentError(`--${option} takes a value.`);
+    return value;
+  };
 
-function readHookOptions(values: ParsedValues): Result<HookOptions> {
-  const empty = stringOptionValues(values).find(({ value }) => value === "");
-  if (empty !== undefined) return fail(`--${empty.name} takes a value.`);
-  const maxMessages = readMaxMessages(values["max-messages"]);
-  if (!maxMessages.ok) return fail(maxMessages.reason);
-  return succeed({
-    reportedRules: readReportedRules(values.only),
-    maxMessages: maxMessages.value,
-    lint: readLintOptions(values),
-  });
-}
+const positiveInteger = (value: string): number => {
+  if (!/^[1-9]\d*$/.test(value)) {
+    throw new InvalidArgumentError("--max-messages takes a positive integer.");
+  }
+  return Number(value);
+};
 
-function readHookArguments(values: ParsedValues): Result<readonly string[]> {
-  const options = stringOptionValues(values);
+const harnessNames = Object.keys(supportedHarnesses).join(", ");
+
+const harnessOption = (description: string) =>
+  new Option("--harness <harness>", `${description} (${harnessNames})`).argParser(collectHarness);
+
+const onlyOption = () =>
+  new Option(
+    "--only <rule-or-namespace>",
+    "report only this rule, or the rules of this plugin namespace",
+  ).argParser(nonEmpty("only"));
+
+const maxMessagesOption = () =>
+  new Option(
+    "--max-messages <n>",
+    `report at most this many messages (default: ${defaultHookOptions.maxMessages})`,
+  ).argParser(positiveInteger);
+
+const configOption = () =>
+  new Option("--config <path>", "the ESLint config file to use").argParser(nonEmpty("config"));
+
+const suppressionsLocationOption = () =>
+  new Option("--suppressions-location <path>", "the ESLint suppressions file").argParser(
+    nonEmpty("suppressions-location"),
+  );
+
+const readLintOptions = (values: HookValues): LintOptions => ({
+  ...(values.config === undefined ? {} : { config: values.config }),
+  ...(values.suppressionsLocation === undefined
+    ? {}
+    : { suppressionsLocation: values.suppressionsLocation }),
+});
+
+const readHookOptions = (values: HookValues): HookOptions => ({
+  reportedRules:
+    values.only === undefined
+      ? defaultHookOptions.reportedRules
+      : { scope: "only", ruleOrNamespace: values.only },
+  maxMessages: values.maxMessages ?? defaultHookOptions.maxMessages,
+  lint: readLintOptions(values),
+});
+
+function readHookArguments(values: HookValues): Result<readonly string[]> {
+  const options = [
+    { name: "only", value: values.only },
+    { name: "max-messages", value: values.maxMessages?.toString() },
+    { name: "config", value: values.config },
+    { name: "suppressions-location", value: values.suppressionsLocation },
+  ].flatMap(({ name, value }) => (value === undefined ? [] : [{ name, value }]));
   const unsafe = options.find(({ value }) => /[\s"'`$\\]/.test(value));
   if (unsafe !== undefined) {
     return fail(
@@ -123,40 +112,32 @@ function readHookArguments(values: ParsedValues): Result<readonly string[]> {
   return succeed(options.flatMap(({ name, value }) => [`--${name}`, value]));
 }
 
-const usageFailure = (reason: string): CommandOutcome => failedOutcome(`${reason}\n${usage}`);
-
-async function init(values: ParsedValues, context: CommandContext): Promise<CommandOutcome> {
-  const options = readHookOptions(values);
-  if (!options.ok) return usageFailure(options.reason);
+async function init(values: InitValues, context: CommandContext): Promise<CommandOutcome> {
   const hookArguments = readHookArguments(values);
-  if (!hookArguments.ok) return usageFailure(hookArguments.reason);
-  const lookup = findHarnesses(values.harness ?? Object.keys(supportedHarnesses));
-  if (!lookup.ok) return failedOutcome(lookup.reason);
+  if (!hookArguments.ok) return failedOutcome(hookArguments.reason);
   return initHooks({
     projectDir: context.cwd,
-    harnesses: lookup.value,
+    harnesses: values.harness ?? Object.values(supportedHarnesses),
     hookArguments: hookArguments.value,
-    dryRun: values["dry-run"] === true,
+    dryRun: values.dryRun === true,
   });
 }
 
-async function hook(values: ParsedValues, context: CommandContext): Promise<CommandOutcome> {
-  const [harnessName, ...otherHarnesses] = values.harness ?? [];
-  if (harnessName === undefined || otherHarnesses.length > 0) {
-    return usageFailure("Pass exactly one --harness.");
+async function hook(
+  values: HookValues,
+  context: CommandContext,
+  usageError: (message: string) => never,
+): Promise<CommandOutcome> {
+  const [harness, ...otherHarnesses] = values.harness ?? [];
+  if (harness === undefined || otherHarnesses.length > 0) {
+    return usageError("Pass exactly one --harness.");
   }
-  const lookup = findHarness(harnessName);
-  if (!lookup.ok) return failedOutcome(lookup.reason);
-
-  const options = readHookOptions(values);
-  if (!options.ok) return usageFailure(options.reason);
-
   const stdin = await context.readStdin();
   return runHook({
-    harness: lookup.value,
+    harness,
     stdin,
     env: context.env,
-    options: options.value,
+    options: readHookOptions(values),
     createLinter: context.createLinter,
   });
 }
@@ -165,22 +146,52 @@ export async function main(
   argv: readonly string[],
   context: CommandContext,
 ): Promise<CommandOutcome> {
-  const parsed = parseArguments(argv);
-  if (!parsed.ok) return usageFailure(parsed.reason);
-  const { values, positionals } = parsed.value;
-  if (values.help === true) return { exitCode: 0, stdout: `${usage}\n`, stderr: "" };
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  let outcome = silentOutcome;
 
-  const [positional, ...extra] = positionals;
-  if (extra.length > 0 || (positional !== undefined && positional !== "init")) {
-    return usageFailure(`Unexpected argument "${positionals.join(" ")}".`);
+  const program = new Command()
+    .name(packageName)
+    .description(
+      "Lint the files an agent edits with ESLint, and report what it finds to the agent.",
+    )
+    .exitOverride()
+    .configureOutput({
+      writeOut: (text) => stdout.push(text),
+      writeErr: (text) => stderr.push(text),
+      outputError: (text, write) => write(`${packageName}: ${text.replace(/^error: /, "")}`),
+    })
+    .showHelpAfterError(`Run ${packageName} --help for the options.`)
+    .enablePositionalOptions()
+    .addOption(harnessOption("the harness whose hook event arrives on stdin"))
+    .addOption(onlyOption())
+    .addOption(maxMessagesOption())
+    .addOption(configOption())
+    .addOption(suppressionsLocationOption())
+    .action(async (values) => {
+      outcome = await hook(values, context, (message) => program.error(message));
+    });
+
+  program
+    .command("init")
+    .description("Add the hook to each harness's settings in this project.")
+    .addOption(harnessOption("a harness to set up; repeat for more. Default: every harness"))
+    .addOption(onlyOption())
+    .addOption(maxMessagesOption())
+    .addOption(configOption())
+    .addOption(suppressionsLocationOption())
+    .addOption(new Option("--dry-run", "show what would change without writing it"))
+    .action(async (values) => {
+      outcome = await init(values, context);
+    });
+
+  try {
+    await program.parseAsync([...argv], { from: "user" });
+    return outcome;
+  } catch (error) {
+    if (error instanceof CommanderError) {
+      return { exitCode: error.exitCode, stdout: stdout.join(""), stderr: stderr.join("") };
+    }
+    return failedOutcome(describeError(error));
   }
-  const command = positional ?? "hook";
-
-  const unexpected = unexpectedOption(values, commandOptions[command]);
-  if (unexpected !== undefined) {
-    const commandName = command === "init" ? "init" : "the hook";
-    return usageFailure(`--${unexpected} does not apply to ${commandName}.`);
-  }
-
-  return command === "init" ? init(values, context) : hook(values, context);
 }

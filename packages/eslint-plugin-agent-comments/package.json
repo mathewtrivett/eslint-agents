@@ -20,7 +20,11 @@
     "codex",
     "code-quality",
     "clean-code",
-    "eslint-agents"
+    "eslint-agents",
+    "slop",
+    "ai-slop",
+    "javascript",
+    "typescript"
   ],
   "homepage": "https://github.com/mathewtrivett/eslint-agents/tree/main/packages/eslint-plugin-agent-comments#readme",
   "bugs": {

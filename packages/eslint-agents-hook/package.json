@@ -19,7 +19,10 @@
     "feedback-loop",
     "code-quality",
     "cli",
-    "eslint-agents"
+    "eslint-agents",
+    "linter",
+    "javascript",
+    "typescript"
   ],
   "homepage": "https://github.com/mathewtrivett/eslint-agents/tree/main/packages/eslint-agents-hook#readme",
   "bugs": {

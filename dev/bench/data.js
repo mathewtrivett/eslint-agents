@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796509776474,
+  "lastUpdate": 1796509885127,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -633,6 +633,65 @@ window.BENCHMARK_DATA = {
           {
             "name": "total/suppressions",
             "value": 18,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "77579122db9bceda6d1ac69b638bd898b96b917d",
+          "message": "Name the three object types written inline",
+          "timestamp": "2026-12-05T22:31:13Z",
+          "tree_id": "50d8b93d9a41cf7d4354adcc7db27be25f424ce6",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/77579122db9bceda6d1ac69b638bd898b96b917d"
+        },
+        "date": 1796509884572,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/complexity",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines",
+            "value": 4,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines-per-function",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-statements",
+            "value": 1,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/no-restricted-syntax",
+            "value": 1,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/vitest/prefer-each",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 15,
             "unit": "suppressions"
           }
         ]

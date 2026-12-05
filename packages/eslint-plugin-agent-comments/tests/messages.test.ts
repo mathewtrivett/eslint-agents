@@ -5,11 +5,12 @@ import { rules } from "../src/rules/index.js";
 const MAX_MESSAGE_LENGTH = 200;
 
 describe("rule messages", () => {
-  for (const [name, rule] of Object.entries(rules)) {
-    it(`${name} tells the reader what to do in under ${MAX_MESSAGE_LENGTH} characters`, () => {
+  it.each(Object.entries(rules))(
+    `%s tells the reader what to do in under ${MAX_MESSAGE_LENGTH} characters`,
+    (_name, rule) => {
       const { comment } = rule.meta.messages;
       expect(comment).toMatch(/^Remove this /);
       expect(comment.length).toBeLessThanOrEqual(MAX_MESSAGE_LENGTH);
-    });
-  }
+    },
+  );
 });

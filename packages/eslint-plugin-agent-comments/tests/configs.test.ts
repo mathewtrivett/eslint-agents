@@ -1,5 +1,5 @@
 import tsParser from "@typescript-eslint/parser";
-import { ESLint as ESLint10 } from "eslint";
+import { ESLint as ESLint10, type Linter } from "eslint";
 import { ESLint as ESLint9 } from "eslint-v9";
 import { describe, expect, it } from "vitest";
 
@@ -37,32 +37,31 @@ const presets = [
   { name: "strict", config: agentComments.configs.strict, lines: [1, 3, 5, 6, 9, 15] },
 ];
 
-describe("configs", () => {
-  for (const { version, ESLint } of versions) {
-    for (const { name, config, lines } of presets) {
-      it(`${name} reports the expected comments in ESLint ${version}`, async () => {
-        const eslint = new ESLint({
-          overrideConfigFile: true,
-          overrideConfig: [{ files: ["**/*.ts"], languageOptions: { parser: tsParser } }, config],
-        });
-        const [result] = await eslint.lintText(code, { filePath: "src/fixture.ts" });
-        expect(result?.messages.map((message) => message.line)).toEqual(lines);
-      });
-    }
-  }
+type ESLintClass = (typeof versions)[number]["ESLint"];
 
-  for (const { version, ESLint } of versions) {
-    it(`a preset and a plugins entry share one plugin in ESLint ${version}`, async () => {
-      const eslint = new ESLint({
-        overrideConfigFile: true,
-        overrideConfig: [
-          { files: ["**/*.ts"], languageOptions: { parser: tsParser } },
-          agentComments.configs.recommended,
-          { plugins: { "agent-comments": agentComments } },
-        ],
-      });
-      const [result] = await eslint.lintText(code, { filePath: "src/fixture.ts" });
-      expect(result?.messages.map((message) => message.line)).toEqual([1, 5, 6, 9]);
-    });
-  }
+const reportedLines = async (
+  ESLint: ESLintClass,
+  configs: readonly Linter.Config[],
+): Promise<number[] | undefined> => {
+  const eslint = new ESLint({
+    overrideConfigFile: true,
+    overrideConfig: [{ files: ["**/*.ts"], languageOptions: { parser: tsParser } }, ...configs],
+  });
+  const [result] = await eslint.lintText(code, { filePath: "src/fixture.ts" });
+  return result?.messages.map((message) => message.line);
+};
+
+describe.each(versions)("configs in ESLint $version", ({ ESLint }) => {
+  it.each(presets)("$name reports the expected comments", async ({ config, lines }) => {
+    await expect(reportedLines(ESLint, [config])).resolves.toEqual(lines);
+  });
+
+  it("a preset and a plugins entry share one plugin", async () => {
+    await expect(
+      reportedLines(ESLint, [
+        agentComments.configs.recommended,
+        { plugins: { "agent-comments": agentComments } },
+      ]),
+    ).resolves.toEqual([1, 5, 6, 9]);
+  });
 });

@@ -4,7 +4,12 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { main } from "../src/cli.js";
-import { createRepository, removeRepositories, type GitRepository } from "./git-repository.js";
+import {
+  createRepository,
+  removeRepositories,
+  type GitRepository,
+} from "./support/git-repository.js";
+import { buildScenario, scenarios } from "./support/scenarios.js";
 
 const NOW = new Date("2026-12-05T12:00:00Z");
 
@@ -22,30 +27,9 @@ const rowsOf = (burndown: { comparison: { rows: { name: string; change: number }
 
 afterEach(removeRepositories);
 
-function threeMonths(): GitRepository {
-  const repository = createRepository();
-  repository.commit("2026-09-01T10:00:00Z", {
-    "src/checkout/pay.ts": { "no-console": 4, "no-var": 6 },
-    "src/cart.ts": { "no-var": 10 },
-  });
-  repository.commit("2026-10-01T10:00:00Z", {
-    "src/checkout/pay.ts": { "no-console": 2, "no-var": 6 },
-    "src/cart.ts": { "no-var": 5 },
-  });
-  repository.commit("2026-11-01T10:00:00Z", {
-    "src/checkout/pay.ts": { "no-var": 3 },
-    "src/cart.ts": { "no-var": 5 },
-  });
-  return repository;
-}
+const threeMonths = () => buildScenario(scenarios.threeMonths);
 
-function monorepo(): GitRepository {
-  const repository = createRepository();
-  const web = "packages/web/eslint-suppressions.json";
-  repository.commit("2026-10-01T10:00:00Z", { "src/page.ts": { "no-var": 6 } }, web);
-  repository.commit("2026-11-01T10:00:00Z", { "src/page.ts": { "no-var": 2 } }, web);
-  return repository;
-}
+const monorepo = () => buildScenario(scenarios.monorepo);
 
 describe("the trend", () => {
   it("runs from the file's first commit to the working tree", () => {
@@ -200,21 +184,15 @@ describe("the trend", () => {
   });
 });
 
-function branched(): GitRepository {
-  const repository = threeMonths();
-  repository.git("switch", "-q", "-c", "fix-cart");
-  repository.commit("2026-11-10T10:00:00Z", {
-    "src/checkout/pay.ts": { "no-var": 3 },
-    "src/cart.ts": { "no-var": 1 },
+const branched = () => buildScenario(scenarios.branched);
+
+describe("adopting a rule", () => {
+  it("shows the new rule's suppressions going up, then down", () => {
+    const burndown = json(buildScenario(scenarios.ruleAdoption), "--from", "2026-11-02");
+    expect(rowsOf(burndown)).toEqual({ eqeqeq: 1, "no-var": 0 });
+    expect(burndown.series.map((point: { total: number }) => point.total)).toEqual([8, 14, 9, 9]);
   });
-  repository.git("switch", "-q", "main");
-  repository.commit("2026-11-11T10:00:00Z", {
-    "src/checkout/pay.ts": { "no-var": 1 },
-    "src/cart.ts": { "no-var": 5 },
-  });
-  repository.git("switch", "-q", "fix-cart");
-  return repository;
-}
+});
 
 describe("--from a revision", () => {
   it("compares a branch with its merge base, leaving out later changes on the base", () => {
@@ -226,7 +204,6 @@ describe("--from a revision", () => {
 
   it("compares with a tag or commit the branch contains", () => {
     const repository = branched();
-    repository.git("tag", "v1", "HEAD~2");
     const byTag = json(repository, "--from", "v1");
     expect(byTag.from.date).toBe("2026-10-01T10:00:00.000Z");
     expect(byTag.comparison.total).toEqual({ before: 13, after: 4, change: -9 });

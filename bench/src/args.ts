@@ -12,22 +12,25 @@ export const Commands = {
   Count: "count",
 } as const;
 
-export type Command =
-  | {
-      name: typeof Commands.Compare;
-      a: readonly string[];
-      b: readonly string[];
-      baseline: string | undefined;
-      out: string | undefined;
-      charactersPerToken: number;
-    }
-  | {
-      name: typeof Commands.Count;
-      dir: string;
-      baseline: string | undefined;
-      out: string | undefined;
-      charactersPerToken: number;
-    };
+interface CountingOptions {
+  baseline: string | undefined;
+  out: string | undefined;
+  charactersPerToken: number;
+}
+
+export type Command = CountingOptions &
+  (
+    | { name: typeof Commands.Compare; a: readonly string[]; b: readonly string[] }
+    | { name: typeof Commands.Count; dir: string }
+  );
+
+interface CountingOptionValues {
+  baseline?: string;
+  out?: string;
+  charsPerToken: number;
+}
+
+type Accept = (command: Command) => void;
 
 export type ParsedCommand =
   { ok: true; command: Command } | { ok: false; exitCode: number; output: string };
@@ -58,19 +61,13 @@ const charactersPerTokenOption = () =>
     .argParser(positiveNumber)
     .default(DEFAULT_REPORT_OPTIONS.charactersPerToken);
 
-export function parseCommand(argv: readonly string[]): ParsedCommand {
-  const output: string[] = [];
-  let parsed: Command | undefined;
-  const program = new Program()
-    .name("bench")
-    .exitOverride()
-    .configureOutput({
-      writeOut: (text) => output.push(text),
-      writeErr: (text) => output.push(text),
-      outputError: (text, write) => write(text.replace(/^error: /, "")),
-    })
-    .showHelpAfterError("Run with --help for the options.");
+const countingOptionsOf = (values: CountingOptionValues): CountingOptions => ({
+  baseline: values.baseline,
+  out: values.out,
+  charactersPerToken: values.charsPerToken,
+});
 
+const defineCompare = (program: Program, accept: Accept) =>
   program
     .command(Commands.Compare)
     .description("Compare the comments added in two arms' runs.")
@@ -87,17 +84,11 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
     .addOption(baselineOption())
     .addOption(new Option("--out <dir>", "write report.md and runs.csv here instead of stdout"))
     .addOption(charactersPerTokenOption())
-    .action((values) => {
-      parsed = {
-        name: Commands.Compare,
-        a: values.a,
-        b: values.b,
-        baseline: values.baseline,
-        out: values.out,
-        charactersPerToken: values.charsPerToken,
-      };
-    });
+    .action(({ a, b, ...values }) =>
+      accept({ name: Commands.Compare, a, b, ...countingOptionsOf(values) }),
+    );
 
+const defineCount = (program: Program, accept: Accept) =>
   program
     .command(Commands.Count)
     .description("Count one run's comments as JSON for github-action-benchmark.")
@@ -105,16 +96,29 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
     .addOption(baselineOption())
     .addOption(new Option("--out <file>", "write the JSON here instead of stdout"))
     .addOption(charactersPerTokenOption())
-    .action((dir, values) => {
-      parsed = {
-        name: Commands.Count,
-        dir,
-        baseline: values.baseline,
-        out: values.out,
-        charactersPerToken: values.charsPerToken,
-      };
-    });
+    .action((dir, values) => accept({ name: Commands.Count, dir, ...countingOptionsOf(values) }));
 
+const createProgram = (output: string[], accept: Accept): Program => {
+  const program = new Program()
+    .name("bench")
+    .exitOverride()
+    .configureOutput({
+      writeOut: (text) => output.push(text),
+      writeErr: (text) => output.push(text),
+      outputError: (text, write) => write(text.replace(/^error: /, "")),
+    })
+    .showHelpAfterError("Run with --help for the options.");
+  defineCompare(program, accept);
+  defineCount(program, accept);
+  return program;
+};
+
+export function parseCommand(argv: readonly string[]): ParsedCommand {
+  const output: string[] = [];
+  let parsed: Command | undefined;
+  const program = createProgram(output, (command) => {
+    parsed = command;
+  });
   const [name, ...rest] = argv;
   try {
     program.parse(name === undefined ? [] : [name, ...withoutSeparator(rest)], { from: "user" });

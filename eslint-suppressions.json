@@ -1,9 +1,4 @@
 {
-  "bench/src/args.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "bench/src/cli.ts": {
     "agent-types/no-inline-object-types": {
       "count": 1

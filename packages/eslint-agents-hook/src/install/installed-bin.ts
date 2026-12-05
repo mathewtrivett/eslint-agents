@@ -1,0 +1,38 @@
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { dirname, join, relative, sep } from "node:path";
+
+import { isRecord, parseJson } from "../json.js";
+import { packageName } from "../package-name.js";
+import { isInside } from "../paths.js";
+import { fail, type Result, succeed } from "../result.js";
+
+const notInstalled = (projectDir: string): Result<string> =>
+  fail(
+    `${packageName} is not installed in ${projectDir}. Install it with npm install --save-dev ${packageName}.`,
+  );
+
+const binOf = (manifest: unknown): string | undefined => {
+  if (!isRecord(manifest)) return undefined;
+  const bin = manifest.bin;
+  if (typeof bin === "string") return bin;
+  const named = isRecord(bin) ? bin[packageName] : undefined;
+  return typeof named === "string" ? named : undefined;
+};
+
+export async function findInstalledBin(projectDir: string): Promise<Result<string>> {
+  const searchPaths = createRequire(join(projectDir, "package.json")).resolve.paths(packageName);
+  const packageDir = (searchPaths ?? [])
+    .filter((nodeModules) => isInside(dirname(nodeModules), projectDir))
+    .map((nodeModules) => join(nodeModules, packageName))
+    .find((candidate) => existsSync(join(candidate, "package.json")));
+  if (packageDir === undefined) return notInstalled(projectDir);
+
+  const text = await readFile(join(packageDir, "package.json"), "utf8");
+  const manifest = parseJson(text);
+  const bin = manifest.ok ? binOf(manifest.value) : undefined;
+  if (bin === undefined) return notInstalled(projectDir);
+
+  return succeed(relative(projectDir, join(packageDir, bin)).split(sep).join("/"));
+}

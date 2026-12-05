@@ -15,6 +15,7 @@ ESLint plugins for codebases that coding agents work in.
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | [`eslint-plugin-agent-comments`](packages/eslint-plugin-agent-comments) | ESLint rules to control comment bloat.                                                                      |
 | [`eslint-agents-hook`](packages/eslint-agents-hook)                     | A hook for Claude Code and Gemini CLI that lints each file the agent edits and feeds the errors back to it. |
+| [`eslint-suppression-burndown`](packages/eslint-suppression-burndown)   | Shows ESLint's bulk suppressions going down over time, by rule or by file, from git history.                |
 
 Each package is published to npm on its own, has its own README and changelog, and is versioned independently.
 

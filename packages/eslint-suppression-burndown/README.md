@@ -1,0 +1,173 @@
+# eslint-suppression-burndown
+
+Shows how a project's [ESLint bulk suppressions](https://eslint.org/docs/latest/use/suppressions) go down over time, by rule or by file. It reads the history of the suppressions file from git, so it needs no setup and shows the whole history from its first run.
+
+## Quick start
+
+From the directory ESLint runs in:
+
+```sh
+npx eslint-suppression-burndown
+```
+
+```md
+## ESLint suppressions
+
+48 suppressed, down 139 (74%) since 2026-09-01.
+
+██▇▇▇▆▆▆▅▅▄▄▄▃▃▃▂▂▂▁ 2026-09-01 to 2026-12-05
+
+| Rule                                 | 2026-09-01 | Now | Change |
+| ------------------------------------ | ---------: | --: | -----: |
+| `agent-comments/no-comments`         |         96 |  18 |    -78 |
+| `@typescript-eslint/no-explicit-any` |         79 |  30 |    -49 |
+| `no-console`                         |         12 |   0 |    -12 |
+| Total                                |        187 |  48 |   -139 |
+```
+
+For one area of the codebase, by file:
+
+```sh
+npx eslint-suppression-burndown --files "src/checkout/**" --by file --since 2026-10-01
+```
+
+For what a branch changes:
+
+```sh
+npx eslint-suppression-burndown --base origin/main
+```
+
+Requires git and Node `^22.13.0 || >=24`. It does not run ESLint.
+
+## Options
+
+| Option                                 | Default                    | Description                                                                                                                         |
+| -------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `--since <date>`                       | The file's first commit    | Start the trend at this date.                                                                                                       |
+| `--base <revision>`                    |                            | Compare the working tree with its merge base with this revision, instead of showing the trend.                                      |
+| `--rules <rule-or-prefix/>`            | Every rule                 | Count only these rules. An entry that ends in `/` is a plugin prefix. Repeat, or separate with commas.                              |
+| `--files <glob>`                       | Every file                 | Count only files that match. Repeat for more.                                                                                       |
+| `--by <rule\|file>`                    | `rule`                     | Group the counts by rule or by file.                                                                                                |
+| `--suppressions-location <path>`       | `eslint-suppressions.json` | The suppressions file, as in ESLint's own flag.                                                                                     |
+| `--format <markdown\|json\|benchmark>` | `markdown`                 | JSON gives the same numbers, with the trend line as dates and totals. `benchmark` gives the counts now for github-action-benchmark. |
+
+## How it counts
+
+- The suppressions file records a count for each file and rule. Each total is the sum of those counts.
+- The trend reads the file at each commit that changed it, following the first parent from `HEAD`. "Now" is the file in the working tree, so uncommitted changes count.
+- With `--since`, the starting counts are the file as it was at that date.
+- The line has 20 points, evenly spaced from the start to now. Each point is the total at that time.
+- `--files` globs match the paths as the suppressions file writes them, relative to the directory ESLint runs in.
+- Rows are sorted by change, biggest drop first. With `--base`, only the rows that changed are shown.
+
+## Paying down lint debt with a team
+
+ESLint already fails on a new violation that is not suppressed, and on suppressions that no longer occur. Two things are left: who may add suppressions, and showing the team the debt going down.
+
+### Review new suppressions
+
+Adding suppressions with `--suppress-all` or `--suppress-rule` passes lint. To make it a reviewed decision, give the file owners in `CODEOWNERS`:
+
+```text
+eslint-suppressions.json @your-org/your-team
+```
+
+### Show the trend
+
+In GitHub Actions, write the report to the job summary. The trend needs the whole history, so check out with `fetch-depth: 0`.
+
+```yaml
+name: Lint debt
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 9 * * 1"
+
+jobs:
+  burndown:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+      - run: npx eslint-suppression-burndown >> "$GITHUB_STEP_SUMMARY"
+```
+
+On a pull request, show what it changes:
+
+```yaml
+- run: npx eslint-suppression-burndown --base "origin/$GITHUB_BASE_REF" >> "$GITHUB_STEP_SUMMARY"
+```
+
+To post it as a comment, pass the output to any action that writes pull request comments.
+
+### Chart it with github-action-benchmark
+
+[github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark) keeps a value from every run and draws a chart for each, on GitHub Pages. `--format benchmark` gives the counts now, one entry per rule and a total, in its `customSmallerIsBetter` format:
+
+```json
+[
+  { "name": "suppressions/no-console", "unit": "suppressions", "value": 4 },
+  { "name": "total/suppressions", "unit": "suppressions", "value": 6 }
+]
+```
+
+With `--by file`, there is one entry per file. `--rules` and `--files` narrow it as before.
+
+1. Create an empty `gh-pages` branch once:
+
+   ```sh
+   git checkout --orphan gh-pages
+   git rm -rf .
+   git commit --allow-empty -m "Start gh-pages"
+   git push origin gh-pages
+   ```
+
+2. In the repository's settings, under Pages, serve the `gh-pages` branch.
+
+3. Add a workflow that runs on pushes to `main`. Benchmark data is stored by pushing to `gh-pages`, so don't run it on pull requests.
+
+   ```yaml
+   name: Lint debt chart
+
+   on:
+     push:
+       branches: [main]
+
+   jobs:
+     chart:
+       runs-on: ubuntu-latest
+       permissions:
+         contents: write
+         deployments: write
+       steps:
+         - uses: actions/checkout@v7
+         - uses: actions/setup-node@v7
+           with:
+             node-version: 24.x
+         - run: npx eslint-suppression-burndown --format benchmark > suppressions.json
+         - uses: benchmark-action/github-action-benchmark@v1
+           with:
+             name: ESLint suppressions
+             tool: customSmallerIsBetter
+             output-file-path: suppressions.json
+             github-token: ${{ secrets.GITHUB_TOKEN }}
+             auto-push: true
+             comment-on-alert: true
+             alert-threshold: "110%"
+   ```
+
+4. The charts are at `https://<owner>.github.io/<repo>/dev/bench/`. With `comment-on-alert`, a push that raises a count by more than the threshold gets a commit comment.
+
+The charts start at the first run. For the history before that, use the trend above. The benchmark step needs no history, so the checkout can be shallow.
+
+## License
+
+[MIT](LICENSE)

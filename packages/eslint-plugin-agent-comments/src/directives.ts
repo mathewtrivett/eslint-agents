@@ -1,6 +1,12 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 
-const isShebang = (comment: { type: string }): boolean => comment.type === "Shebang";
+interface ShebangComment {
+  type: "Shebang";
+  value: string;
+}
+
+const isShebang = (comment: TSESTree.Comment | ShebangComment): comment is ShebangComment =>
+  comment.type === "Shebang";
 
 export const directiveText = (comment: TSESTree.Comment): string =>
   comment.value.replace(/^[\s*]+/, "");

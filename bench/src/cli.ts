@@ -56,9 +56,12 @@ const writeFiles = async (files: ReadonlyMap<string, string>): Promise<void> => 
   process.stderr.write(`Wrote ${[...files.keys()].join(" and ")}\n`);
 };
 
-const outputs = async (
-  command: Command,
-): Promise<{ stdout: string; files: Map<string, string> }> => {
+interface CommandOutputs {
+  stdout: string;
+  files: Map<string, string>;
+}
+
+const outputs = async (command: Command): Promise<CommandOutputs> => {
   const options = { ...DEFAULT_REPORT_OPTIONS, charactersPerToken: command.charactersPerToken };
   const tally = await tallier(command.baseline);
   if (command.name === Commands.Count) {

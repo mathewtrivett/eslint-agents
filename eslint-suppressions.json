@@ -1,9 +1,4 @@
 {
-  "bench/src/cli.ts": {
-    "agent-types/no-inline-object-types": {
-      "count": 1
-    }
-  },
   "packages/eslint-agents-hook/tests/init.test.ts": {
     "max-lines": {
       "count": 1
@@ -28,18 +23,8 @@
       "count": 2
     }
   },
-  "packages/eslint-plugin-agent-comments/src/directives.ts": {
-    "agent-types/no-inline-object-types": {
-      "count": 1
-    }
-  },
   "packages/eslint-plugin-agent-comments/src/fix.ts": {
     "complexity": {
-      "count": 1
-    }
-  },
-  "packages/eslint-plugin-agent-comments/src/index.ts": {
-    "agent-types/no-inline-object-types": {
       "count": 1
     }
   },

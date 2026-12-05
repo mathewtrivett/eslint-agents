@@ -1,4 +1,5 @@
 import js from "@eslint/js";
+import vitest from "@vitest/eslint-plugin";
 import { defineConfig } from "eslint/config";
 import agentComments from "eslint-plugin-agent-comments";
 import eslintPlugin from "eslint-plugin-eslint-plugin";
@@ -36,7 +37,14 @@ export default defineConfig(
   js.configs.recommended,
   tseslint.configs.recommended,
   { rules: sizeAndComplexity },
-  { files: ["**/tests/**"], rules: testSuiteBlocks },
+  {
+    files: ["**/tests/**"],
+    extends: [vitest.configs.recommended],
+    rules: {
+      ...testSuiteBlocks,
+      "vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "expectTypeOf"] }],
+    },
+  },
   { files: ["packages/eslint-plugin-*/src/**/*.ts"], extends: [eslintPlugin.configs.recommended] },
   {
     plugins: { "agent-comments": agentComments },

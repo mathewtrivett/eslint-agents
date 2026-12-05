@@ -3,7 +3,13 @@ import { AST_NODE_TYPES, type TSESLint, type TSESTree } from "@typescript-eslint
 import { Targets, type Target } from "./classifier.js";
 import { CommentTypes, commentTypeOf } from "./comment-types.js";
 import { directiveText, isDirective } from "./directives.js";
-import { emptyJsxContainer, isEmptyJsxContainer, jsxChildrenBefore, removalOf } from "./removal.js";
+import {
+  emptyJsxContainer,
+  isEmptyJsxContainer,
+  jsxChildrenBefore,
+  type Removal,
+  removalOf,
+} from "./removal.js";
 import { LINE_COUNT_DIRECTIVE, readSettings } from "./settings.js";
 import type { SourceCode } from "./source-code.js";
 
@@ -92,6 +98,36 @@ const countedLineSpans = (sourceCode: SourceCode): readonly LineSpan[] =>
 const touchesSpan = (comment: TSESTree.Comment, span: LineSpan): boolean =>
   comment.loc.start.line <= span.last + 1 && comment.loc.end.line >= span.first;
 
+interface Remedy {
+  suggest: TSESLint.ReportSuggestionArray<CommentMessageId>;
+  fix?: TSESLint.ReportFixFunction;
+}
+
+const removalFix =
+  (removal: Removal): TSESLint.ReportFixFunction =>
+  (fixer) =>
+    fixer.replaceTextRange(removal.range, removal.text);
+
+const fixesAutomatically = (
+  comment: TSESTree.Comment,
+  removal: Removal,
+  spans: readonly LineSpan[],
+): boolean =>
+  removal.automatic &&
+  commentTypeOf(comment) !== CommentTypes.JSDoc &&
+  !spans.some((span) => touchesSpan(comment, span));
+
+const remedyOf = (removal: Removal | undefined, automatic: boolean): Remedy => {
+  if (removal === undefined) return { suggest: [] };
+  const fix = removalFix(removal);
+  return { suggest: [{ messageId: REMOVE_MESSAGE_ID, fix }], ...(automatic ? { fix } : {}) };
+};
+
+const reportedMessage = (message: string | undefined) =>
+  message === undefined
+    ? { messageId: "comment" as const }
+    : { messageId: "custom" as const, data: { message } };
+
 export function createCommentReporter(
   context: Readonly<TSESLint.RuleContext<CommentMessageId, readonly unknown[]>>,
 ): (report: CommentReport) => void {
@@ -102,22 +138,12 @@ export function createCommentReporter(
     const removal = followsNextLineDirective(sourceCode, comment, nextLineDirectives)
       ? undefined
       : removalOf(sourceCode, comment);
-    const remove: TSESLint.ReportFixFunction | undefined = removal
-      ? (fixer) => fixer.replaceTextRange(removal.range, removal.text)
-      : undefined;
-    const fixing =
-      fixable &&
-      removal?.automatic === true &&
-      commentTypeOf(comment) !== CommentTypes.JSDoc &&
-      !spans.some((span) => touchesSpan(comment, span));
-    const suggest: TSESLint.ReportSuggestionArray<CommentMessageId> = remove
-      ? [{ messageId: REMOVE_MESSAGE_ID, fix: remove }]
-      : [];
-    const remedy = { suggest, ...(fixing && remove ? { fix: remove } : {}) };
-    if (message === undefined) {
-      context.report({ loc: comment.loc, messageId: "comment", ...remedy });
-    } else {
-      context.report({ loc: comment.loc, messageId: "custom", data: { message }, ...remedy });
-    }
+    const automatic =
+      fixable && removal !== undefined && fixesAutomatically(comment, removal, spans);
+    context.report({
+      loc: comment.loc,
+      ...reportedMessage(message),
+      ...remedyOf(removal, automatic),
+    });
   };
 }

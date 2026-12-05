@@ -58,6 +58,16 @@
       "count": 1
     }
   },
+  "packages/eslint-plugin-agent-comments/tests/configs.test.ts": {
+    "vitest/prefer-each": {
+      "count": 2
+    }
+  },
+  "packages/eslint-plugin-agent-comments/tests/messages.test.ts": {
+    "vitest/prefer-each": {
+      "count": 1
+    }
+  },
   "packages/eslint-plugin-agent-comments/tests/rules/no-comments.test.ts": {
     "max-lines": {
       "count": 1

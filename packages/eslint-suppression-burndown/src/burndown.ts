@@ -2,6 +2,7 @@ import { type Counts, totalOf } from "./suppressions.js";
 
 export interface Point {
   date: string;
+  commit?: string;
   counts: Counts;
 }
 
@@ -19,6 +20,7 @@ export interface Comparison {
 
 export interface SeriesPoint {
   date: string;
+  commit?: string;
   total: number;
 }
 
@@ -44,16 +46,22 @@ export function compareCounts(before: Counts, after: Counts): Comparison {
 
 const timeOf = (date: string): number => Date.parse(date);
 
-export function sampleTotals(points: readonly Point[], samples: number): SeriesPoint[] {
-  const [first] = points;
-  const last = points.at(-1);
+export const seriesOf = (points: readonly Point[]): SeriesPoint[] =>
+  points.map(({ date, commit, counts }) => ({
+    date,
+    ...(commit === undefined ? {} : { commit }),
+    total: totalOf(counts),
+  }));
+
+export function sampleTotals(series: readonly SeriesPoint[], samples: number): number[] {
+  const [first] = series;
+  const last = series.at(-1);
   if (first === undefined || last === undefined) return [];
   const start = timeOf(first.date);
   const span = timeOf(last.date) - start;
-  if (span <= 0 || samples < 2) return [{ date: last.date, total: totalOf(last.counts) }];
+  if (span <= 0 || samples < 2) return [last.total];
   return Array.from({ length: samples }, (_, index) => {
     const time = start + (span * index) / (samples - 1);
-    const latest = points.findLast((point) => timeOf(point.date) <= time) ?? first;
-    return { date: new Date(time).toISOString(), total: totalOf(latest.counts) };
+    return (series.findLast((point) => timeOf(point.date) <= time) ?? first).total;
   });
 }

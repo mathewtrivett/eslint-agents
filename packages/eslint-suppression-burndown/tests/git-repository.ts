@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -12,7 +12,7 @@ export interface GitRepository {
   git(...args: string[]): string;
   commit(date: string, counts: Counts, file?: string): void;
   writeWorking(counts: Counts, file?: string): void;
-  history(): SuppressionHistory;
+  history(directory?: string): SuppressionHistory;
 }
 
 const DEFAULT_FILE = "eslint-suppressions.json";
@@ -34,16 +34,6 @@ const roots: string[] = [];
 export function removeRepositories(): void {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 }
-
-const readWorkingFile =
-  (root: string) =>
-  (path: string): string | undefined => {
-    try {
-      return readFileSync(join(root, path), "utf8");
-    } catch {
-      return undefined;
-    }
-  };
 
 export function createRepository(): GitRepository {
   const root = mkdtempSync(join(tmpdir(), "suppression-burndown-"));
@@ -78,6 +68,6 @@ export function createRepository(): GitRepository {
       });
     },
     writeWorking,
-    history: () => createGitHistory(root, readWorkingFile(root)),
+    history: (directory = "") => createGitHistory(join(root, directory)),
   };
 }

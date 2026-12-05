@@ -1,4 +1,4 @@
-import type { Comparison, Row, SeriesPoint } from "./burndown.js";
+import { type Comparison, type Row, sampleTotals, type SeriesPoint } from "./burndown.js";
 import { type Counts, type Grouping, type Selection, totalOf } from "./suppressions.js";
 
 export type Burndown =
@@ -19,6 +19,8 @@ export type Burndown =
       baseCommit: string;
       comparison: Comparison;
     };
+
+const SPARKLINE_WIDTH = 20;
 
 const BLOCKS = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"] as const;
 
@@ -79,7 +81,7 @@ export function formatMarkdown(burndown: Burndown): string {
   const { comparison, grouping } = burndown;
   const { total } = comparison;
   if (burndown.kind === "trend") {
-    const values = burndown.series.map((point) => point.total);
+    const values = sampleTotals(burndown.series, SPARKLINE_WIDTH);
     return [
       "## ESLint suppressions",
       "",

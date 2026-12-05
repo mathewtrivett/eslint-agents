@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compareCounts, sampleTotals } from "../src/burndown.js";
+import { compareCounts, sampleTotals, seriesOf } from "../src/burndown.js";
 
 describe("compareCounts", () => {
   it("gives each name's change, biggest drop first, and the totals", () => {
@@ -28,8 +28,30 @@ describe("compareCounts", () => {
   });
 });
 
+describe("seriesOf", () => {
+  it("gives the total at each point, with its commit when it has one", () => {
+    const commit = "3f2c1a9e";
+    expect(
+      seriesOf([
+        { date: "2026-01-01T00:00:00Z", counts: new Map([["r", 10]]) },
+        {
+          date: "2026-01-03T00:00:00Z",
+          commit,
+          counts: new Map([
+            ["r", 4],
+            ["s", 2],
+          ]),
+        },
+      ]),
+    ).toEqual([
+      { date: "2026-01-01T00:00:00Z", total: 10 },
+      { date: "2026-01-03T00:00:00Z", commit, total: 6 },
+    ]);
+  });
+});
+
 describe("sampleTotals", () => {
-  const point = (date: string, total: number) => ({ date, counts: new Map([["r", total]]) });
+  const point = (date: string, total: number) => ({ date, total });
 
   it("samples the latest total at evenly spaced times", () => {
     const totals = sampleTotals(
@@ -40,14 +62,11 @@ describe("sampleTotals", () => {
       ],
       5,
     );
-    expect(totals.map((each) => each.total)).toEqual([10, 10, 6, 6, 4]);
-    expect(totals[1]?.date).toBe("2026-01-02T00:00:00.000Z");
+    expect(totals).toEqual([10, 10, 6, 6, 4]);
   });
 
-  it("gives one point when the points span no time", () => {
-    expect(sampleTotals([point("2026-01-01T00:00:00Z", 3)], 5)).toEqual([
-      { date: "2026-01-01T00:00:00Z", total: 3 },
-    ]);
+  it("gives one total when the points span no time", () => {
+    expect(sampleTotals([point("2026-01-01T00:00:00Z", 3)], 5)).toEqual([3]);
   });
 
   it("gives nothing for no points", () => {

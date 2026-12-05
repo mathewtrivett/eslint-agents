@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
+
 import { runCommand } from "./command.js";
 
 export interface Revision {
@@ -26,12 +29,9 @@ const parseLog = (log: string): Revision[] =>
       return { commit, date: new Date(date).toISOString() };
     });
 
-const relativeToCwd = (path: string): string => `./${path}`;
+export function createGitHistory(cwd: string): SuppressionHistory {
+  const relativeToCwd = (path: string): string => `./${relative(cwd, resolve(cwd, path))}`;
 
-export function createGitHistory(
-  cwd: string,
-  readWorkingFile: (path: string) => string | undefined,
-): SuppressionHistory {
   const tryGit = (args: readonly string[]) => runCommand("git", args, cwd);
 
   const git = (args: readonly string[]): string => {
@@ -76,6 +76,12 @@ export function createGitHistory(
       const object = `${commit}:${relativeToCwd(path)}`;
       return tryGit(["cat-file", "-e", object]).exitCode === 0 ? git(["show", object]) : undefined;
     },
-    readCurrent: readWorkingFile,
+    readCurrent(path) {
+      try {
+        return readFileSync(resolve(cwd, path), "utf8");
+      } catch {
+        return undefined;
+      }
+    },
   };
 }

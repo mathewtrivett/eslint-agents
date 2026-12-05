@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 
-import { compareCounts, type Point, sampleTotals } from "./burndown.js";
+import { compareCounts, type Point, seriesOf } from "./burndown.js";
 import type { SuppressionHistory } from "./history.js";
 import { type Burndown, formatBenchmark, formatJson, formatMarkdown } from "./report.js";
 import { fail, type Result, succeed } from "./result.js";
@@ -42,8 +42,6 @@ const Formats = { Markdown: "markdown", Json: "json", Benchmark: "benchmark" } a
 type Format = (typeof Formats)[keyof typeof Formats];
 
 const DEFAULT_SUPPRESSIONS_LOCATION = "eslint-suppressions.json";
-
-const SERIES_SAMPLES = 20;
 
 const argumentOptions = {
   since: { type: "string" },
@@ -146,9 +144,11 @@ function burndownOf(options: Options, context: CommandContext): Burndown {
   }
 
   const { since } = options.mode;
-  const changes = history
-    .changes(location, since)
-    .map((revision) => ({ date: revision.date, counts: countsAt(revision.commit) }));
+  const changes = history.changes(location, since).map((revision) => ({
+    date: revision.date,
+    commit: revision.commit,
+    counts: countsAt(revision.commit),
+  }));
   const startedBefore = since === undefined ? undefined : history.lastChangeBefore(location, since);
   const start: Point | undefined =
     since === undefined
@@ -170,7 +170,7 @@ function burndownOf(options: Options, context: CommandContext): Burndown {
     from: from.date,
     to: now.date,
     comparison: compareCounts(from.counts, now.counts),
-    series: sampleTotals(points, SERIES_SAMPLES),
+    series: seriesOf(points),
   };
 }
 

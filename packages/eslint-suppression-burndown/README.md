@@ -45,25 +45,53 @@ Requires git and Node `^22.13.0 || >=24`. It does not run ESLint.
 
 ## Options
 
-| Option                                 | Default                    | Description                                                                                                                         |
-| -------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `--since <date>`                       | The file's first commit    | Start the trend at this date.                                                                                                       |
-| `--base <revision>`                    |                            | A branch, tag or commit. Compare the working tree with its merge base with `HEAD`, instead of showing the trend.                    |
-| `--rules <rule-or-prefix/>`            | Every rule                 | Count only these rules. An entry that ends in `/` is a plugin prefix. Repeat, or separate with commas.                              |
-| `--files <glob>`                       | Every file                 | Count only files that match. Repeat for more.                                                                                       |
-| `--by <rule\|file>`                    | `rule`                     | Group the counts by rule or by file.                                                                                                |
-| `--suppressions-location <path>`       | `eslint-suppressions.json` | The suppressions file, as in ESLint's own flag.                                                                                     |
-| `--format <markdown\|json\|benchmark>` | `markdown`                 | JSON gives the same numbers, with the trend line as dates and totals. `benchmark` gives the counts now for github-action-benchmark. |
+| Option                                 | Default                    | Description                                                                                                                                          |
+| -------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--since <date>`                       | The file's first commit    | Start the trend at this date.                                                                                                                        |
+| `--base <revision>`                    |                            | A branch, tag or commit. Compare the working tree with its merge base with `HEAD`, instead of showing the trend.                                     |
+| `--rules <rule-or-prefix/>`            | Every rule                 | Count only these rules. An entry that ends in `/` is a plugin prefix. Repeat, or separate with commas.                                               |
+| `--files <glob>`                       | Every file                 | Count only files that match. Repeat for more.                                                                                                        |
+| `--by <rule\|file>`                    | `rule`                     | Group the counts by rule or by file.                                                                                                                 |
+| `--suppressions-location <path>`       | `eslint-suppressions.json` | The suppressions file, as in ESLint's own flag.                                                                                                      |
+| `--format <markdown\|json\|benchmark>` | `markdown`                 | JSON gives the same numbers, with the trend line as the commits that changed the file. `benchmark` gives the counts now for github-action-benchmark. |
 
 ## How it counts
 
 - The suppressions file records a count for each file and rule. Each total is the sum of those counts.
 - The trend reads the file at each commit that changed it, following the first parent from `HEAD`. "Now" is the file in the working tree, so uncommitted changes count.
 - With `--since`, the starting counts are the file as it was at that date.
-- The line has 20 points, evenly spaced from the start to now. Each point is the total at that time.
+- In JSON, the trend line has a point for the start, each commit that changed the file, with its SHA, and now. The Markdown line samples it at 20 evenly spaced times, so gaps between commits show as flat stretches.
 - `--files` globs match the paths as the suppressions file writes them, relative to the directory ESLint runs in.
 - Rows are sorted by change, biggest drop first. With `--base`, only the rows that changed are shown.
 - `--base` reads the file at the merge base of the revision and `HEAD`, not at the revision itself, so changes made on the base branch since yours started don't count.
+
+## Monorepos
+
+The suppressions file sits where ESLint runs, and its paths are relative to that directory. The CLI reads `--suppressions-location` and `--files` the same way, relative to where it runs.
+
+If ESLint runs once from the root, there is one file. Use `--files` for a package:
+
+```sh
+npx eslint-suppression-burndown --files "packages/web/**"
+```
+
+If each package runs ESLint itself, each has its own file. Run the CLI in the package, or point at its file from the root:
+
+```sh
+cd packages/web && npx eslint-suppression-burndown
+npx eslint-suppression-burndown --suppressions-location packages/web/eslint-suppressions.json
+```
+
+For every package:
+
+```sh
+for package in packages/*/; do
+  echo "### ${package%/}"
+  (cd "$package" && npx eslint-suppression-burndown)
+done
+```
+
+`--base` works in a package too. For charts, give each package its own github-action-benchmark step with its own `name`, so the packages' rules are kept apart.
 
 ## Paying down lint debt with a team
 

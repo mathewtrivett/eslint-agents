@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -39,6 +39,14 @@ function threeMonths(): GitRepository {
   return repository;
 }
 
+function monorepo(): GitRepository {
+  const repository = createRepository();
+  const web = "packages/web/eslint-suppressions.json";
+  repository.commit("2026-10-01T10:00:00Z", { "src/page.ts": { "no-var": 6 } }, web);
+  repository.commit("2026-11-01T10:00:00Z", { "src/page.ts": { "no-var": 2 } }, web);
+  return repository;
+}
+
 describe("the trend", () => {
   it("runs from the file's first commit to the working tree", () => {
     const burndown = json(threeMonths());
@@ -46,14 +54,31 @@ describe("the trend", () => {
     expect(burndown.to).toBe(NOW.toISOString());
     expect(burndown.comparison.total).toEqual({ before: 20, after: 8, change: -12 });
     expect(rowsOf(burndown)).toEqual({ "no-var": -8, "no-console": -4 });
-    expect(burndown.series.at(0).total).toBe(20);
-    expect(burndown.series.at(-1).total).toBe(8);
+  });
+
+  it("gives the trend line as the commits that changed the file, then now", () => {
+    const { series } = json(threeMonths());
+    expect(series.map(({ date, total }: { date: string; total: number }) => [date, total])).toEqual(
+      [
+        ["2026-09-01T10:00:00.000Z", 20],
+        ["2026-10-01T10:00:00.000Z", 13],
+        ["2026-11-01T10:00:00.000Z", 8],
+        [NOW.toISOString(), 8],
+      ],
+    );
+    expect(
+      series
+        .slice(0, -1)
+        .every((point: { commit?: string }) => /^[0-9a-f]{40}$/.test(point.commit ?? "")),
+    ).toBe(true);
+    expect(series.at(-1).commit).toBeUndefined();
   });
 
   it("starts at --since, from the last change before it", () => {
     const burndown = json(threeMonths(), "--since", "2026-10-15");
     expect(burndown.from).toBe("2026-10-15T00:00:00.000Z");
     expect(burndown.comparison.total).toEqual({ before: 13, after: 8, change: -5 });
+    expect(burndown.series.map((point: { total: number }) => point.total)).toEqual([13, 8, 8]);
   });
 
   it("counts uncommitted changes as now", () => {
@@ -79,6 +104,43 @@ describe("the trend", () => {
     repository.commit("2026-11-01T10:00:00Z", { "a.ts": { "no-var": 2 } }, "web/suppressions.json");
     const burndown = json(repository, "--suppressions-location", "web/suppressions.json");
     expect(burndown.comparison.total.after).toBe(2);
+  });
+
+  it("reads --suppressions-location as an absolute path", () => {
+    const repository = monorepo();
+    const location = join(repository.root, "packages/web/eslint-suppressions.json");
+    const burndown = json(repository, "--suppressions-location", location);
+    expect(burndown.comparison.total).toEqual({ before: 6, after: 2, change: -4 });
+  });
+
+  it("reads the package's own file when run in a package of a monorepo", () => {
+    const repository = monorepo();
+    const outcome = main(["--format", "json", "--files", "src/**"], {
+      history: repository.history("packages/web"),
+      now: () => NOW,
+    });
+    expect(JSON.parse(outcome.stdout).comparison.total).toEqual({
+      before: 6,
+      after: 2,
+      change: -4,
+    });
+  });
+
+  it("reads --suppressions-location above the working directory", () => {
+    const repository = monorepo();
+    mkdirSync(join(repository.root, "packages/web/src"));
+    const outcome = main(
+      ["--format", "json", "--suppressions-location", "../eslint-suppressions.json"],
+      {
+        history: repository.history("packages/web/src"),
+        now: () => NOW,
+      },
+    );
+    expect(JSON.parse(outcome.stdout).comparison.total).toEqual({
+      before: 6,
+      after: 2,
+      change: -4,
+    });
   });
 
   it("reports nothing to count when there is no suppressions file", () => {

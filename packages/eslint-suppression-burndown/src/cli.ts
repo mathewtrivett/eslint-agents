@@ -1,7 +1,8 @@
 import { Command, CommanderError, Option } from "@commander-js/extra-typings";
 
 import { compareCounts, type Point, type SortOrder, SortOrders, seriesOf } from "./burndown.js";
-import type { Revision, SuppressionHistory } from "./history.js";
+import type { Revision } from "./git.js";
+import type { SuppressionHistory } from "./history.js";
 import { type Burndown, formatBenchmark, formatJson, formatMarkdown } from "./report.js";
 import {
   type Counts,

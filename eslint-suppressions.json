@@ -1,9 +1,4 @@
 {
-  "bench/src/args.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "packages/eslint-agents-hook/src/install/init-hooks.ts": {
     "max-statements": {
       "count": 1

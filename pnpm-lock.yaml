@@ -197,6 +197,9 @@ importers:
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(supports-color@7.2.0)
+      eslint-agents-hook:
+        specifier: workspace:*
+        version: link:packages/eslint-agents-hook
       eslint-plugin-agent-comments:
         specifier: workspace:*
         version: link:packages/eslint-plugin-agent-comments

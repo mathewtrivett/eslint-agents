@@ -19,6 +19,10 @@ A pull request that changes a published package adds a changeset with `pnpm chan
 
 The repository lints itself with `agent-comments/no-comments`, so source and tests have no comments. Names carry the meaning.
 
+It also limits file and function size and complexity. The violations that were already there are in `eslint-suppressions.json`. Fix them rather than adding more, and run `npx eslint . --prune-suppressions` after a fix. The [Lint debt](.github/workflows/lint-debt.yml) workflow reports the burndown with `eslint-suppression-burndown`.
+
+`.claude/settings.json` runs `eslint-agents-hook` after each edit, so Claude Code gets the lint errors for the file it changed. The hook runs the workspace's build, so run `pnpm build` first.
+
 ## Releasing
 
 Merging a pull request with a changeset updates the "chore: version packages" pull request. Merging that publishes the new versions to npm from the release workflow, with trusted publishing.

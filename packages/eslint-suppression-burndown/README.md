@@ -2,6 +2,24 @@
 
 Shows how a project's [ESLint bulk suppressions](https://eslint.org/docs/latest/use/suppressions) go down over time, by rule or by file. It reads the history of the suppressions file from git, so it needs no setup and shows the whole history from its first run.
 
+## Why
+
+Adopting lint, or a new rule, in an existing codebase means living with the violations already there and burning them down incrementally. ESLint's bulk suppressions make the first part easy. This makes the second part visible: a feedback loop for a team to see their lint debt pay off, and a reason to keep going.
+
+## Other tools
+
+Other tools that help adopt rules incrementally keep their own record of existing violations instead of ESLint's suppressions file, and only know where the count is now, not how it got there.
+
+| Tool                                                                                                                                                   | What it keeps                                                 | History                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- | --------------------------------- |
+| ESLint bulk suppressions                                                                                                                               | `eslint-suppressions.json`, built into ESLint                 | None. This tool reads it from git |
+| [`@rushstack/eslint-bulk`](https://www.npmjs.com/package/@rushstack/eslint-bulk)                                                                       | `.eslint-bulk-suppressions.json`, by patching ESLint          | None                              |
+| [`eslint-seatbelt`](https://www.npmjs.com/package/eslint-seatbelt)                                                                                     | Allowed errors per file in a `.tsv`, through an ESLint plugin | None                              |
+| [`eslint-ratchet`](https://www.npmjs.com/package/eslint-ratchet), [`eslint-formatter-ratchet`](https://www.npmjs.com/package/eslint-formatter-ratchet) | A high-water mark of errors                                   | The current mark                  |
+| [`betterer`](https://www.npmjs.com/package/@betterer/cli)                                                                                              | Its own results file, for ESLint, TypeScript and other tests  | The current results               |
+
+This tool works with ESLint's own suppressions, so there is nothing to install in ESLint and nothing to set up. Because it reads the file's git history, it shows the whole burndown from the first run, by rule, by file or for any area.
+
 ## Quick start
 
 From the directory ESLint runs in:

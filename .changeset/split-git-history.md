@@ -1,4 +1,4 @@
 ---
 ---
 
-Split createGitHistory into smaller functions. No change in behaviour.
+Separate the git adapter from the suppressions history. No change in behaviour.

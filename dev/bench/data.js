@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796504400935,
+  "lastUpdate": 1796507780070,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -146,6 +146,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "total/suppressions",
             "value": 13,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0f178f17d6365e1210848ebb82c07d6c94c09055",
+          "message": "Add eslint-plugin-agent-types with no-inline-object-types",
+          "timestamp": "2026-12-05T21:56:08Z",
+          "tree_id": "0151d62ef72e05dc2f930037aaeb9b08384b418f",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/0f178f17d6365e1210848ebb82c07d6c94c09055"
+        },
+        "date": 1796507779539,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/agent-types/no-inline-object-types",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/complexity",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines",
+            "value": 4,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines-per-function",
+            "value": 4,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-statements",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 16,
             "unit": "suppressions"
           }
         ]

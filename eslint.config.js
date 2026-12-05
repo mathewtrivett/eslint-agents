@@ -1,4 +1,5 @@
 import js from "@eslint/js";
+import vitest from "@vitest/eslint-plugin";
 import { defineConfig } from "eslint/config";
 import agentComments from "eslint-plugin-agent-comments";
 import eslintPlugin from "eslint-plugin-eslint-plugin";
@@ -17,10 +18,33 @@ const banEverythingExceptTypes = {
   "agent-comments/no-namespace-comments": "error",
 };
 
+const sizeAndComplexity = {
+  "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
+  "max-lines-per-function": ["error", { max: 50, skipBlankLines: true, skipComments: true }],
+  "max-statements": ["error", 15],
+  complexity: ["error", 10],
+  "max-depth": ["error", 4],
+  "max-params": ["error", 4],
+};
+
+const testSuiteBlocks = {
+  "max-lines-per-function": "off",
+  "max-statements": "off",
+};
+
 export default defineConfig(
   { ignores: ["**/dist/", "**/coverage/", "**/.turbo/", "bench/fixtures/"] },
   js.configs.recommended,
   tseslint.configs.recommended,
+  { rules: sizeAndComplexity },
+  {
+    files: ["**/tests/**"],
+    extends: [vitest.configs.recommended],
+    rules: {
+      ...testSuiteBlocks,
+      "vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "expectTypeOf"] }],
+    },
+  },
   { files: ["packages/eslint-plugin-*/src/**/*.ts"], extends: [eslintPlugin.configs.recommended] },
   {
     plugins: { "agent-comments": agentComments },

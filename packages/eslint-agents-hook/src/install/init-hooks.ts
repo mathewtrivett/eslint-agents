@@ -6,7 +6,7 @@ import type { Harness } from "../harness.js";
 import { describeError, hasErrorCode } from "../errors.js";
 import { parseJson } from "../json.js";
 import { packageName } from "../package-name.js";
-import { type Result, succeed } from "../result.js";
+import { fail, type Result, succeed } from "../result.js";
 import { findInstalledBin } from "./installed-bin.js";
 import { mergeHook } from "./merge-hook.js";
 
@@ -41,35 +41,49 @@ async function readSettingsText(path: string): Promise<string> {
 
 const formatSettings = (settings: unknown): string => `${JSON.stringify(settings, null, 2)}\n`;
 
-async function installHook(harness: Harness, installation: Installation): Promise<FileReport> {
-  const { settingsPath } = harness.installation;
-  const path = join(installation.projectDir, settingsPath);
-  const text = await readSettingsText(path);
-  const parsed: Result<unknown> = text.trim() === "" ? succeed(undefined) : parseJson(text);
-  if (!parsed.ok) return { ok: false, line: `${settingsPath}: ${parsed.reason}` };
+type SettingsChange =
+  | { readonly changed: false; readonly line: string }
+  | { readonly changed: true; readonly json: string };
 
+const UNCHANGED_LINES = {
+  present: (settingsPath: string) => `${settingsPath} already runs ${packageName}.`,
+  differs: (settingsPath: string) =>
+    `${settingsPath} already runs ${packageName} with other options. It was left unchanged.`,
+};
+
+function changeSettings(
+  text: string,
+  harness: Harness,
+  installation: Installation,
+): Result<SettingsChange> {
+  const parsed: Result<unknown> = text.trim() === "" ? succeed(undefined) : parseJson(text);
+  if (!parsed.ok) return fail(parsed.reason);
   const merged = mergeHook(
     parsed.value,
     harness.installation,
     installation.binPath,
     installation.hookArguments,
   );
-  if (!merged.ok) return { ok: false, line: `${settingsPath}: ${merged.reason}` };
-  if (merged.value.status === "present") {
-    return { ok: true, line: `${settingsPath} already runs ${packageName}.` };
+  if (!merged.ok) return fail(merged.reason);
+  const { status, settings } = merged.value;
+  if (status !== "added") {
+    return succeed({
+      changed: false,
+      line: UNCHANGED_LINES[status](harness.installation.settingsPath),
+    });
   }
-  if (merged.value.status === "differs") {
-    return {
-      ok: true,
-      line: `${settingsPath} already runs ${packageName} with other options. It was left unchanged.`,
-    };
-  }
+  return succeed({ changed: true, json: formatSettings(settings) });
+}
 
-  const json = formatSettings(merged.value.settings);
-  if (installation.dryRun) return { ok: true, line: `${settingsPath}\n${json}` };
-
+async function installHook(harness: Harness, installation: Installation): Promise<FileReport> {
+  const { settingsPath } = harness.installation;
+  const path = join(installation.projectDir, settingsPath);
+  const change = changeSettings(await readSettingsText(path), harness, installation);
+  if (!change.ok) return { ok: false, line: `${settingsPath}: ${change.reason}` };
+  if (!change.value.changed) return { ok: true, line: change.value.line };
+  if (installation.dryRun) return { ok: true, line: `${settingsPath}\n${change.value.json}` };
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, json);
+  await writeFile(path, change.value.json);
   return { ok: true, line: `${settingsPath} now runs ${packageName}.` };
 }
 

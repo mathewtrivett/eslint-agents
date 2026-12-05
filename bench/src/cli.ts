@@ -1,7 +1,7 @@
 import { mkdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
-import { Commands, parseCommand, USAGE, type Command } from "./args.js";
+import { Commands, parseCommand, type Command } from "./args.js";
 import { CATEGORIES } from "./categories.js";
 import { countComments } from "./count.js";
 import {
@@ -93,8 +93,8 @@ const outputs = async (
 async function main(argv: readonly string[]): Promise<number> {
   const parsed = parseCommand(argv);
   if (!parsed.ok) {
-    process.stderr.write(`${parsed.error}\n${USAGE}\n`);
-    return 2;
+    (parsed.exitCode === 0 ? process.stdout : process.stderr).write(parsed.output);
+    return parsed.exitCode === 0 ? 0 : 2;
   }
   for (const dir of directoriesOf(parsed.command)) {
     const exists = await isDirectory(resolve(dir));

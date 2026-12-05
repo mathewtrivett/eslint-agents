@@ -1,4 +1,9 @@
-import { parseArgs } from "node:util";
+import {
+  Command as Program,
+  CommanderError,
+  InvalidArgumentError,
+  Option,
+} from "@commander-js/extra-typings";
 
 import { DEFAULT_REPORT_OPTIONS } from "./report.js";
 
@@ -24,66 +29,102 @@ export type Command =
       charactersPerToken: number;
     };
 
-export type ParsedCommand = { ok: true; command: Command } | { ok: false; error: string };
-
-export const USAGE = [
-  "Usage: pnpm bench:report -- --a <dir> [--a <dir>...] --b <dir> [--b <dir>...] [--baseline <dir>] [--out <dir>] [--chars-per-token <n>]",
-  "       pnpm bench:count -- <dir> [--baseline <dir>] [--out <file>] [--chars-per-token <n>]",
-].join("\n");
+export type ParsedCommand =
+  { ok: true; command: Command } | { ok: false; exitCode: number; output: string };
 
 const ARGUMENT_SEPARATOR = "--";
-
-const OPTIONS = {
-  a: { type: "string", multiple: true },
-  b: { type: "string", multiple: true },
-  baseline: { type: "string" },
-  out: { type: "string" },
-  "chars-per-token": { type: "string" },
-} as const;
-
-const readArgs = (args: string[]) => {
-  try {
-    return parseArgs({ args, options: OPTIONS, allowPositionals: true });
-  } catch (error) {
-    return error instanceof Error ? error : new Error(String(error));
-  }
-};
 
 const withoutSeparator = (args: readonly string[]): string[] =>
   args[0] === ARGUMENT_SEPARATOR ? args.slice(1) : [...args];
 
+const collect = (value: string, previous: readonly string[] | undefined): readonly string[] => [
+  ...(previous ?? []),
+  value,
+];
+
+const positiveNumber = (value: string): number => {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) {
+    throw new InvalidArgumentError("--chars-per-token needs a positive number.");
+  }
+  return number;
+};
+
+const baselineOption = () =>
+  new Option("--baseline <dir>", "count only the comments each run added over this directory");
+
+const charactersPerTokenOption = () =>
+  new Option("--chars-per-token <n>", "characters per token when estimating tokens")
+    .argParser(positiveNumber)
+    .default(DEFAULT_REPORT_OPTIONS.charactersPerToken);
+
 export function parseCommand(argv: readonly string[]): ParsedCommand {
+  const output: string[] = [];
+  let parsed: Command | undefined;
+  const program = new Program()
+    .name("bench")
+    .exitOverride()
+    .configureOutput({
+      writeOut: (text) => output.push(text),
+      writeErr: (text) => output.push(text),
+      outputError: (text, write) => write(text.replace(/^error: /, "")),
+    })
+    .showHelpAfterError("Run with --help for the options.");
+
+  program
+    .command(Commands.Compare)
+    .description("Compare the comments added in two arms' runs.")
+    .addOption(
+      new Option("--a <dir>", "a run of arm A; repeat for more")
+        .argParser(collect)
+        .makeOptionMandatory(),
+    )
+    .addOption(
+      new Option("--b <dir>", "a run of arm B; repeat for more")
+        .argParser(collect)
+        .makeOptionMandatory(),
+    )
+    .addOption(baselineOption())
+    .addOption(new Option("--out <dir>", "write report.md and runs.csv here instead of stdout"))
+    .addOption(charactersPerTokenOption())
+    .action((values) => {
+      parsed = {
+        name: Commands.Compare,
+        a: values.a,
+        b: values.b,
+        baseline: values.baseline,
+        out: values.out,
+        charactersPerToken: values.charsPerToken,
+      };
+    });
+
+  program
+    .command(Commands.Count)
+    .description("Count one run's comments as JSON for github-action-benchmark.")
+    .argument("<dir>", "the run to count")
+    .addOption(baselineOption())
+    .addOption(new Option("--out <file>", "write the JSON here instead of stdout"))
+    .addOption(charactersPerTokenOption())
+    .action((dir, values) => {
+      parsed = {
+        name: Commands.Count,
+        dir,
+        baseline: values.baseline,
+        out: values.out,
+        charactersPerToken: values.charsPerToken,
+      };
+    });
+
   const [name, ...rest] = argv;
-  if (name !== Commands.Compare && name !== Commands.Count) {
-    return { ok: false, error: `Give a command: ${Commands.Compare} or ${Commands.Count}.` };
-  }
-  const parsed = readArgs(withoutSeparator(rest));
-  if (parsed instanceof Error) return { ok: false, error: parsed.message };
-  const { values, positionals } = parsed;
-  const charactersPerToken =
-    values["chars-per-token"] === undefined
-      ? DEFAULT_REPORT_OPTIONS.charactersPerToken
-      : Number(values["chars-per-token"]);
-  if (!Number.isFinite(charactersPerToken) || charactersPerToken <= 0) {
-    return { ok: false, error: "--chars-per-token needs a positive number." };
-  }
-  const shared = { baseline: values.baseline, out: values.out, charactersPerToken };
-  if (name === Commands.Count) {
-    const [dir, ...extra] = positionals;
-    if (dir === undefined || extra.length > 0) {
-      return { ok: false, error: "Give exactly one directory to count." };
+  try {
+    program.parse(name === undefined ? [] : [name, ...withoutSeparator(rest)], { from: "user" });
+  } catch (error) {
+    if (error instanceof CommanderError) {
+      return { ok: false, exitCode: error.exitCode, output: output.join("") };
     }
-    if (values.a !== undefined || values.b !== undefined) {
-      return { ok: false, error: "--a and --b are for compare." };
-    }
-    return { ok: true, command: { name, dir, ...shared } };
+    throw error;
   }
-  if (positionals.length > 0) {
-    return { ok: false, error: "Give the runs to compare with --a and --b." };
-  }
-  const { a = [], b = [] } = values;
-  if (a.length === 0 || b.length === 0) {
-    return { ok: false, error: "Give at least one run with --a and one with --b." };
-  }
-  return { ok: true, command: { name, a, b, ...shared } };
+  return parsed === undefined
+    ? { ok: false, exitCode: 1, output: program.helpInformation() }
+    : { ok: true, command: parsed };
 }

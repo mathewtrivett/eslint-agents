@@ -25,14 +25,6 @@
       "count": 1
     }
   },
-  "packages/eslint-plugin-agent-comments/src/rules/no-comments.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-statements": {
-      "count": 1
-    }
-  },
   "packages/eslint-plugin-agent-comments/tests/rules/no-comments.test.ts": {
     "max-lines": {
       "count": 1

@@ -43,6 +43,7 @@ export default defineConfig(
     rules: {
       ...testSuiteBlocks,
       "vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "expectTypeOf"] }],
+      "vitest/prefer-each": "error",
     },
   },
   { files: ["packages/eslint-plugin-*/src/**/*.ts"], extends: [eslintPlugin.configs.recommended] },

@@ -24,6 +24,12 @@ export type Command = CountingOptions &
     | { name: typeof Commands.Count; dir: string }
   );
 
+interface CountingOptionValues {
+  baseline?: string;
+  out?: string;
+  charsPerToken: number;
+}
+
 type Accept = (command: Command) => void;
 
 export type ParsedCommand =
@@ -55,11 +61,7 @@ const charactersPerTokenOption = () =>
     .argParser(positiveNumber)
     .default(DEFAULT_REPORT_OPTIONS.charactersPerToken);
 
-const countingOptionsOf = (values: {
-  baseline?: string;
-  out?: string;
-  charsPerToken: number;
-}): CountingOptions => ({
+const countingOptionsOf = (values: CountingOptionValues): CountingOptions => ({
   baseline: values.baseline,
   out: values.out,
   charactersPerToken: values.charsPerToken,

@@ -1,0 +1,88 @@
+{
+  "name": "eslint-plugin-agent-types",
+  "version": "0.0.0",
+  "description": "ESLint rules for the types coding agents write",
+  "keywords": [
+    "eslint",
+    "eslintplugin",
+    "eslint-plugin",
+    "typescript",
+    "types",
+    "type-literal",
+    "inline-types",
+    "inline-object-types",
+    "no-inline-object-types",
+    "named-types",
+    "interfaces",
+    "type-aliases",
+    "ai",
+    "ai-generated-code",
+    "coding-agents",
+    "agents",
+    "llm",
+    "claude-code",
+    "cursor",
+    "codex",
+    "code-quality",
+    "clean-code",
+    "eslint-agents",
+    "slop",
+    "ai-slop"
+  ],
+  "homepage": "https://github.com/mathewtrivett/eslint-agents/tree/main/packages/eslint-plugin-agent-types#readme",
+  "bugs": {
+    "url": "https://github.com/mathewtrivett/eslint-agents/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mathewtrivett/eslint-agents.git",
+    "directory": "packages/eslint-plugin-agent-types"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "docs": "eslint-doc-generator",
+    "docs:check": "eslint-doc-generator --check"
+  },
+  "peerDependencies": {
+    "eslint": "^9.0.0 || ^10.0.0"
+  },
+  "dependencies": {
+    "@typescript-eslint/utils": "^8.74.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.19.0",
+    "@typescript-eslint/parser": "^8.74.0",
+    "@typescript-eslint/rule-tester": "^8.74.0",
+    "eslint": "^10.16.0",
+    "eslint-doc-generator": "^3.7.1",
+    "eslint-v9": "npm:eslint@^9.39.5",
+    "prettier": "^3.4.2",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

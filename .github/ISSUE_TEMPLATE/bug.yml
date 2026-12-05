@@ -8,6 +8,7 @@ body:
       label: Package
       options:
         - eslint-plugin-agent-comments
+        - eslint-plugin-agent-types
         - eslint-agents-hook
         - eslint-suppression-burndown
     validations:

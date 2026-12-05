@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796507862514,
+  "lastUpdate": 1796508748073,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -224,6 +224,65 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/mathewtrivett/eslint-agents/commit/0c9919ee2183eb649c558cca97efacafb8a619ac"
         },
         "date": 1796507861853,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/agent-types/no-inline-object-types",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/complexity",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines",
+            "value": 4,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines-per-function",
+            "value": 4,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-statements",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/vitest/prefer-each",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 19,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5f89e9ea7fe2684a9030671bd3e9a7e5e1c893be",
+          "message": "Report conditionals in tests with vitest/no-conditional-in-test",
+          "timestamp": "2026-12-05T22:12:15Z",
+          "tree_id": "d0d8a87a357cbcd4f0249ae15d163e69693257ff",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/5f89e9ea7fe2684a9030671bd3e9a7e5e1c893be"
+        },
+        "date": 1796508747353,
         "tool": "customSmallerIsBetter",
         "benches": [
           {

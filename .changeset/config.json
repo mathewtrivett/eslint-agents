@@ -5,5 +5,13 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": []
+  "ignore": [],
+  "changedFilePatterns": [
+    "src/**",
+    "package.json",
+    "README.md",
+    "LICENSE",
+    "tsconfig.json",
+    "tsup.config.ts"
+  ]
 }

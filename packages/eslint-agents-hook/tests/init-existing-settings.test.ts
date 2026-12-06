@@ -25,7 +25,7 @@ describe("init with existing settings", () => {
 
     await init(project, ["--harness", "claude"]);
 
-    await expect(readSettings(project, ".claude/settings.json")).resolves.toEqual({
+    await expect(readSettings(project, ".claude/settings.json")).resolves.toStrictEqual({
       permissions: { allow: ["Bash(pnpm test)"] },
       hooks: { PostToolUse: [formatter, claudeHook], Stop: [notifier] },
     });
@@ -78,7 +78,7 @@ describe("init with existing settings", () => {
     const outcome = await init(project, ["--harness", "claude"]);
 
     expect(outcome.stdout).toBe(stdout);
-    await expect(readSettings(project, ".claude/settings.json")).resolves.toEqual(settings);
+    await expect(readSettings(project, ".claude/settings.json")).resolves.toStrictEqual(settings);
   });
 
   it("changes nothing when it runs a second time with the same options", async () => {
@@ -117,7 +117,7 @@ describe("init with existing settings", () => {
     const outcome = await init(project, ["--harness", "gemini"]);
 
     expect(outcome.stdout).toBe(".gemini/settings.json already runs eslint-agents-hook.\n");
-    await expect(readSettings(project, ".gemini/settings.json")).resolves.toEqual(settings);
+    await expect(readSettings(project, ".gemini/settings.json")).resolves.toStrictEqual(settings);
   });
 
   it.each([
@@ -135,7 +135,7 @@ describe("init with existing settings", () => {
     const outcome = await init(project, ["--harness", "gemini"]);
 
     expect(outcome.stdout).toBe(".gemini/settings.json now runs eslint-agents-hook.\n");
-    await expect(readSettings(project, ".gemini/settings.json")).resolves.toEqual({
+    await expect(readSettings(project, ".gemini/settings.json")).resolves.toStrictEqual({
       hooks: { AfterTool: [existing, geminiHook] },
     });
   });

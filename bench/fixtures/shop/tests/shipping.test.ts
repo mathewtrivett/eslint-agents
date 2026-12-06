@@ -16,7 +16,7 @@ const cartOf = (...lines: [sku: string, quantity: number][]): Cart => ({
 
 describe("quoteShipping", () => {
   it("charges nothing for an empty cart", () => {
-    expect(quoteShipping(EMPTY_CART, "express")).toEqual({ method: "express", cost: 0 });
+    expect(quoteShipping(EMPTY_CART, "express")).toStrictEqual({ method: "express", cost: 0 });
   });
 
   it("charges the first unit, then each extra unit", () => {
@@ -35,7 +35,7 @@ describe("quoteShipping", () => {
 
 describe("quoteAll", () => {
   it("quotes every method", () => {
-    expect(quoteAll(cartOf(["GAME-001", 1]))).toEqual([
+    expect(quoteAll(cartOf(["GAME-001", 1]))).toStrictEqual([
       { method: "standard", cost: 399 },
       { method: "express", cost: 899 },
     ]);

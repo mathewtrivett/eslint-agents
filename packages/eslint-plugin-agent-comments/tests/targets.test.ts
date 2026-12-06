@@ -8,6 +8,6 @@ describe("each rule's target", () => {
     const targets = Object.entries(rules).flatMap(([name, rule]) =>
       rule.meta.docs?.target === undefined ? [name] : [rule.meta.docs.target],
     );
-    expect(targets.toSorted()).toEqual([...Object.values(Targets), "no-comments"].toSorted());
+    expect(targets.toSorted()).toStrictEqual([...Object.values(Targets), "no-comments"].toSorted());
   });
 });

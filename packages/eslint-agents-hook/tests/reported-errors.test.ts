@@ -25,7 +25,7 @@ describe("which errors are reported", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
   });
 
   it("reports only the namespace passed with --only", async () => {
@@ -37,7 +37,7 @@ describe("which errors are reported", () => {
 
     const outcome = await runCommand(["--harness", "claude", "--only", "agent-comments"], stdin);
 
-    expect(outcome).toEqual(
+    expect(outcome).toStrictEqual(
       blockReason(
         "src/shipping.js:3 agent-comments/no-comments Remove this comment. If the intent is unclear, rename the identifier or extract a function.",
       ),
@@ -53,7 +53,7 @@ describe("which errors are reported", () => {
 
     const outcome = await runCommand(["--harness", "claude", "--only", "no-var"], stdin);
 
-    expect(outcome).toEqual(blockReason(varError));
+    expect(outcome).toStrictEqual(blockReason(varError));
   });
 
   it("reports a parse error as an eslint error, which --only leaves out", async () => {
@@ -65,8 +65,8 @@ describe("which errors are reported", () => {
     const all = await runCommand(["--harness", "claude"], stdin);
     const only = await runCommand(["--harness", "claude", "--only", "no-var"], stdin);
 
-    expect(all).toEqual(blockReason("src/shipping.js:1 eslint Parsing error: Unexpected token ;"));
-    expect(only).toEqual(silent);
+    expect(all).toStrictEqual(blockReason("src/shipping.js:1 eslint Parsing error: Unexpected token ;"));
+    expect(only).toStrictEqual(silent);
   });
 
   it("lists the first --max-messages errors, then how many more there are", async () => {
@@ -80,7 +80,7 @@ describe("which errors are reported", () => {
 
     const outcome = await runCommand(["--harness", "claude", "--max-messages", "2"], stdin);
 
-    expect(outcome).toEqual(
+    expect(outcome).toStrictEqual(
       blockReason(
         [
           "src/shipping.js:1 no-var Unexpected var, use let or const instead.",
@@ -106,7 +106,7 @@ describe("suppressions", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
   });
 
   it("reads the file passed with --suppressions-location", async () => {
@@ -123,8 +123,8 @@ describe("suppressions", () => {
       stdin,
     );
 
-    expect(without).toEqual(blockReason(varError));
-    expect(withLocation).toEqual(silent);
+    expect(without).toStrictEqual(blockReason(varError));
+    expect(withLocation).toStrictEqual(silent);
   });
 });
 
@@ -151,8 +151,8 @@ describe("--config", () => {
       stdin,
     );
 
-    expect(projectConfig).toEqual(silent);
-    expect(agentsConfig).toEqual(
+    expect(projectConfig).toStrictEqual(silent);
+    expect(agentsConfig).toStrictEqual(
       blockReason("src/shipping.js:2 no-console Unexpected console statement."),
     );
   });

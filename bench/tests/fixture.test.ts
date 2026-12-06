@@ -26,14 +26,14 @@ describe("the shop fixture", () => {
       result.messages.map((message) => `${result.filePath}:${message.line} ${message.message}`),
     );
     expect(results.length).toBeGreaterThan(0);
-    expect(problems).toEqual([]);
+    expect(problems).toStrictEqual([]);
   });
 
   it("turns on no comment rules in its own config", async () => {
     const eslint = new TSESLint.ESLint({ cwd: FIXTURE });
     const ruleIds = await ruleIdsFor(eslint, SOURCE_FILE);
     expect(ruleIds).toContain("no-var");
-    expect(commentRules(ruleIds)).toEqual([]);
+    expect(commentRules(ruleIds)).toStrictEqual([]);
   });
 });
 
@@ -43,7 +43,7 @@ describe("the hook's config", () => {
   it("turns on target rules for source files", async () => {
     const ruleIds = commentRules(await ruleIdsFor(eslint, SOURCE_FILE));
     expect(ruleIds.length).toBeGreaterThan(0);
-    expect(CATEGORIES.map((category) => category.ruleId)).toEqual(expect.arrayContaining(ruleIds));
+    expect(CATEGORIES.map((category) => category.ruleId)).toStrictEqual(expect.arrayContaining(ruleIds));
   });
 
   it("bans every comment in tests", async () => {

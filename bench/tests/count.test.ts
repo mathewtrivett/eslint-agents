@@ -60,7 +60,7 @@ describe("countComments", () => {
     const root = await project({ "src/cart.ts": source });
     const { comments, unparsed } = await countComments(root);
     const tallies = tallyComments(comments, CATEGORIES);
-    expect(unparsed).toEqual([]);
+    expect(unparsed).toStrictEqual([]);
     expect(Object.fromEntries(tallies)).toMatchObject({
       "file-header": { comments: 1, lines: 1, characters: 19 },
       function: { comments: 1, lines: 3, characters: 16 },
@@ -94,7 +94,7 @@ describe("countComments", () => {
       "dist/a.js": "export const a = 1; // built\n",
     });
     const tallies = await talliesOf(root);
-    expect(tallies.get("trailing")).toEqual({ comments: 2, lines: 2, characters: 12 });
+    expect(tallies.get("trailing")).toStrictEqual({ comments: 2, lines: 2, characters: 12 });
   });
 
   it("reports files it cannot parse", async () => {
@@ -102,7 +102,7 @@ describe("countComments", () => {
     const { comments, unparsed } = await countComments(root);
     expect(unparsed).toHaveLength(1);
     expect(unparsed[0]?.filePath).toBe(join(root, "broken.ts"));
-    expect(comments).toEqual([]);
+    expect(comments).toStrictEqual([]);
   });
 
   it("leaves out a shebang", async () => {
@@ -111,7 +111,7 @@ describe("countComments", () => {
     });
     const tallies = await talliesOf(root);
     expect(commentCount(tallies)).toBe(1);
-    expect(tallies.get("file-header")).toEqual({ comments: 1, lines: 1, characters: 9 });
+    expect(tallies.get("file-header")).toStrictEqual({ comments: 1, lines: 1, characters: 9 });
   });
 
   it("counts a block comment with CRLF line endings by its lines", async () => {
@@ -119,7 +119,7 @@ describe("countComments", () => {
       "a.ts": "export const a = 1;\r\n/* one\r\n   two */\r\nexport const b = 2;\r\n",
     });
     const tallies = await talliesOf(root);
-    expect(tallies.get("variable")).toEqual({ comments: 1, lines: 2, characters: 16 });
+    expect(tallies.get("variable")).toStrictEqual({ comments: 1, lines: 2, characters: 16 });
   });
 });
 
@@ -162,6 +162,6 @@ describe("comparing runs", () => {
       addedComments(runCount.comments, baselineCount.comments),
       CATEGORIES,
     );
-    expect(tallies.get("trailing")).toEqual({ comments: 1, lines: 1, characters: 6 });
+    expect(tallies.get("trailing")).toStrictEqual({ comments: 1, lines: 1, characters: 6 });
   });
 });

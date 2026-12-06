@@ -48,7 +48,7 @@ describe.each(eslintVersions)(
         "}",
       ].join("\n");
       const messages = await lint(code);
-      expect(reported(messages)).toEqual([]);
+      expect(reported(messages)).toStrictEqual([]);
     });
 
     it("eslint-disable-next-line covers only the next line", async () => {
@@ -61,7 +61,7 @@ describe.each(eslintVersions)(
         "}",
       ].join("\n");
       const messages = await lint(code);
-      expect(reported(messages)).toEqual([
+      expect(reported(messages)).toStrictEqual([
         { line: 4, ruleId: "agent-comments/no-statement-comments" },
       ]);
     });
@@ -70,7 +70,7 @@ describe.each(eslintVersions)(
       const code =
         "export const limit = 3; /* eslint-disable-line agent-comments/no-trailing-comments */ // why";
       const messages = await lint(code);
-      expect(reported(messages)).toEqual([]);
+      expect(reported(messages)).toStrictEqual([]);
     });
 
     it("an eslint-disable and eslint-enable pair turns off the rule between them", async () => {
@@ -87,7 +87,7 @@ describe.each(eslintVersions)(
         "}",
       ].join("\n");
       const messages = await lint(code);
-      expect(reported(messages)).toEqual([
+      expect(reported(messages)).toStrictEqual([
         { line: 8, ruleId: "agent-comments/no-statement-comments" },
       ]);
     });
@@ -101,7 +101,7 @@ describe.each(eslintVersions)(
         "}",
       ].join("\n");
       const messages = await lint(code);
-      expect(reported(messages)).toEqual([]);
+      expect(reported(messages)).toStrictEqual([]);
     });
 
     it("disabling one rule leaves the other rules reporting", async () => {
@@ -113,7 +113,7 @@ describe.each(eslintVersions)(
         "}",
       ].join("\n");
       const messages = await lint(code);
-      expect(reported(messages)).toEqual([
+      expect(reported(messages)).toStrictEqual([
         { line: 2, ruleId: null },
         { line: 3, ruleId: "agent-comments/no-statement-comments" },
       ]);
@@ -128,7 +128,7 @@ describe.each(eslintVersions)(
         "}",
       ].join("\n");
       const messages = await lint(code);
-      expect(reported(messages)).toEqual([{ line: 2, ruleId: null }]);
+      expect(reported(messages)).toStrictEqual([{ line: 2, ruleId: null }]);
       expect(messages[0]?.message).toMatch(/Unused eslint-disable directive/);
     });
 
@@ -143,7 +143,7 @@ describe.each(eslintVersions)(
         "export const value = helper();",
       ].join("\n");
       const messages = await lint(code);
-      expect(reported(messages)).toEqual([]);
+      expect(reported(messages)).toStrictEqual([]);
     });
 
     it("no-comments can be turned off for one comment like any other rule", async () => {
@@ -154,7 +154,7 @@ describe.each(eslintVersions)(
         "// reported",
       ].join("\n");
       const messages = await lint(code, { "agent-comments/no-comments": "error" });
-      expect(reported(messages)).toEqual([{ line: 4, ruleId: "agent-comments/no-comments" }]);
+      expect(reported(messages)).toStrictEqual([{ line: 4, ruleId: "agent-comments/no-comments" }]);
     });
   },
 );

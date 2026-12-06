@@ -23,7 +23,7 @@ describe("files the hook skips", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin, {}, createLinter);
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
     expect(createLinter).not.toHaveBeenCalled();
   });
 
@@ -42,7 +42,7 @@ describe("files the hook skips", () => {
       createLinter,
     );
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
     expect(createLinter).not.toHaveBeenCalled();
   });
 
@@ -58,7 +58,7 @@ describe("files the hook skips", () => {
       CLAUDE_PROJECT_DIR: project,
     });
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
   });
 
   it.each([
@@ -75,7 +75,7 @@ describe("files the hook skips", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
   });
 });
 
@@ -95,7 +95,7 @@ describe("the project directory", () => {
       CLAUDE_PROJECT_DIR: project,
     });
 
-    expect(outcome).toEqual(blockReason(varError));
+    expect(outcome).toStrictEqual(blockReason(varError));
   });
 
   it("is the event's cwd when it is outside CLAUDE_PROJECT_DIR", async () => {
@@ -107,7 +107,7 @@ describe("the project directory", () => {
       CLAUDE_PROJECT_DIR: project,
     });
 
-    expect(outcome).toEqual(blockReason(varError));
+    expect(outcome).toStrictEqual(blockReason(varError));
   });
 
   it("lints a file whose name starts with two dots", async () => {
@@ -116,7 +116,7 @@ describe("the project directory", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual(
+    expect(outcome).toStrictEqual(
       blockReason("..shipping.js:1 no-var Unexpected var, use let or const instead."),
     );
   });
@@ -134,7 +134,7 @@ describe("the project directory", () => {
         CLAUDE_PROJECT_DIR: linked,
       });
 
-      expect(outcome).toEqual(blockReason(varError));
+      expect(outcome).toStrictEqual(blockReason(varError));
     } finally {
       await rm(linked);
     }
@@ -153,7 +153,7 @@ describe("the project root per file", () => {
       CLAUDE_PROJECT_DIR: project,
     });
 
-    expect(outcome).toEqual(blockReason(varError));
+    expect(outcome).toStrictEqual(blockReason(varError));
   });
 
   it("exits 1 with a message when the event's cwd is not a directory", async () => {

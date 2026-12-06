@@ -41,7 +41,7 @@ const reportedLines = async (
 
 describe.each(eslintVersions)("configs in ESLint $version", ({ ESLint }) => {
   it.each(presets)("$name reports the expected comments", async ({ config, lines }) => {
-    await expect(reportedLines(ESLint, [config])).resolves.toEqual(lines);
+    await expect(reportedLines(ESLint, [config])).resolves.toStrictEqual(lines);
   });
 
   it("a preset and a plugins entry share one plugin", async () => {
@@ -50,6 +50,6 @@ describe.each(eslintVersions)("configs in ESLint $version", ({ ESLint }) => {
         agentComments.configs.recommended,
         { plugins: { "agent-comments": agentComments } },
       ]),
-    ).resolves.toEqual([1, 5, 6, 9]);
+    ).resolves.toStrictEqual([1, 5, 6, 9]);
   });
 });

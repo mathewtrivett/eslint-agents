@@ -31,7 +31,9 @@ describe("files the hook skips", () => {
     const project = await createFixtureProject({ "sibling/shipping.js": varShipping });
     const projectDir = join(project, "app");
     const createLinter = vi.fn(createEslintFileLinter);
-    const stdin = await readHookEvent(claudeEvent, projectDir, "../sibling/shipping.js");
+    const stdin = await readHookEvent(claudeEvent, projectDir, {
+      file_path: "../sibling/shipping.js",
+    });
 
     const outcome = await runCommand(
       ["--harness", "claude"],
@@ -48,7 +50,9 @@ describe("files the hook skips", () => {
     const project = await createFixtureProject({ "src/shipping.js": cleanShipping });
     const elsewhere = await createFixtureProject({ "shipping.js": varShipping });
     await rm(join(elsewhere, "eslint.config.js"));
-    const stdin = await readHookEvent(claudeEvent, project, join(elsewhere, "shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, project, {
+      file_path: join(elsewhere, "shipping.js"),
+    });
 
     const outcome = await runCommand(["--harness", "claude"], stdin, {
       CLAUDE_PROJECT_DIR: project,
@@ -67,7 +71,7 @@ describe("files the hook skips", () => {
     ["a file that no longer exists", {}, "src/deleted.js"],
   ])("skips %s", async (_, files, filePath) => {
     const project = await createFixtureProject(files);
-    const stdin = await readHookEvent(claudeEvent, project, join(project, filePath));
+    const stdin = await readHookEvent(claudeEvent, project, { file_path: join(project, filePath) });
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
@@ -85,7 +89,7 @@ describe("the project directory", () => {
       ".claude/worktrees/w1/src/shipping.js": varShipping,
     });
     const cwd = join(project, ".claude/worktrees/w1/src");
-    const stdin = await readHookEvent(claudeEvent, cwd, "shipping.js");
+    const stdin = await readHookEvent(claudeEvent, cwd, { file_path: "shipping.js" });
 
     const outcome = await runCommand(["--harness", "claude"], stdin, {
       CLAUDE_PROJECT_DIR: project,
@@ -97,7 +101,7 @@ describe("the project directory", () => {
   it("is the event's cwd when it is outside CLAUDE_PROJECT_DIR", async () => {
     const project = await createFixtureProject();
     const worktree = await createFixtureProject({ "src/shipping.js": varShipping });
-    const stdin = await readHookEvent(claudeEvent, worktree, "src/shipping.js");
+    const stdin = await readHookEvent(claudeEvent, worktree, { file_path: "src/shipping.js" });
 
     const outcome = await runCommand(["--harness", "claude"], stdin, {
       CLAUDE_PROJECT_DIR: project,
@@ -108,7 +112,7 @@ describe("the project directory", () => {
 
   it("lints a file whose name starts with two dots", async () => {
     const project = await createFixtureProject({ "..shipping.js": varShipping });
-    const stdin = await readHookEvent(claudeEvent, project, "..shipping.js");
+    const stdin = await readHookEvent(claudeEvent, project, { file_path: "..shipping.js" });
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
@@ -121,7 +125,9 @@ describe("the project directory", () => {
     const project = await createFixtureProject({ "src/shipping.js": varShipping });
     const linked = `${project}-link`;
     await symlink(project, linked);
-    const stdin = await readHookEvent(claudeEvent, linked, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, linked, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     try {
       const outcome = await runCommand(["--harness", "claude"], stdin, {
@@ -139,7 +145,9 @@ describe("the project root per file", () => {
   it("is CLAUDE_PROJECT_DIR for a file in it when the cwd is another directory", async () => {
     const project = await createFixtureProject({ "src/shipping.js": varShipping });
     const other = await createFixtureProject();
-    const stdin = await readHookEvent(claudeEvent, other, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, other, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     const outcome = await runCommand(["--harness", "claude"], stdin, {
       CLAUDE_PROJECT_DIR: project,
@@ -151,7 +159,9 @@ describe("the project root per file", () => {
   it("exits 1 with a message when the event's cwd is not a directory", async () => {
     const project = await createFixtureProject({ "src/shipping.js": varShipping });
     const notADirectory = join(project, "src/shipping.js", "below");
-    const stdin = await readHookEvent(claudeEvent, notADirectory, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, notADirectory, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     const outcome = await runCommand(["--harness", "claude"], stdin, {
       CLAUDE_PROJECT_DIR: join(project, "src/shipping.js", "root"),

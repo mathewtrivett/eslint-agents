@@ -3,20 +3,14 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { createFixtureProject } from "./fixture-project.js";
+import { createFixtureProject, readHookEvent } from "./fixture-project.js";
 import { cleanShipping, runCommand, silent, varError, varShipping } from "./hook-runner.js";
 import { init, installedPackage, readSettings } from "./init-project.js";
 
 const appliedNotice = "The patch was applied. ESLint reports these errors in the files it changed:";
 
-async function codexEvent(cwd: string, patch: string): Promise<string> {
-  const text = await readFile(
-    join(import.meta.dirname, "fixtures/codex-post-tool-use.json"),
-    "utf8",
-  );
-  const event = JSON.parse(text);
-  return JSON.stringify({ ...event, cwd, tool_input: { command: patch } });
-}
+const codexEvent = (cwd: string, patch: string): Promise<string> =>
+  readHookEvent("codex-post-tool-use.json", cwd, { command: patch });
 
 const patchOf = (...lines: readonly string[]) =>
   ["*** Begin Patch", ...lines, "*** End Patch"].join("\n");
@@ -48,7 +42,7 @@ describe("Codex PostToolUse", () => {
 
     const outcome = await runCommand(["--harness", "codex"], await codexEvent(project, patch));
 
-    expect(outcome).toEqual(
+    expect(outcome).toStrictEqual(
       block(
         [varError, "src/rates.js:1 no-var Unexpected var, use let or const instead."].join("\n"),
       ),
@@ -61,7 +55,7 @@ describe("Codex PostToolUse", () => {
 
     const outcome = await runCommand(["--harness", "codex"], await codexEvent(project, patch));
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
   });
 
   it("exits 0 with no output when the patch only deletes files", async () => {
@@ -70,7 +64,7 @@ describe("Codex PostToolUse", () => {
 
     const outcome = await runCommand(["--harness", "codex"], await codexEvent(project, patch));
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
   });
 
   it("skips a patched file outside the session's directory", async () => {
@@ -81,7 +75,7 @@ describe("Codex PostToolUse", () => {
 
     const outcome = await runCommand(["--harness", "codex"], await codexEvent(cwd, patch));
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
   });
 });
 
@@ -91,12 +85,12 @@ describe("init --harness codex", () => {
 
     const outcome = await init(project, ["--harness", "codex"]);
 
-    expect(outcome).toEqual({
+    expect(outcome).toStrictEqual({
       exitCode: 0,
       stdout: ".codex/hooks.json now runs eslint-agents-hook.\n",
       stderr: "",
     });
-    await expect(readSettings(project, ".codex/hooks.json")).resolves.toEqual({
+    await expect(readSettings(project, ".codex/hooks.json")).resolves.toStrictEqual({
       hooks: {
         PostToolUse: [
           {
@@ -118,7 +112,7 @@ describe("init --harness codex", () => {
 
     await init(projectDir, ["--harness", "codex", "--only", "no-var"]);
 
-    await expect(readSettings(projectDir, ".codex/hooks.json")).resolves.toEqual({
+    await expect(readSettings(projectDir, ".codex/hooks.json")).resolves.toStrictEqual({
       hooks: {
         PostToolUse: [
           {

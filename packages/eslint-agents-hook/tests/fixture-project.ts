@@ -53,9 +53,13 @@ export async function createFixtureProject(
 
 const fixturesDirectory = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 
-export async function readHookEvent(name: string, cwd: string, filePath: string): Promise<string> {
+export async function readHookEvent(
+  name: string,
+  cwd: string,
+  toolInput: Readonly<Record<string, unknown>>,
+): Promise<string> {
   const text = await readFile(join(fixturesDirectory, name), "utf8");
   const event: Record<string, unknown> = JSON.parse(text);
-  const toolInput = isRecord(event.tool_input) ? event.tool_input : {};
-  return JSON.stringify({ ...event, cwd, tool_input: { ...toolInput, file_path: filePath } });
+  const recorded = isRecord(event.tool_input) ? event.tool_input : {};
+  return JSON.stringify({ ...event, cwd, tool_input: { ...recorded, ...toolInput } });
 }

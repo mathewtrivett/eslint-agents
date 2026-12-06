@@ -18,7 +18,9 @@ import {
 describe("Claude Code PostToolUse", () => {
   it("exits 0 with the errors as a block reason on stdout", async () => {
     const project = await createFixtureProject({ "src/shipping.js": varShipping });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, project, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
@@ -27,7 +29,9 @@ describe("Claude Code PostToolUse", () => {
 
   it("exits 0 with no output when the file has no errors", async () => {
     const project = await createFixtureProject({ "src/shipping.js": cleanShipping });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, project, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
@@ -36,7 +40,7 @@ describe("Claude Code PostToolUse", () => {
 
   it("resolves a relative file_path against the event's cwd", async () => {
     const project = await createFixtureProject({ "src/shipping.js": varShipping });
-    const stdin = await readHookEvent(claudeEvent, project, "src/shipping.js");
+    const stdin = await readHookEvent(claudeEvent, project, { file_path: "src/shipping.js" });
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
@@ -46,7 +50,7 @@ describe("Claude Code PostToolUse", () => {
   it("lints from CLAUDE_PROJECT_DIR when the agent has moved into a subdirectory", async () => {
     const project = await createFixtureProject({ "packages/lib/shipping.js": varShipping });
     const cwd = join(project, "packages/app");
-    const stdin = await readHookEvent(claudeEvent, cwd, "../lib/shipping.js");
+    const stdin = await readHookEvent(claudeEvent, cwd, { file_path: "../lib/shipping.js" });
 
     const outcome = await runCommand(["--harness", "claude"], stdin, {
       CLAUDE_PROJECT_DIR: project,
@@ -61,7 +65,7 @@ describe("Claude Code PostToolUse", () => {
 describe("Gemini CLI AfterTool", () => {
   it("exits 0 with the errors as additional context on stdout", async () => {
     const project = await createFixtureProject({ "src/shipping.js": varShipping });
-    const stdin = await readHookEvent(geminiEvent, project, "src/shipping.js");
+    const stdin = await readHookEvent(geminiEvent, project, { file_path: "src/shipping.js" });
 
     const outcome = await runCommand(["--harness", "gemini"], stdin);
 
@@ -71,7 +75,7 @@ describe("Gemini CLI AfterTool", () => {
   it("lints from GEMINI_PROJECT_DIR when the event's cwd is a subdirectory", async () => {
     const project = await createFixtureProject({ "packages/lib/shipping.js": varShipping });
     const cwd = join(project, "packages/app");
-    const stdin = await readHookEvent(geminiEvent, cwd, "../lib/shipping.js");
+    const stdin = await readHookEvent(geminiEvent, cwd, { file_path: "../lib/shipping.js" });
 
     const outcome = await runCommand(["--harness", "gemini"], stdin, {
       GEMINI_PROJECT_DIR: project,
@@ -87,7 +91,7 @@ describe("Gemini CLI AfterTool", () => {
 
   it("writes one JSON object to stdout for errors", async () => {
     const project = await createFixtureProject({ "src/shipping.js": varShipping });
-    const stdin = await readHookEvent(geminiEvent, project, "src/shipping.js");
+    const stdin = await readHookEvent(geminiEvent, project, { file_path: "src/shipping.js" });
 
     const outcome = await runCommand(["--harness", "gemini"], stdin);
 
@@ -101,7 +105,7 @@ describe("Gemini CLI AfterTool", () => {
     ["a missing file", {}, "src/deleted.js"],
   ])("writes nothing to stdout for %s", async (_, files, filePath) => {
     const project = await createFixtureProject(files);
-    const stdin = await readHookEvent(geminiEvent, project, filePath);
+    const stdin = await readHookEvent(geminiEvent, project, { file_path: filePath });
 
     const outcome = await runCommand(["--harness", "gemini"], stdin);
 

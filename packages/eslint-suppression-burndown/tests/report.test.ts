@@ -97,7 +97,7 @@ describe("formatMarkdown", () => {
 
 describe("formatJson", () => {
   it("writes the burndown as JSON", () => {
-    expect(JSON.parse(formatJson(trend))).toEqual(trend);
+    expect(JSON.parse(formatJson(trend))).toStrictEqual(trend);
   });
 });
 
@@ -108,7 +108,7 @@ describe("benchmarkEntries", () => {
       ["no-console", 5],
       ["eqeqeq", 0],
     ]);
-    expect(benchmarkEntries(counts)).toEqual([
+    expect(benchmarkEntries(counts)).toStrictEqual([
       { name: "suppressions/eqeqeq", unit: "suppressions", value: 0 },
       { name: "suppressions/no-console", unit: "suppressions", value: 5 },
       { name: "suppressions/no-var", unit: "suppressions", value: 2 },
@@ -117,7 +117,7 @@ describe("benchmarkEntries", () => {
   });
 
   it("gives only the total when there are no names", () => {
-    expect(benchmarkEntries(new Map())).toEqual([
+    expect(benchmarkEntries(new Map())).toStrictEqual([
       { name: "total/suppressions", unit: "suppressions", value: 0 },
     ]);
   });
@@ -126,6 +126,6 @@ describe("benchmarkEntries", () => {
 describe("formatBenchmark", () => {
   it("writes the entries as a JSON array", () => {
     const counts = new Map([["no-var", 2]]);
-    expect(JSON.parse(formatBenchmark(counts))).toEqual(benchmarkEntries(counts));
+    expect(JSON.parse(formatBenchmark(counts))).toStrictEqual(benchmarkEntries(counts));
   });
 });

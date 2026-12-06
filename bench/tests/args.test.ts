@@ -4,7 +4,7 @@ import { parseCommand } from "../src/args.js";
 
 describe("parseCommand", () => {
   it("reads compare with one run a side, dropping the separator pnpm passes on", () => {
-    expect(parseCommand(["compare", "--", "--a", "runs/a", "--b", "runs/b"])).toEqual({
+    expect(parseCommand(["compare", "--", "--a", "runs/a", "--b", "runs/b"])).toStrictEqual({
       ok: true,
       command: {
         name: "compare",
@@ -34,7 +34,7 @@ describe("parseCommand", () => {
         "--chars-per-token",
         "3.5",
       ]),
-    ).toEqual({
+    ).toStrictEqual({
       ok: true,
       command: {
         name: "compare",
@@ -50,7 +50,7 @@ describe("parseCommand", () => {
   it("reads count with one directory, a baseline and an output file", () => {
     expect(
       parseCommand(["count", "--", "runs/a", "--baseline", "fixture", "--out", "bench.json"]),
-    ).toEqual({
+    ).toStrictEqual({
       ok: true,
       command: {
         name: "count",

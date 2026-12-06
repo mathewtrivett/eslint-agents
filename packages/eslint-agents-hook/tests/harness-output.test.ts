@@ -24,7 +24,7 @@ describe("Claude Code PostToolUse", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual(blockReason(varError));
+    expect(outcome).toStrictEqual(blockReason(varError));
   });
 
   it("exits 0 with no output when the file has no errors", async () => {
@@ -35,7 +35,7 @@ describe("Claude Code PostToolUse", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
   });
 
   it("resolves a relative file_path against the event's cwd", async () => {
@@ -44,7 +44,7 @@ describe("Claude Code PostToolUse", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual(blockReason(varError));
+    expect(outcome).toStrictEqual(blockReason(varError));
   });
 
   it("lints from CLAUDE_PROJECT_DIR when the agent has moved into a subdirectory", async () => {
@@ -56,7 +56,7 @@ describe("Claude Code PostToolUse", () => {
       CLAUDE_PROJECT_DIR: project,
     });
 
-    expect(outcome).toEqual(
+    expect(outcome).toStrictEqual(
       blockReason("packages/lib/shipping.js:1 no-var Unexpected var, use let or const instead."),
     );
   });
@@ -69,7 +69,7 @@ describe("Gemini CLI AfterTool", () => {
 
     const outcome = await runCommand(["--harness", "gemini"], stdin);
 
-    expect(outcome).toEqual(additionalContext("AfterTool", varError));
+    expect(outcome).toStrictEqual(additionalContext("AfterTool", varError));
   });
 
   it("lints from GEMINI_PROJECT_DIR when the event's cwd is a subdirectory", async () => {
@@ -81,7 +81,7 @@ describe("Gemini CLI AfterTool", () => {
       GEMINI_PROJECT_DIR: project,
     });
 
-    expect(outcome).toEqual(
+    expect(outcome).toStrictEqual(
       additionalContext(
         "AfterTool",
         "packages/lib/shipping.js:1 no-var Unexpected var, use let or const instead.",

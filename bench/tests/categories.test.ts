@@ -8,7 +8,7 @@ describe("CATEGORIES", () => {
     const targetRules = Object.entries(agentComments.rules ?? {}).filter(
       ([, rule]) => targetOf(rule) !== undefined,
     );
-    expect(CATEGORIES).toEqual(
+    expect(CATEGORIES).toStrictEqual(
       targetRules.map(([ruleName, rule]) => ({
         name: targetOf(rule),
         ruleId: `agent-comments/${ruleName}`,
@@ -17,7 +17,7 @@ describe("CATEGORIES", () => {
   });
 
   it("covers the current targets, and leaves out no-comments", () => {
-    expect(CATEGORIES.map((category) => category.name)).toEqual([
+    expect(CATEGORIES.map((category) => category.name)).toStrictEqual([
       "class",
       "class-member",
       "enum",

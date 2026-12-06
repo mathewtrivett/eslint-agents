@@ -16,7 +16,7 @@ describe("compareCounts", () => {
         ["no-debugger", 1],
       ]),
     );
-    expect(comparison).toEqual({
+    expect(comparison).toStrictEqual({
       rows: [
         { name: "no-var", before: 10, after: 2, change: -8 },
         { name: "eqeqeq", before: 2, after: 0, change: -2 },
@@ -42,7 +42,7 @@ describe("compareCounts by count", () => {
       ]),
       SortOrders.Count,
     );
-    expect(rows.map((row) => row.name)).toEqual(["b", "c", "a"]);
+    expect(rows.map((row) => row.name)).toStrictEqual(["b", "c", "a"]);
   });
 });
 
@@ -61,7 +61,7 @@ describe("seriesOf", () => {
           ]),
         },
       ]),
-    ).toEqual([
+    ).toStrictEqual([
       { date: "2026-01-01T00:00:00Z", total: 10 },
       { date: "2026-01-03T00:00:00Z", commit, total: 6 },
     ]);
@@ -80,14 +80,14 @@ describe("sampleTotals", () => {
       ],
       5,
     );
-    expect(totals).toEqual([10, 10, 6, 6, 4]);
+    expect(totals).toStrictEqual([10, 10, 6, 6, 4]);
   });
 
   it("gives one total when the points span no time", () => {
-    expect(sampleTotals([point("2026-01-01T00:00:00Z", 3)], 5)).toEqual([3]);
+    expect(sampleTotals([point("2026-01-01T00:00:00Z", 3)], 5)).toStrictEqual([3]);
   });
 
   it("gives nothing for no points", () => {
-    expect(sampleTotals([], 5)).toEqual([]);
+    expect(sampleTotals([], 5)).toStrictEqual([]);
   });
 });

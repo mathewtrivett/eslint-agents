@@ -52,7 +52,7 @@ describe("categoriseComments", () => {
       ],
       categories,
     );
-    expect(comments).toEqual([
+    expect(comments).toStrictEqual([
       { category: "trailing", text: "// one" },
       { category: "statement", text: "// two" },
     ]);
@@ -68,7 +68,7 @@ describe("tallyComments", () => {
       ],
       categories,
     );
-    expect(Object.fromEntries(tallies)).toEqual({
+    expect(Object.fromEntries(tallies)).toStrictEqual({
       statement: { comments: 2, lines: 3, characters: 22 },
       trailing: { comments: 0, lines: 0, characters: 0 },
     });
@@ -87,7 +87,7 @@ describe("addedComments", () => {
       { category: "statement", text: "// kept from the baseline" },
       { category: "statement", text: "// same" },
     ];
-    expect(addedComments(run, baseline)).toEqual([
+    expect(addedComments(run, baseline)).toStrictEqual([
       { category: "statement", text: "// same" },
       { category: "trailing", text: "// new" },
     ]);
@@ -96,12 +96,12 @@ describe("addedComments", () => {
   it("matches a block comment whose lines were indented again", () => {
     const run = [{ category: "function", text: "/**\n     * Adds.\n     */" }];
     const baseline = [{ category: "function", text: "/**\n * Adds.\n */" }];
-    expect(addedComments(run, baseline)).toEqual([]);
+    expect(addedComments(run, baseline)).toStrictEqual([]);
   });
 
   it("counts an edited comment as added", () => {
     const run = [{ category: "statement", text: "// two" }];
     const baseline = [{ category: "statement", text: "// one" }];
-    expect(addedComments(run, baseline)).toEqual(run);
+    expect(addedComments(run, baseline)).toStrictEqual(run);
   });
 });

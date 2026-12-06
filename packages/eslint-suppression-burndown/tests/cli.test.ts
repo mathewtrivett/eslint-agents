@@ -36,20 +36,20 @@ describe("the trend", () => {
     const burndown = json(threeMonths());
     expect(burndown.from.date).toBe("2026-09-01T10:00:00.000Z");
     expect(burndown.to).toBe(NOW.toISOString());
-    expect(burndown.comparison.total).toEqual({ before: 20, after: 8, change: -12 });
-    expect(rowsOf(burndown)).toEqual({ "no-var": -8, "no-console": -4 });
+    expect(burndown.comparison.total).toStrictEqual({ before: 20, after: 8, change: -12 });
+    expect(rowsOf(burndown)).toStrictEqual({ "no-var": -8, "no-console": -4 });
   });
 
   it("gives the trend line as the commits that changed the file, then now", () => {
     const { series } = json(threeMonths());
-    expect(series.map(({ date, total }: { date: string; total: number }) => [date, total])).toEqual(
-      [
-        ["2026-09-01T10:00:00.000Z", 20],
-        ["2026-10-01T10:00:00.000Z", 13],
-        ["2026-11-01T10:00:00.000Z", 8],
-        [NOW.toISOString(), 8],
-      ],
-    );
+    expect(
+      series.map(({ date, total }: { date: string; total: number }) => [date, total]),
+    ).toStrictEqual([
+      ["2026-09-01T10:00:00.000Z", 20],
+      ["2026-10-01T10:00:00.000Z", 13],
+      ["2026-11-01T10:00:00.000Z", 8],
+      [NOW.toISOString(), 8],
+    ]);
     expect(
       series
         .slice(0, -1)
@@ -60,9 +60,11 @@ describe("the trend", () => {
 
   it("starts at a --from date, from the last change before it", () => {
     const burndown = json(threeMonths(), "--from", "2026-10-15");
-    expect(burndown.from).toEqual({ date: "2026-10-15T00:00:00.000Z" });
-    expect(burndown.comparison.total).toEqual({ before: 13, after: 8, change: -5 });
-    expect(burndown.series.map((point: { total: number }) => point.total)).toEqual([13, 8, 8]);
+    expect(burndown.from).toStrictEqual({ date: "2026-10-15T00:00:00.000Z" });
+    expect(burndown.comparison.total).toStrictEqual({ before: 13, after: 8, change: -5 });
+    expect(burndown.series.map((point: { total: number }) => point.total)).toStrictEqual([
+      13, 8, 8,
+    ]);
   });
 
   it("counts uncommitted changes as now", () => {
@@ -73,14 +75,14 @@ describe("the trend", () => {
 
   it("counts only the files that match --files, by file with --by file", () => {
     const burndown = json(threeMonths(), "--files", "src/checkout/**", "--by", "file");
-    expect(burndown.comparison.rows).toEqual([
+    expect(burndown.comparison.rows).toStrictEqual([
       { name: "src/checkout/pay.ts", before: 10, after: 3, change: -7 },
     ]);
   });
 
   it("counts only the rules named with --rules", () => {
     const burndown = json(threeMonths(), "--rules", "no-console");
-    expect(burndown.comparison.total).toEqual({ before: 4, after: 0, change: -4 });
+    expect(burndown.comparison.total).toStrictEqual({ before: 4, after: 0, change: -4 });
   });
 
   it("reads the file at --suppressions-location", () => {
@@ -94,7 +96,7 @@ describe("the trend", () => {
     const repository = monorepo();
     const location = join(repository.root, "packages/web/eslint-suppressions.json");
     const burndown = json(repository, "--suppressions-location", location);
-    expect(burndown.comparison.total).toEqual({ before: 6, after: 2, change: -4 });
+    expect(burndown.comparison.total).toStrictEqual({ before: 6, after: 2, change: -4 });
   });
 
   it("reads the package's own file when run in a package of a monorepo", () => {
@@ -103,7 +105,7 @@ describe("the trend", () => {
       history: repository.history("packages/web"),
       now: () => NOW,
     });
-    expect(JSON.parse(outcome.stdout).comparison.total).toEqual({
+    expect(JSON.parse(outcome.stdout).comparison.total).toStrictEqual({
       before: 6,
       after: 2,
       change: -4,
@@ -120,7 +122,7 @@ describe("the trend", () => {
         now: () => NOW,
       },
     );
-    expect(JSON.parse(outcome.stdout).comparison.total).toEqual({
+    expect(JSON.parse(outcome.stdout).comparison.total).toStrictEqual({
       before: 6,
       after: 2,
       change: -4,
@@ -131,7 +133,10 @@ describe("the trend", () => {
     const repository = createRepository();
     repository.commit("2026-11-01T10:00:00Z", {}, "other.json");
     const burndown = json(repository);
-    expect(burndown.comparison).toEqual({ rows: [], total: { before: 0, after: 0, change: 0 } });
+    expect(burndown.comparison).toStrictEqual({
+      rows: [],
+      total: { before: 0, after: 0, change: 0 },
+    });
   });
 
   it("shows only the rows that changed with --changed", () => {
@@ -141,13 +146,13 @@ describe("the trend", () => {
       "src/cart.ts": { "no-var": 1 },
     });
     const burndown = json(repository, "--from", "2026-10-15", "--changed");
-    expect(rowsOf(burndown)).toEqual({ "no-var": -4 });
-    expect(burndown.comparison.total).toEqual({ before: 13, after: 9, change: -4 });
+    expect(rowsOf(burndown)).toStrictEqual({ "no-var": -4 });
+    expect(burndown.comparison.total).toStrictEqual({ before: 13, after: 9, change: -4 });
   });
 
   it("sorts by the count now with --sort count", () => {
     const burndown = json(threeMonths(), "--sort", "count", "--by", "file");
-    expect(burndown.comparison.rows.map((row: { name: string }) => row.name)).toEqual([
+    expect(burndown.comparison.rows.map((row: { name: string }) => row.name)).toStrictEqual([
       "src/cart.ts",
       "src/checkout/pay.ts",
     ]);
@@ -166,8 +171,10 @@ const branched = () => buildScenario(scenarios.branched);
 describe("adopting a rule", () => {
   it("shows the new rule's suppressions going up, then down", () => {
     const burndown = json(buildScenario(scenarios.ruleAdoption), "--from", "2026-11-02");
-    expect(rowsOf(burndown)).toEqual({ eqeqeq: 1, "no-var": 0 });
-    expect(burndown.series.map((point: { total: number }) => point.total)).toEqual([8, 14, 9, 9]);
+    expect(rowsOf(burndown)).toStrictEqual({ eqeqeq: 1, "no-var": 0 });
+    expect(burndown.series.map((point: { total: number }) => point.total)).toStrictEqual([
+      8, 14, 9, 9,
+    ]);
   });
 });
 
@@ -175,17 +182,19 @@ describe("--from a revision", () => {
   it("compares a branch with its merge base, leaving out later changes on the base", () => {
     const burndown = json(branched(), "--from", "main");
     expect(burndown.from).toMatchObject({ date: "2026-11-01T10:00:00.000Z", revision: "main" });
-    expect(burndown.comparison.total).toEqual({ before: 8, after: 4, change: -4 });
-    expect(burndown.series.map((point: { total: number }) => point.total)).toEqual([8, 4, 4]);
+    expect(burndown.comparison.total).toStrictEqual({ before: 8, after: 4, change: -4 });
+    expect(burndown.series.map((point: { total: number }) => point.total)).toStrictEqual([8, 4, 4]);
   });
 
   it("compares with a tag or commit the branch contains", () => {
     const repository = branched();
     const byTag = json(repository, "--from", "v1");
     expect(byTag.from.date).toBe("2026-10-01T10:00:00.000Z");
-    expect(byTag.comparison.total).toEqual({ before: 13, after: 4, change: -9 });
+    expect(byTag.comparison.total).toStrictEqual({ before: 13, after: 4, change: -9 });
     const commit = repository.git("rev-parse", "v1").trim();
-    expect(json(repository, "--from", commit).comparison.total).toEqual(byTag.comparison.total);
+    expect(json(repository, "--from", commit).comparison.total).toStrictEqual(
+      byTag.comparison.total,
+    );
   });
 });
 

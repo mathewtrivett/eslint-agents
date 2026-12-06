@@ -20,12 +20,12 @@ describe("init", () => {
 
     const outcome = await init(project, ["--harness", "claude"]);
 
-    expect(outcome).toEqual({
+    expect(outcome).toStrictEqual({
       exitCode: 0,
       stdout: ".claude/settings.json now runs eslint-agents-hook.\n",
       stderr: "",
     });
-    await expect(readSettings(project, ".claude/settings.json")).resolves.toEqual({
+    await expect(readSettings(project, ".claude/settings.json")).resolves.toStrictEqual({
       hooks: { PostToolUse: [claudeHook] },
     });
   });
@@ -39,7 +39,7 @@ describe("init", () => {
     const outcome = await init(project, ["--harness", "gemini"]);
 
     expect(outcome.exitCode).toBe(0);
-    await expect(readSettings(project, ".gemini/settings.json")).resolves.toEqual({
+    await expect(readSettings(project, ".gemini/settings.json")).resolves.toStrictEqual({
       hooks: { AfterTool: [geminiHook] },
     });
   });
@@ -60,7 +60,7 @@ describe("init", () => {
 
     await init(projectDir, ["--harness", "claude"]);
 
-    await expect(readSettings(projectDir, ".claude/settings.json")).resolves.toEqual({
+    await expect(readSettings(projectDir, ".claude/settings.json")).resolves.toStrictEqual({
       hooks: {
         PostToolUse: [
           {
@@ -107,7 +107,7 @@ describe("init", () => {
       "lint/suppressions.json",
     ]);
 
-    await expect(readSettings(project, ".claude/settings.json")).resolves.toEqual({
+    await expect(readSettings(project, ".claude/settings.json")).resolves.toStrictEqual({
       hooks: {
         PostToolUse: [
           {
@@ -140,7 +140,7 @@ describe("init", () => {
     await init(project, ["--harness", "gemini", "--config", "lint/agents.config.js"]);
 
     const [handler] = geminiHook.hooks;
-    await expect(readSettings(project, ".gemini/settings.json")).resolves.toEqual({
+    await expect(readSettings(project, ".gemini/settings.json")).resolves.toStrictEqual({
       hooks: {
         AfterTool: [
           {
@@ -158,7 +158,7 @@ describe("init", () => {
     const outcome = await init(project, ["--harness", "claude", "--harness", "claude"]);
 
     expect(outcome.stdout).toBe(".claude/settings.json now runs eslint-agents-hook.\n");
-    await expect(readSettings(project, ".claude/settings.json")).resolves.toEqual({
+    await expect(readSettings(project, ".claude/settings.json")).resolves.toStrictEqual({
       hooks: { PostToolUse: [claudeHook] },
     });
   });
@@ -179,7 +179,7 @@ describe("init", () => {
     const outcome = await init(project, ["--harness", "claude", "--dry-run"]);
 
     const expected = JSON.stringify({ hooks: { PostToolUse: [claudeHook] } }, null, 2);
-    expect(outcome).toEqual({
+    expect(outcome).toStrictEqual({
       exitCode: 0,
       stdout: `.claude/settings.json\n${expected}\n\n`,
       stderr: "",

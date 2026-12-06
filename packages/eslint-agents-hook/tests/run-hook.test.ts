@@ -28,7 +28,7 @@ describe("hook failures", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin, {}, missingEslint);
 
-    expect(outcome).toEqual({
+    expect(outcome).toStrictEqual({
       exitCode: 1,
       stdout: "",
       stderr: `eslint-agents-hook: eslint is not installed in ${project}.\n`,

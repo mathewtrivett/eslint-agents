@@ -36,7 +36,7 @@ describe("--format benchmark", () => {
     );
 
   it("writes 0 for github-action-benchmark for a rule the latest change finished", () => {
-    expect(benchmark(threeMonths())).toEqual({
+    expect(benchmark(threeMonths())).toStrictEqual({
       "suppressions/no-console": 0,
       "suppressions/no-var": 8,
       "total/suppressions": 8,
@@ -49,7 +49,7 @@ describe("--format benchmark", () => {
       "src/checkout/pay.ts": { "no-var": 1 },
       "src/cart.ts": { "no-var": 5 },
     });
-    expect(benchmark(repository)).toEqual({
+    expect(benchmark(repository)).toStrictEqual({
       "suppressions/no-var": 6,
       "total/suppressions": 6,
     });
@@ -58,7 +58,7 @@ describe("--format benchmark", () => {
   it("writes 0 for every rule when the latest change finishes them all", () => {
     const repository = threeMonths();
     repository.commit("2026-11-20T10:00:00Z", {});
-    expect(benchmark(repository)).toEqual({
+    expect(benchmark(repository)).toStrictEqual({
       "suppressions/no-var": 0,
       "total/suppressions": 0,
     });
@@ -68,7 +68,7 @@ describe("--format benchmark", () => {
     const repository = threeMonths();
     repository.commit("2026-11-20T10:00:00Z", {});
     repository.commit("2026-12-01T10:00:00Z", { "src/cart.ts": { eqeqeq: 3 } });
-    expect(benchmark(repository)).toEqual({
+    expect(benchmark(repository)).toStrictEqual({
       "suppressions/eqeqeq": 3,
       "total/suppressions": 3,
     });
@@ -80,7 +80,7 @@ describe("--format benchmark", () => {
       "src/checkout/pay.ts": { "no-var": 1, "no-console": 2 },
       "src/cart.ts": { "no-var": 5 },
     });
-    expect(benchmark(repository)).toEqual({
+    expect(benchmark(repository)).toStrictEqual({
       "suppressions/no-console": 2,
       "suppressions/no-var": 6,
       "total/suppressions": 8,
@@ -97,7 +97,7 @@ describe("--format benchmark", () => {
   };
 
   it("writes 0 for rules finished since a date with --from", () => {
-    expect(benchmark(finishedEarlier(), "--from", "2026-09-15")).toEqual({
+    expect(benchmark(finishedEarlier(), "--from", "2026-09-15")).toStrictEqual({
       "suppressions/no-console": 0,
       "suppressions/no-var": 6,
       "total/suppressions": 6,
@@ -107,7 +107,7 @@ describe("--format benchmark", () => {
   it("writes 0 for rules finished since a commit with --from", () => {
     const repository = finishedEarlier();
     const first = repository.git("rev-list", "--max-parents=0", "HEAD");
-    expect(benchmark(repository, "--from", first)).toEqual({
+    expect(benchmark(repository, "--from", first)).toStrictEqual({
       "suppressions/no-console": 0,
       "suppressions/no-var": 6,
       "total/suppressions": 6,
@@ -115,7 +115,7 @@ describe("--format benchmark", () => {
   });
 
   it("leaves out rules finished before --from", () => {
-    expect(benchmark(finishedEarlier(), "--from", "2026-11-10")).toEqual({
+    expect(benchmark(finishedEarlier(), "--from", "2026-11-10")).toStrictEqual({
       "suppressions/no-var": 6,
       "total/suppressions": 6,
     });
@@ -124,7 +124,7 @@ describe("--format benchmark", () => {
   it("writes only the counts now when the file has one change", () => {
     const repository = createRepository();
     repository.commit("2026-11-01T10:00:00Z", { "src/cart.ts": { "no-var": 2 } });
-    expect(benchmark(repository)).toEqual({
+    expect(benchmark(repository)).toStrictEqual({
       "suppressions/no-var": 2,
       "total/suppressions": 2,
     });
@@ -132,7 +132,7 @@ describe("--format benchmark", () => {
 
   it("writes the counts now for github-action-benchmark with --format benchmark", () => {
     const outcome = run(threeMonths(), "--format", "benchmark", "--by", "file");
-    expect(JSON.parse(outcome.stdout)).toEqual([
+    expect(JSON.parse(outcome.stdout)).toStrictEqual([
       { name: "suppressions/src/cart.ts", unit: "suppressions", value: 5 },
       { name: "suppressions/src/checkout/pay.ts", unit: "suppressions", value: 3 },
       { name: "total/suppressions", unit: "suppressions", value: 8 },

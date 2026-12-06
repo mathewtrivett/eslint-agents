@@ -35,18 +35,21 @@ export interface CommentReport {
 const isComment = (token: TSESTree.Token | null): token is TSESTree.Comment =>
   token?.type === "Line" || token?.type === "Block";
 
-const commentsFollowNextLineDirective = (
-  sourceCode: SourceCode,
-  comment: TSESTree.Comment,
-  nextLineDirectives: readonly RegExp[],
-): boolean => {
-  let previous = sourceCode.getTokenBefore(comment, { includeComments: true });
-  while (isComment(previous)) {
-    if (isDirective(previous, nextLineDirectives)) return true;
-    previous = sourceCode.getTokenBefore(previous, { includeComments: true });
-  }
-  return false;
-};
+const commentsBelowNextLineDirective = memoize((sourceCode: SourceCode) =>
+  memoize((nextLineDirectives: readonly RegExp[]): ReadonlySet<TSESTree.Comment> => {
+    const below = new Set<TSESTree.Comment>();
+    let previous: TSESTree.Comment | undefined;
+    let directiveAbove = false;
+    for (const comment of sourceCode.getAllComments()) {
+      const before = sourceCode.getTokenBefore(comment, { includeComments: true });
+      if (!isComment(before) || before !== previous) directiveAbove = false;
+      if (directiveAbove) below.add(comment);
+      directiveAbove ||= isDirective(comment, nextLineDirectives);
+      previous = comment;
+    }
+    return below;
+  }),
+);
 
 const isBlankJsxText = (node: TSESTree.JSXChild): boolean =>
   node.type === AST_NODE_TYPES.JSXText && node.value.trim() === "";
@@ -70,7 +73,7 @@ const followsNextLineDirective = (
   comment: TSESTree.Comment,
   nextLineDirectives: readonly RegExp[],
 ): boolean => {
-  if (commentsFollowNextLineDirective(sourceCode, comment, nextLineDirectives)) return true;
+  if (commentsBelowNextLineDirective(sourceCode)(nextLineDirectives).has(comment)) return true;
   const container = emptyJsxContainer(sourceCode, comment);
   return (
     container !== undefined &&

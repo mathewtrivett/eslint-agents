@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796563979066,
+  "lastUpdate": 1796564222133,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -1194,6 +1194,50 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/mathewtrivett/eslint-agents/commit/9d13b73d3b05bb2fd5e3300fc5cb8e54292ff937"
         },
         "date": 1796563978738,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/complexity",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines-per-function",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 0,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ceee59759d51358487d46ce7713274ea03ac0509",
+          "message": "chore: version packages",
+          "timestamp": "2026-12-06T13:36:52Z",
+          "tree_id": "e72b10d100148aef9081830dc871d6e67d467073",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/ceee59759d51358487d46ce7713274ea03ac0509"
+        },
+        "date": 1796564221882,
         "tool": "customSmallerIsBetter",
         "benches": [
           {

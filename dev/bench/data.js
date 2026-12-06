@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796523196894,
+  "lastUpdate": 1796525385098,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -1025,6 +1025,35 @@ window.BENCHMARK_DATA = {
           {
             "name": "total/suppressions",
             "value": 5,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a1240b38f395a7a1cf585d6b22de603a28d2139f",
+          "message": "Split the comment classifier by concern",
+          "timestamp": "2026-12-06T02:49:35Z",
+          "tree_id": "bf4c7068979d2277eace62033e6238b2b79095de",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/a1240b38f395a7a1cf585d6b22de603a28d2139f"
+        },
+        "date": 1796525384762,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "total/suppressions",
+            "value": 0,
             "unit": "suppressions"
           }
         ]

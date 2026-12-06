@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796510410898,
+  "lastUpdate": 1796521850956,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -844,6 +844,55 @@ window.BENCHMARK_DATA = {
           {
             "name": "total/suppressions",
             "value": 10,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7ba2019c7068cf596725915e14b7174f239b9135",
+          "message": "Split the hook's tests by what they cover",
+          "timestamp": "2026-12-06T01:50:36Z",
+          "tree_id": "00da208701444e9f66cbb7e9edffbc62f74559b3",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/7ba2019c7068cf596725915e14b7174f239b9135"
+        },
+        "date": 1796521850608,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/complexity",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines-per-function",
+            "value": 3,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-statements",
+            "value": 1,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 8,
             "unit": "suppressions"
           }
         ]

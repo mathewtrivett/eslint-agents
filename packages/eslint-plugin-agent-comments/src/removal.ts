@@ -1,5 +1,6 @@
 import { AST_NODE_TYPES, type TSESLint, type TSESTree } from "@typescript-eslint/utils";
 
+import { enclosingNodeOf } from "./enclosing-node.js";
 import { isInlineWithCode, surroundingText, type SourceCode } from "./source-code.js";
 
 export interface Removal {
@@ -112,14 +113,14 @@ export const emptyJsxContainer = (
   sourceCode: SourceCode,
   comment: TSESTree.Comment,
 ): TSESTree.JSXExpressionContainer | undefined => {
-  const node = sourceCode.getNodeByRangeIndex(comment.range[0]);
+  const node = enclosingNodeOf(sourceCode, comment);
   const container = node?.type === AST_NODE_TYPES.JSXEmptyExpression ? node.parent : node;
   return isEmptyJsxContainer(container) && sourceCode.getCommentsInside(container).length === 1
     ? container
     : undefined;
 };
 
-const contentOf = (node: TSESTree.Node | null): readonly unknown[] | undefined => {
+const contentOf = (node: TSESTree.Node | undefined): readonly unknown[] | undefined => {
   switch (node?.type) {
     case AST_NODE_TYPES.BlockStatement:
     case AST_NODE_TYPES.StaticBlock:
@@ -138,7 +139,7 @@ const contentOf = (node: TSESTree.Node | null): readonly unknown[] | undefined =
 };
 
 const isOnlyContent = (sourceCode: SourceCode, comment: TSESTree.Comment): boolean =>
-  contentOf(sourceCode.getNodeByRangeIndex(comment.range[0]))?.length === 0;
+  contentOf(enclosingNodeOf(sourceCode, comment))?.length === 0;
 
 const commentRemoval = (sourceCode: SourceCode, comment: TSESTree.Comment): Removal =>
   isInlineWithCode(sourceCode.lines, comment)

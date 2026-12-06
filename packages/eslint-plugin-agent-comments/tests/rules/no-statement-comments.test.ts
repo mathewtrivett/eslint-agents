@@ -1,5 +1,5 @@
 import { noStatementComments } from "../../src/rules/no-statement-comments.js";
-import { ruleTester } from "../rule-tester.js";
+import { ruleTester } from "eslint-agents-kit/testing";
 
 ruleTester.run("no-statement-comments", noStatementComments, {
   valid: [

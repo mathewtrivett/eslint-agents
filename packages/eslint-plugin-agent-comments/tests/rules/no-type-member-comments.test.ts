@@ -1,5 +1,5 @@
 import { noTypeMemberComments } from "../../src/rules/no-type-member-comments.js";
-import { ruleTester } from "../rule-tester.js";
+import { ruleTester } from "eslint-agents-kit/testing";
 
 const shape = [
   "interface Shape {",

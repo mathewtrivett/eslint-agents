@@ -1,6 +1,4 @@
-import tsParser from "@typescript-eslint/parser";
-import { ESLint as ESLint10 } from "eslint";
-import { ESLint as ESLint9 } from "eslint-v9";
+import { eslintVersions, lintTypeScript } from "eslint-agents-kit/testing";
 import { describe, expect, it } from "vitest";
 
 import agentTypes from "../src/index.js";
@@ -16,24 +14,12 @@ const code = [
   "}",
 ].join("\n");
 
-const versions = [
-  { version: 9, ESLint: ESLint9 },
-  { version: 10, ESLint: ESLint10 },
-];
-
 describe("configs", () => {
-  it.each(versions)(
+  it.each(eslintVersions)(
     "recommended reports inline object types in ESLint $version",
     async ({ ESLint }) => {
-      const eslint = new ESLint({
-        overrideConfigFile: true,
-        overrideConfig: [
-          { files: ["**/*.ts"], languageOptions: { parser: tsParser } },
-          agentTypes.configs.recommended,
-        ],
-      });
-      const [result] = await eslint.lintText(code, { filePath: "src/fixture.ts" });
-      expect(result?.messages.map(({ ruleId, line }) => ({ ruleId, line }))).toEqual([
+      const messages = await lintTypeScript(ESLint, [agentTypes.configs.recommended], code);
+      expect(messages.map(({ ruleId, line }) => ({ ruleId, line }))).toEqual([
         { ruleId: "agent-types/no-inline-object-types", line: 6 },
       ]);
     },

@@ -1,6 +1,6 @@
 import type { TSESLint } from "@typescript-eslint/utils";
 
-export const SETTINGS_KEY = "agent-comments";
+import { PLUGIN_NAMESPACE } from "./namespace.js";
 
 export const DEFAULT_DIRECTIVES: readonly string[] = [
   "eslint-disable",
@@ -59,7 +59,7 @@ const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
 
 export function readSettings(settings: TSESLint.SharedConfigurationSettings): ResolvedSettings {
-  const raw: unknown = settings[SETTINGS_KEY];
+  const raw: unknown = settings[PLUGIN_NAMESPACE];
   const own: Record<string, unknown> = typeof raw === "object" && raw !== null ? { ...raw } : {};
   const extraDirectives = isStringArray(own.directives) ? own.directives : [];
   return {

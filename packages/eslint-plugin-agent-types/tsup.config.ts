@@ -8,4 +8,5 @@ export default defineConfig({
   clean: true,
   splitting: false,
   target: "es2023",
+  noExternal: ["eslint-agents-kit"],
 });

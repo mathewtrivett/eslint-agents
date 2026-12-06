@@ -1,5 +1,5 @@
 import { noTrailingComments } from "../../src/rules/no-trailing-comments.js";
-import { ruleTester } from "../rule-tester.js";
+import { ruleTester } from "eslint-agents-kit/testing";
 
 ruleTester.run("no-trailing-comments", noTrailingComments, {
   valid: [

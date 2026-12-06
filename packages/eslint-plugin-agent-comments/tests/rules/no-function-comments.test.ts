@@ -1,5 +1,5 @@
 import { noFunctionComments } from "../../src/rules/no-function-comments.js";
-import { ruleTester } from "../rule-tester.js";
+import { ruleTester } from "eslint-agents-kit/testing";
 
 ruleTester.run("no-function-comments", noFunctionComments, {
   valid: [

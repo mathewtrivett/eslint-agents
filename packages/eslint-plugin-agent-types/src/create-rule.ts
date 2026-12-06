@@ -1,6 +1,5 @@
-import { ESLintUtils } from "@typescript-eslint/utils";
+import { createRuleCreator } from "eslint-agents-kit";
 
-export const createRule = ESLintUtils.RuleCreator(
-  (name) =>
-    `https://github.com/mathewtrivett/eslint-agents/blob/main/packages/eslint-plugin-agent-types/docs/rules/${name}.md`,
-);
+import packageJson from "../package.json" with { type: "json" };
+
+export const createRule = createRuleCreator(packageJson);

@@ -1,5 +1,5 @@
 import { noNamespaceComments } from "../../src/rules/no-namespace-comments.js";
-import { ruleTester } from "../rule-tester.js";
+import { ruleTester } from "eslint-agents-kit/testing";
 
 ruleTester.run("no-namespace-comments", noNamespaceComments, {
   valid: [

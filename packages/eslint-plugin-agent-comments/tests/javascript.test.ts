@@ -1,4 +1,4 @@
-import { RuleTester } from "@typescript-eslint/rule-tester";
+import { RuleTester } from "eslint-agents-kit/testing";
 import * as espree from "espree";
 
 import { noClassComments } from "../src/rules/no-class-comments.js";
@@ -6,7 +6,6 @@ import { noClassMemberComments } from "../src/rules/no-class-member-comments.js"
 import { noFunctionComments } from "../src/rules/no-function-comments.js";
 import { noStatementComments } from "../src/rules/no-statement-comments.js";
 import { noVariableComments } from "../src/rules/no-variable-comments.js";
-import "./rule-tester.js";
 
 const javascriptTester = new RuleTester({ languageOptions: { parser: espree } });
 

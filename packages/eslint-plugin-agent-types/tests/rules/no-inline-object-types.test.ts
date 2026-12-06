@@ -1,5 +1,5 @@
 import { noInlineObjectTypes } from "../../src/rules/no-inline-object-types.js";
-import { ruleTester } from "../rule-tester.js";
+import { ruleTester } from "eslint-agents-kit/testing";
 
 const inline = { messageId: "inline" } as const;
 

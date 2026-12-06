@@ -1,5 +1,7 @@
 # Contributing
 
+Before you propose a new rule, hook feature or package, read the [principles](PRINCIPLES.md).
+
 ## Setup
 
 The repository is a pnpm workspace. It needs Node `^22.13.0 || >=24`:

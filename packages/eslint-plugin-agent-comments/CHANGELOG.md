@@ -1,5 +1,11 @@
 # eslint-plugin-agent-comments
 
+## 0.3.2
+
+### Patch Changes
+
+- 9af5608: Rules set their default options only in `meta.defaultOptions`. The deprecated top-level `defaultOptions`, which only ESLint 8 read, is gone.
+
 ## 0.3.1
 
 ### Patch Changes

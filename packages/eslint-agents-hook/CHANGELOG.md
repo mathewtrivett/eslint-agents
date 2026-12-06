@@ -1,5 +1,11 @@
 # eslint-agents-hook
 
+## 0.2.0
+
+### Minor Changes
+
+- 7d5e0a7: Support Codex with `--harness codex`. The hook lints every file an `apply_patch` adds or updates, and `init` writes `.codex/hooks.json`.
+
 ## 0.1.0
 
 ### Minor Changes

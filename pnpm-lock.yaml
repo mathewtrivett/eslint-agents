@@ -284,6 +284,34 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(yaml@2.9.1))
 
+  packages/eslint-agents-kit:
+    dependencies:
+      '@typescript-eslint/utils':
+        specifier: ^8.74.0
+        version: 8.74.0(eslint@10.16.0)(supports-color@7.2.0)(typescript@6.0.3)
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      '@typescript-eslint/parser':
+        specifier: ^8.74.0
+        version: 8.74.0(eslint@10.16.0)(supports-color@7.2.0)(typescript@6.0.3)
+      '@typescript-eslint/rule-tester':
+        specifier: ^8.74.0
+        version: 8.74.0(eslint@10.16.0)(supports-color@7.2.0)(typescript@6.0.3)
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0(supports-color@7.2.0)
+      eslint-v9:
+        specifier: npm:eslint@^9.39.5
+        version: eslint@9.39.5(eslint@10.16.0)(supports-color@7.2.0)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(yaml@2.9.1))
+
   packages/eslint-plugin-agent-comments:
     dependencies:
       '@typescript-eslint/utils':
@@ -299,12 +327,12 @@ importers:
       '@typescript-eslint/parser':
         specifier: ^8.74.0
         version: 8.74.0(eslint@10.16.0)(supports-color@7.2.0)(typescript@6.0.3)
-      '@typescript-eslint/rule-tester':
-        specifier: ^8.74.0
-        version: 8.74.0(eslint@10.16.0)(supports-color@7.2.0)(typescript@6.0.3)
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(supports-color@7.2.0)
+      eslint-agents-kit:
+        specifier: workspace:*
+        version: link:../eslint-agents-kit
       eslint-doc-generator:
         specifier: ^3.7.1
         version: 3.7.1(eslint@10.16.0)(supports-color@7.2.0)(typescript@6.0.3)
@@ -339,15 +367,12 @@ importers:
       '@types/node':
         specifier: ^22.19.0
         version: 22.20.7
-      '@typescript-eslint/parser':
-        specifier: ^8.74.0
-        version: 8.74.0(eslint@10.16.0)(supports-color@7.2.0)(typescript@6.0.3)
-      '@typescript-eslint/rule-tester':
-        specifier: ^8.74.0
-        version: 8.74.0(eslint@10.16.0)(supports-color@7.2.0)(typescript@6.0.3)
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(supports-color@7.2.0)
+      eslint-agents-kit:
+        specifier: workspace:*
+        version: link:../eslint-agents-kit
       eslint-doc-generator:
         specifier: ^3.7.1
         version: 3.7.1(eslint@10.16.0)(supports-color@7.2.0)(typescript@6.0.3)

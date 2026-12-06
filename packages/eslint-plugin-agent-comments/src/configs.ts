@@ -1,34 +1,24 @@
-import type { ESLint, Linter } from "eslint";
+import type { Linter } from "eslint";
+import type { Preset } from "eslint-agents-kit";
 
-import { SETTINGS_KEY } from "./settings.js";
+import type { RuleName } from "./rules/index.js";
 
 const onlyExported: Linter.RuleEntry = ["error", { ignores: ["exported"] }];
 
-const recommendedRules: Linter.RulesRecord = {
-  [`${SETTINGS_KEY}/no-file-header-comments`]: "error",
-  [`${SETTINGS_KEY}/no-statement-comments`]: "error",
-  [`${SETTINGS_KEY}/no-trailing-comments`]: "error",
-  [`${SETTINGS_KEY}/no-function-comments`]: onlyExported,
-  [`${SETTINGS_KEY}/no-variable-comments`]: onlyExported,
-  [`${SETTINGS_KEY}/no-class-comments`]: onlyExported,
-  [`${SETTINGS_KEY}/no-class-member-comments`]: onlyExported,
-  [`${SETTINGS_KEY}/no-enum-comments`]: onlyExported,
-  [`${SETTINGS_KEY}/no-enum-member-comments`]: onlyExported,
-  [`${SETTINGS_KEY}/no-type-comments`]: onlyExported,
-  [`${SETTINGS_KEY}/no-type-member-comments`]: onlyExported,
-  [`${SETTINGS_KEY}/no-namespace-comments`]: onlyExported,
-};
-
-const strictRules: Linter.RulesRecord = {
-  [`${SETTINGS_KEY}/no-comments`]: "error",
-};
-
-export type Configs = Record<"recommended" | "strict", Linter.Config>;
-
-export function createConfigs(plugin: ESLint.Plugin): Configs {
-  const plugins = { [SETTINGS_KEY]: plugin };
-  return {
-    recommended: { name: `${SETTINGS_KEY}/recommended`, plugins, rules: recommendedRules },
-    strict: { name: `${SETTINGS_KEY}/strict`, plugins, rules: strictRules },
-  };
-}
+export const createConfigs = (preset: Preset<RuleName>) => ({
+  recommended: preset("recommended", {
+    "no-file-header-comments": "error",
+    "no-statement-comments": "error",
+    "no-trailing-comments": "error",
+    "no-function-comments": onlyExported,
+    "no-variable-comments": onlyExported,
+    "no-class-comments": onlyExported,
+    "no-class-member-comments": onlyExported,
+    "no-enum-comments": onlyExported,
+    "no-enum-member-comments": onlyExported,
+    "no-type-comments": onlyExported,
+    "no-type-member-comments": onlyExported,
+    "no-namespace-comments": onlyExported,
+  }),
+  strict: preset("strict", { "no-comments": "error" }),
+});

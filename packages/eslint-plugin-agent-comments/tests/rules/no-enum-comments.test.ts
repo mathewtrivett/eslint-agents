@@ -1,5 +1,5 @@
 import { noEnumComments } from "../../src/rules/no-enum-comments.js";
-import { ruleTester } from "../rule-tester.js";
+import { ruleTester } from "eslint-agents-kit/testing";
 
 ruleTester.run("no-enum-comments", noEnumComments, {
   valid: [

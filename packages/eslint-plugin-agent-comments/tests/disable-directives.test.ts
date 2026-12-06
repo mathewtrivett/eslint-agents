@@ -1,6 +1,10 @@
-import tsParser from "@typescript-eslint/parser";
-import { ESLint as ESLint10, type Linter } from "eslint";
-import { ESLint as ESLint9 } from "eslint-v9";
+import type { Linter } from "eslint";
+import {
+  eslintVersions,
+  lintTypeScript,
+  type ESLintClass,
+  type ReportedMessage,
+} from "eslint-agents-kit/testing";
 import { describe, expect, it } from "vitest";
 
 import agentComments from "../src/index.js";
@@ -12,41 +16,25 @@ const allTargetRules: Linter.RulesRecord = {
   "agent-comments/no-function-comments": "error",
 };
 
-const versions = [
-  { version: 9, ESLint: ESLint9 },
-  { version: 10, ESLint: ESLint10 },
-];
-
-interface Reported {
-  line: number;
-  ruleId: string | null;
-  message: string;
-}
-
 const linterFor =
-  (ESLint: typeof ESLint10 | typeof ESLint9) =>
-  async (code: string, rules: Linter.RulesRecord = allTargetRules): Promise<Reported[]> => {
-    const eslint = new ESLint({
-      overrideConfigFile: true,
-      overrideConfig: [
+  (ESLint: ESLintClass) =>
+  (code: string, rules: Linter.RulesRecord = allTargetRules): Promise<ReportedMessage[]> =>
+    lintTypeScript(
+      ESLint,
+      [
         {
-          files: ["**/*.ts"],
-          languageOptions: { parser: tsParser },
           linterOptions: { reportUnusedDisableDirectives: "error" },
           plugins: { "agent-comments": agentComments },
           rules,
         },
       ],
-    });
-    const results = await eslint.lintText(code, { filePath: "src/fixture.ts" });
-    return results.flatMap((result) =>
-      result.messages.map(({ line, ruleId, message }) => ({ line, ruleId, message })),
+      code,
     );
-  };
 
-const reported = (messages: Reported[]) => messages.map(({ line, ruleId }) => ({ line, ruleId }));
+const reported = (messages: ReportedMessage[]) =>
+  messages.map(({ line, ruleId }) => ({ line, ruleId }));
 
-describe.each(versions)(
+describe.each(eslintVersions)(
   "eslint-disable directives on comment rules in ESLint $version",
   ({ ESLint }) => {
     const lint = linterFor(ESLint);

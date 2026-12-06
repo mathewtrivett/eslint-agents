@@ -1,5 +1,5 @@
 import { noTypeComments } from "../../src/rules/no-type-comments.js";
-import { ruleTester } from "../rule-tester.js";
+import { ruleTester } from "eslint-agents-kit/testing";
 
 ruleTester.run("no-type-comments", noTypeComments, {
   valid: [

@@ -1,5 +1,5 @@
 import { noClassMemberComments } from "../../src/rules/no-class-member-comments.js";
-import { ruleTester } from "../rule-tester.js";
+import { ruleTester } from "eslint-agents-kit/testing";
 
 const store = [
   "export class PostgresStore implements Store {",

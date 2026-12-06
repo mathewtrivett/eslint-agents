@@ -6,6 +6,8 @@ RuleTester.describe = describe;
 RuleTester.it = it;
 RuleTester.itOnly = it.only;
 
+export { RuleTester };
+
 export const ruleTester = new RuleTester({
   linterOptions: { reportUnusedDisableDirectives: "off" },
 });

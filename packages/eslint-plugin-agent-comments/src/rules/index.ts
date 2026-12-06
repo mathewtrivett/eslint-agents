@@ -27,3 +27,5 @@ export const rules = {
   "no-type-member-comments": noTypeMemberComments,
   "no-variable-comments": noVariableComments,
 };
+
+export type RuleName = keyof typeof rules;

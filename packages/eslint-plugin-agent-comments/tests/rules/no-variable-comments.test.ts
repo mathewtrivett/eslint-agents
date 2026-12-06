@@ -1,5 +1,5 @@
 import { noVariableComments } from "../../src/rules/no-variable-comments.js";
-import { ruleTester } from "../rule-tester.js";
+import { ruleTester } from "eslint-agents-kit/testing";
 
 ruleTester.run("no-variable-comments", noVariableComments, {
   valid: [

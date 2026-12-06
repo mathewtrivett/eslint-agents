@@ -1,5 +1,5 @@
 import { noFileHeaderComments } from "../../src/rules/no-file-header-comments.js";
-import { ruleTester } from "../rule-tester.js";
+import { ruleTester } from "eslint-agents-kit/testing";
 
 ruleTester.run("no-file-header-comments", noFileHeaderComments, {
   valid: [

@@ -1,16 +1,7 @@
-import type { ESLint, Linter } from "eslint";
+import type { Preset } from "eslint-agents-kit";
 
-import { PLUGIN_NAMESPACE } from "./settings.js";
+import type { RuleName } from "./rules/index.js";
 
-const recommendedRules: Linter.RulesRecord = {
-  [`${PLUGIN_NAMESPACE}/no-inline-object-types`]: "error",
-};
-
-export type Configs = Record<"recommended", Linter.Config>;
-
-export function createConfigs(plugin: ESLint.Plugin): Configs {
-  const plugins = { [PLUGIN_NAMESPACE]: plugin };
-  return {
-    recommended: { name: `${PLUGIN_NAMESPACE}/recommended`, plugins, rules: recommendedRules },
-  };
-}
+export const createConfigs = (preset: Preset<RuleName>) => ({
+  recommended: preset("recommended", { "no-inline-object-types": "error" }),
+});

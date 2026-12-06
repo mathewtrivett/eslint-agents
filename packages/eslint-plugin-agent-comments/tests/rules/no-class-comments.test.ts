@@ -1,5 +1,5 @@
 import { noClassComments } from "../../src/rules/no-class-comments.js";
-import { ruleTester } from "../rule-tester.js";
+import { ruleTester } from "eslint-agents-kit/testing";
 
 ruleTester.run("no-class-comments", noClassComments, {
   valid: [

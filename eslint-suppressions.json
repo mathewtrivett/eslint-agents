@@ -1,2 +1,241 @@
 {
+  "bench/src/args.ts": {
+    "@typescript-eslint/no-confusing-void-expression": {
+      "count": 3
+    }
+  },
+  "bench/tests/args.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 3
+    }
+  },
+  "bench/tests/categories.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 2
+    }
+  },
+  "bench/tests/count.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 6
+    }
+  },
+  "bench/tests/counts.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 3
+    }
+  },
+  "bench/tests/fixture.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 3
+    }
+  },
+  "bench/tests/report.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 11
+    }
+  },
+  "bench/tests/spread.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 3
+    }
+  },
+  "bench/tests/tally.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 5
+    }
+  },
+  "packages/eslint-agents-hook/src/cli.ts": {
+    "@typescript-eslint/no-confusing-void-expression": {
+      "count": 1
+    }
+  },
+  "packages/eslint-agents-hook/src/install/merge-hook.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "packages/eslint-agents-hook/tests/fixture-project.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "packages/eslint-agents-hook/tests/harness-output.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 6
+    }
+  },
+  "packages/eslint-agents-hook/tests/hook-runner.ts": {
+    "@typescript-eslint/require-await": {
+      "count": 1
+    }
+  },
+  "packages/eslint-agents-hook/tests/init-existing-settings.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 4
+    }
+  },
+  "packages/eslint-agents-hook/tests/init-project.ts": {
+    "@typescript-eslint/require-await": {
+      "count": 1
+    }
+  },
+  "packages/eslint-agents-hook/tests/init.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 8
+    }
+  },
+  "packages/eslint-agents-hook/tests/project-directory.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 9
+    },
+    "vitest/require-mock-type-parameters": {
+      "count": 2
+    }
+  },
+  "packages/eslint-agents-hook/tests/reported-errors.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 11
+    }
+  },
+  "packages/eslint-agents-hook/tests/run-hook.test.ts": {
+    "@typescript-eslint/require-await": {
+      "count": 1
+    },
+    "vitest/prefer-strict-equal": {
+      "count": 1
+    }
+  },
+  "packages/eslint-agents-kit/tests/define-plugin.test.ts": {
+    "@typescript-eslint/no-deprecated": {
+      "count": 1
+    },
+    "vitest/prefer-strict-equal": {
+      "count": 3
+    }
+  },
+  "packages/eslint-config-agents/tests/configs.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 2
+    }
+  },
+  "packages/eslint-plugin-agent-comments/src/comment-types.ts": {
+    "@typescript-eslint/no-unsafe-enum-comparison": {
+      "count": 1
+    }
+  },
+  "packages/eslint-plugin-agent-comments/src/declarations.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 6
+    }
+  },
+  "packages/eslint-plugin-agent-comments/src/fix.ts": {
+    "@typescript-eslint/no-unnecessary-type-arguments": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-enum-comparison": {
+      "count": 2
+    }
+  },
+  "packages/eslint-plugin-agent-comments/src/removal.ts": {
+    "@typescript-eslint/prefer-optional-chain": {
+      "count": 1
+    },
+    "@typescript-eslint/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "packages/eslint-plugin-agent-comments/src/rules/no-comments.ts": {
+    "@typescript-eslint/no-deprecated": {
+      "count": 1
+    }
+  },
+  "packages/eslint-plugin-agent-comments/src/target-rule.ts": {
+    "@typescript-eslint/no-deprecated": {
+      "count": 1
+    }
+  },
+  "packages/eslint-plugin-agent-comments/tests/configs.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 2
+    }
+  },
+  "packages/eslint-plugin-agent-comments/tests/disable-directives.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 9
+    }
+  },
+  "packages/eslint-plugin-agent-comments/tests/fix.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 1
+    }
+  },
+  "packages/eslint-plugin-agent-comments/tests/targets.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 1
+    }
+  },
+  "packages/eslint-plugin-agent-types/src/rules/no-inline-object-types.ts": {
+    "@typescript-eslint/no-deprecated": {
+      "count": 1
+    }
+  },
+  "packages/eslint-plugin-agent-types/tests/configs.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 1
+    }
+  },
+  "packages/eslint-suppression-burndown/src/cli.ts": {
+    "@typescript-eslint/no-confusing-void-expression": {
+      "count": 1
+    }
+  },
+  "packages/eslint-suppression-burndown/tests/benchmark.test.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    },
+    "vitest/prefer-strict-equal": {
+      "count": 10
+    }
+  },
+  "packages/eslint-suppression-burndown/tests/burndown.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 6
+    }
+  },
+  "packages/eslint-suppression-burndown/tests/cli.test.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 13
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 8
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 29
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    },
+    "vitest/prefer-strict-equal": {
+      "count": 21
+    }
+  },
+  "packages/eslint-suppression-burndown/tests/report.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 4
+    }
+  },
+  "packages/eslint-suppression-burndown/tests/suppressions.test.ts": {
+    "vitest/prefer-strict-equal": {
+      "count": 6
+    }
+  }
 }

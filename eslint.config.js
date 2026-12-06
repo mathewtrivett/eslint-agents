@@ -52,6 +52,17 @@ export default defineConfig(
   tseslint.configs.recommended,
   { rules: sizeAndComplexity },
   {
+    files: ["**/*.ts"],
+    extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+    },
+  },
+  {
     files: ["**/tests/**"],
     extends: [vitest.configs.recommended],
     rules: {
@@ -60,6 +71,8 @@ export default defineConfig(
       "vitest/no-conditional-in-test": "error",
       "vitest/prefer-each": "error",
       "vitest/prefer-expect-resolves": "error",
+      "vitest/prefer-strict-equal": "error",
+      "vitest/require-mock-type-parameters": "error",
     },
   },
   { files: ["packages/eslint-plugin-*/src/**/*.ts"], extends: [eslintPlugin.configs.recommended] },

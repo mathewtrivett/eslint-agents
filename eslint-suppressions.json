@@ -139,9 +139,6 @@
   "packages/eslint-plugin-agent-comments/src/removal.ts": {
     "@typescript-eslint/prefer-optional-chain": {
       "count": 1
-    },
-    "@typescript-eslint/switch-exhaustiveness-check": {
-      "count": 1
     }
   },
   "packages/eslint-plugin-agent-comments/src/rules/no-comments.ts": {

@@ -1,6 +1,6 @@
 import { ESLintUtils } from "@typescript-eslint/utils";
 
-import type { Target } from "./classifier.js";
+import type { Target } from "./classification.js";
 
 export interface AgentCommentsDocs {
   target?: Target;

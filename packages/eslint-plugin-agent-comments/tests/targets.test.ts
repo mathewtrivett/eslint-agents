@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { Targets } from "../src/classifier.js";
+import { Targets } from "../src/classification.js";
 import { rules } from "../src/rules/index.js";
 
 describe("each rule's target", () => {

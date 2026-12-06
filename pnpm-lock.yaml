@@ -312,6 +312,37 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(yaml@2.9.1))
 
+  packages/eslint-config-agents:
+    dependencies:
+      eslint-plugin-agent-comments:
+        specifier: workspace:^
+        version: link:../eslint-plugin-agent-comments
+      eslint-plugin-agent-types:
+        specifier: workspace:^
+        version: link:../eslint-plugin-agent-types
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.0
+        version: 22.20.7
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0(supports-color@7.2.0)
+      eslint-agents-kit:
+        specifier: workspace:*
+        version: link:../eslint-agents-kit
+      eslint-v9:
+        specifier: npm:eslint@^9.39.5
+        version: eslint@9.39.5(eslint@10.16.0)(supports-color@7.2.0)
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(postcss@8.5.34)(typescript@6.0.3)(yaml@2.9.1)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(yaml@2.9.1))
+
   packages/eslint-plugin-agent-comments:
     dependencies:
       '@typescript-eslint/utils':

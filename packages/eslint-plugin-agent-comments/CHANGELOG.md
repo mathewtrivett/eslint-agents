@@ -1,5 +1,15 @@
 # eslint-plugin-agent-comments
 
+## 0.3.1
+
+### Patch Changes
+
+- 9e23cef: Lint large files faster. The comment rules share one classification of each file instead of each building its own. Reporting a comment no longer costs time in proportion to the file's size, or to the number of comments directly above it.
+
+  Add a Performance section to the README.
+
+- de58783: Export the plugin's type as `AgentCommentsPlugin`.
+
 ## 0.3.0
 
 ### Minor Changes

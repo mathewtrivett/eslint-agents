@@ -65,7 +65,7 @@ Requires git and Node `^22.13.0 || >=24`. It does not run ESLint.
 
 | Option                                 | Default                    | Description                                                                                                                                          |
 | -------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--from <date\|revision>`              | The file's first commit    | Compare with a date, or with the merge base of a branch, tag or commit and `HEAD`.                                                                   |
+| `--from <date\|revision>`              | The file's first commit    | Compare with a date, or with the merge base of a branch, tag or commit and `HEAD`. With `benchmark`, also write 0 for rules finished since then.     |
 | `--rules <rule-or-prefix/>`            | Every rule                 | Count only these rules. An entry that ends in `/` is a plugin prefix. Repeat, or separate with commas.                                               |
 | `--files <glob>`                       | Every file                 | Count only files that match. Repeat for more.                                                                                                        |
 | `--sort <change\|count>`               | `change`                   | Sort rows by change, biggest drop first, or by the count now, biggest first.                                                                         |
@@ -183,7 +183,13 @@ What the charts show as the suppressions change:
 - **Charting starts on a project with an existing file.** Only the rules suppressed now are charted. Rules fixed before then don't appear.
 - **A rule is renamed.** The old name drops to 0 and the new name starts.
 
-If the chart job doesn't run on the push that finishes a rule, and the next push changes the file again, that rule never gets its 0. Re-run the failed job to record it.
+If the chart job doesn't run on the push that finishes a rule, and the next push changes the file again, that rule never gets its 0, and its chart stops at its last count. To record the 0s that were missed, run the chart once with `--from`, a date or a commit from before they were finished:
+
+```sh
+npx eslint-suppression-burndown --format benchmark --from 2026-12-01
+```
+
+Every rule that was in the file since then, and is not now, gets 0 in that run. Leave `--from` out of the regular runs, or those rules get 0 in every run and their charts stay on the page.
 
 1. Create an empty `gh-pages` branch once:
 

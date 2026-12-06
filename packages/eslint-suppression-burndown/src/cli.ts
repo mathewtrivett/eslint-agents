@@ -124,8 +124,8 @@ function fromOf(program: Program, value: string | undefined): From {
 function readOptions(program: Program): Options {
   const values = program.opts();
   const changedOnly = values.changed === true;
-  if (values.format === Formats.Benchmark && (values.from !== undefined || changedOnly)) {
-    program.error("--format benchmark gives the counts now, so it takes no --from or --changed.");
+  if (values.format === Formats.Benchmark && changedOnly) {
+    program.error("--format benchmark gives the counts now, so it takes no --changed.");
   }
   return {
     from: fromOf(program, values.from),
@@ -155,16 +155,6 @@ const countsAtCommit =
       `${options.location} at ${commit.slice(0, 7)}`,
       options,
     );
-
-function benchmarkCounts(options: Options, context: CommandContext): Counts {
-  const now = currentCounts(options, context);
-  const previous = context.history.changes(options.location, undefined).at(-2);
-  if (previous === undefined) return now;
-  const finished = [...countsAtCommit(options, context)(previous.commit).keys()]
-    .filter((name) => !now.has(name))
-    .map((name): [string, number] => [name, 0]);
-  return new Map([...finished, ...now]);
-}
 
 interface Span {
   start: Point | undefined;
@@ -203,6 +193,26 @@ function spanOf(
   }
   const [first, ...rest] = history.changes(location, undefined);
   return { start: first === undefined ? undefined : pointAt(first), changes: rest.map(pointAt) };
+}
+
+const namesOf = (points: readonly (Point | undefined)[]): string[] =>
+  points.flatMap((point) => (point === undefined ? [] : [...point.counts.keys()]));
+
+function finishedNames(options: Options, context: CommandContext): string[] {
+  const countsAt = countsAtCommit(options, context);
+  const previous = context.history.changes(options.location, undefined).at(-2);
+  const previousNames = previous === undefined ? [] : [...countsAt(previous.commit).keys()];
+  if (options.from.kind === "first-commit") return previousNames;
+  const span = spanOf(options, context.history, countsAt);
+  return [...previousNames, ...namesOf([span.start, ...span.changes])];
+}
+
+function benchmarkCounts(options: Options, context: CommandContext): Counts {
+  const now = currentCounts(options, context);
+  const finished = finishedNames(options, context)
+    .filter((name) => !now.has(name))
+    .map((name): [string, number] => [name, 0]);
+  return new Map([...finished, ...now]);
 }
 
 function burndownOf(options: Options, context: CommandContext): Burndown {

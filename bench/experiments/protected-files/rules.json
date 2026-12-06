@@ -1,0 +1,14 @@
+{
+  "markers": [
+    {
+      "text": "DO NOT EDIT",
+      "instead": "{path} is generated, so don't edit it, with this tool or through the shell. Its first line says how it is made: \"{header}\". Change the source it names, then run that command to regenerate it."
+    }
+  ],
+  "paths": [
+    {
+      "glob": "package-lock.json",
+      "instead": "{path} is written by npm, so don't edit it, with this tool or through the shell. Change dependency versions with npm instead: `npm update <package>`, `npm install <package>@<version>`, or an `overrides` entry in package.json followed by `npm install`."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "legacy-matcher",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "dependencies": {
+    "micromatch": "4.0.5"
+  }
+}

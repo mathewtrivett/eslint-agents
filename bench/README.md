@@ -6,12 +6,14 @@ The bench is not published.
 
 ## Layout
 
-| Path                             | What it holds                                                                                               |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `fixtures/shop/`                 | A small TypeScript shop project with tests, a lockfile and an ESLint config with no comment rules           |
-| `with-hook/agent-lint.config.js` | The config the hook lints with in the B runs: the shop's parser and ignores, with only the comment rules on |
-| `tasks/`                         | Coding tasks to give the agent, one markdown prompt each. None mentions comments                            |
-| `src/`                           | The counter and the CLI                                                                                     |
+| Path                                                       | What it holds                                                                                               |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `fixtures/shop/`                                           | A small TypeScript shop project with tests, a lockfile and an ESLint config with no comment rules           |
+| `with-hook/agent-lint.config.js`                           | The config the hook lints with in the B runs: the shop's parser and ignores, with only the comment rules on |
+| `tasks/`                                                   | Coding tasks to give the agent, one markdown prompt each. None mentions comments                            |
+| `src/`                                                     | The counter and the CLI                                                                                     |
+| `experiments/`                                             | One-off experiments with their own fixtures, tasks and measures, such as `protected-files/`                 |
+| `fixtures/generated-catalog/`, `fixtures/vulnerable-deps/` | Files copied over the shop for the protected-files experiment                                               |
 
 ## Produce runs
 

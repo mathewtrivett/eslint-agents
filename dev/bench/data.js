@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796547652196,
+  "lastUpdate": 1796562039812,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -1107,6 +1107,35 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/mathewtrivett/eslint-agents/commit/ef2446a06291d85be2b252f6f3b3287a8d89788a"
         },
         "date": 1796547651565,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "total/suppressions",
+            "value": 0,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "acde572aa0b63a4c80f9c3ea2cfa23f56759a9e9",
+          "message": "Make the comment rules linear in the comments",
+          "timestamp": "2026-12-06T13:00:28Z",
+          "tree_id": "a52315227b57f8a0a90e4011d05b691dd7529183",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/acde572aa0b63a4c80f9c3ea2cfa23f56759a9e9"
+        },
+        "date": 1796562039303,
         "tool": "customSmallerIsBetter",
         "benches": [
           {

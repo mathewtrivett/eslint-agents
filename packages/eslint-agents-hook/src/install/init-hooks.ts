@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
 import { type CommandOutcome, failedOutcome } from "../command-outcome.js";
 import type { Harness } from "../harness.js";
@@ -51,6 +51,12 @@ const UNCHANGED_LINES = {
     `${settingsPath} already runs ${packageName} with other options. It was left unchanged.`,
 };
 
+function binPathFor(harness: Harness, installation: Installation): string {
+  const { projectDir, binPath } = installation;
+  const root = harness.installation.commandRoot?.(projectDir) ?? projectDir;
+  return relative(root, resolve(projectDir, binPath)).split(sep).join("/");
+}
+
 function changeSettings(
   text: string,
   harness: Harness,
@@ -61,7 +67,7 @@ function changeSettings(
   const merged = mergeHook(
     parsed.value,
     harness.installation,
-    installation.binPath,
+    binPathFor(harness, installation),
     installation.hookArguments,
   );
   if (!merged.ok) return fail(merged.reason);

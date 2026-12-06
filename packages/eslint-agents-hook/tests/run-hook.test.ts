@@ -33,14 +33,14 @@ describe("hook failures", () => {
     });
   });
 
-  it.each(["cursor", "codex", "aider"])("says --harness %s is not supported yet", async (name) => {
+  it.each(["cursor", "aider"])("says --harness %s is not supported yet", async (name) => {
     const outcome = await runCommand(["--harness", name], "{}");
 
     expect(outcome.exitCode).toBe(1);
     expect(outcome.stdout).toBe("");
     expect(outcome.stderr).toMatch(/^eslint-agents-hook: /);
     expect(outcome.stderr).toContain(
-      `--harness ${name} is not supported yet. Supported harnesses: claude, gemini.`,
+      `--harness ${name} is not supported yet. Supported harnesses: claude, codex, gemini.`,
     );
   });
 

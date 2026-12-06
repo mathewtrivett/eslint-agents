@@ -29,13 +29,24 @@ In the [bench](https://github.com/mathewtrivett/eslint-agents/tree/main/bench/re
 | ----------- | ----------- | ----------------------- | ------------- | --------------------- | -------------------- | -------------------------------------- |
 | Claude Code | `claude`    | `.claude/settings.json` | `PostToolUse` | `Edit\|Write`         | `CLAUDE_PROJECT_DIR` | `decision: "block"` with `reason`      |
 | Gemini CLI  | `gemini`    | `.gemini/settings.json` | `AfterTool`   | `write_file\|replace` | `GEMINI_PROJECT_DIR` | `hookSpecificOutput.additionalContext` |
+| Codex       | `codex`     | `.codex/hooks.json`     | `PostToolUse` | `apply_patch`         | the event's `cwd`    | `decision: "block"` with `reason`      |
 
 The hook exits 0 and writes the errors to stdout as one JSON object, in the field the table names.
 
 - Claude Code: `{"decision": "block", "reason": "<errors>"}`. The [hooks reference](https://code.claude.com/docs/en/hooks) says "`block` adds the `reason` next to the tool result. Claude still sees the original output", and that `additionalContext` is a "String added to Claude's context alongside the tool result." In our runs with Claude Code 2.1.336, on a file with two existing comments, the agent fixed them in 2 of 2 runs with `block` and in 0 of 2 runs with `additionalContext`.
 - Gemini CLI: `{"hookSpecificOutput": {"hookEventName": "AfterTool", "additionalContext": "<errors>"}}`. The [hooks reference](https://geminicli.com/docs/hooks/reference) says `additionalContext` is "Text that is **appended** to the tool result for the agent", and that a `deny` reason "**replaces** the tool result sent back to the model".
 
-Cursor and Codex are not supported yet. Any other `--harness` exits with an error.
+- Codex: `{"decision": "block", "reason": "<errors>"}`, with the errors after the line `The patch was applied. ESLint reports these errors in the files it changed:`. The [hooks reference](https://learn.chatgpt.com/codex/hooks) says that for `PostToolUse`, Codex "replaces the tool result with that feedback", so the reason says the patch was applied. In our runs with Codex CLI 0.174.0, the model saw the reason under "Script failed", checked the file, and fixed the error without applying the patch again.
+
+Cursor is not supported yet. Any other `--harness` exits with an error.
+
+### Codex
+
+Codex edits files with `apply_patch`, so the event has no `file_path`. The hook reads the patch in `tool_input.command` and lints every file it adds or updates, at its new path when the patch moves it. It skips files the patch deletes.
+
+Codex has no environment variable for the project directory. The hook lints from the event's `cwd`, and its command finds the package from `git rev-parse --show-toplevel`, so the project must be a git repository.
+
+Codex runs a project's `.codex/hooks.json` only once the project is trusted and the hook is reviewed. After `init`, open Codex in the project, trust it, and approve the hook in `/hooks`. Codex skips a changed hook until it is approved again, so do this again after `init` writes other options.
 
 ## Setup
 
@@ -55,11 +66,11 @@ npx eslint-agents-hook init --harness claude --config eslint.agents.config.js
 
 An option value written this way cannot contain spaces, quotes, backslashes or `$`.
 
-Run it from the project directory, after installing the package. The hook runs the installed copy of `eslint-agents-hook`, found in the `node_modules` of the project directory or of a directory above it, as in a workspace. [examples/claude-code](examples/claude-code/.claude/settings.json) and [examples/gemini-cli](examples/gemini-cli/.gemini/settings.json) show the settings it writes.
+Run it from the project directory, after installing the package. The hook runs the installed copy of `eslint-agents-hook`, found in the `node_modules` of the project directory or of a directory above it, as in a workspace. [examples/claude-code](examples/claude-code/.claude/settings.json), [examples/gemini-cli](examples/gemini-cli/.gemini/settings.json) and [examples/codex](examples/codex/.codex/hooks.json) show the settings it writes.
 
 ## What the hook does
 
-The harness passes the tool call's event as JSON on stdin. The hook reads the edited file from `tool_input.file_path`, resolved against the event's `cwd`. It lints the file with the ESLint Node API from the file's project directory. For a file in a Claude Code worktree under `.claude/worktrees/<name>`, that is the worktree, because Claude Code keeps `CLAUDE_PROJECT_DIR` at the main checkout. Otherwise it is the directory the harness sets in the environment when the file is inside it, and the event's `cwd` when it is not. It skips the file when it is outside the project directory, when it no longer exists, or when the project's ESLint config ignores it, which includes files that no config block matches.
+The harness passes the tool call's event as JSON on stdin. The hook reads the edited file from `tool_input.file_path`, or the files in Codex's patch, resolved against the event's `cwd`. It lints the file with the ESLint Node API from the file's project directory. For a file in a Claude Code worktree under `.claude/worktrees/<name>`, that is the worktree, because Claude Code keeps `CLAUDE_PROJECT_DIR` at the main checkout. Otherwise it is the directory the harness sets in the environment when the file is inside it, and the event's `cwd` when it is not. It skips the file when it is outside the project directory, when it no longer exists, or when the project's ESLint config ignores it, which includes files that no config block matches.
 
 It reports errors only, one per line, as `file:line rule message`:
 
@@ -75,7 +86,7 @@ On ESLint 10.1 and later, it applies the project's suppressions file, `eslint-su
 
 | Option                           | Default                    | Description                                                                                                                                                                 |
 | -------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--harness <name>`               |                            | The harness that runs the hook: `claude` or `gemini`                                                                                                                        |
+| `--harness <name>`               |                            | The harness that runs the hook: `claude`, `codex` or `gemini`                                                                                                               |
 | `--only <rule-or-namespace>`     |                            | Reports only this rule, such as `no-var`, or the rules in this namespace, such as `agent-comments`                                                                          |
 | `--max-messages <n>`             | `20`                       | The number of errors listed before `+N more`                                                                                                                                |
 | `--suppressions-location <path>` | `eslint-suppressions.json` | The suppressions file, relative to the project directory, as in ESLint's own flag                                                                                           |

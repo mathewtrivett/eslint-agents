@@ -1,9 +1,10 @@
 import type { Harness } from "../harness.js";
 import { fail, type Result, succeed } from "../result.js";
 import { claudeCode } from "./claude-code.js";
+import { codex } from "./codex.js";
 import { geminiCli } from "./gemini-cli.js";
 
-export const supportedHarnesses = { claude: claudeCode, gemini: geminiCli } as const;
+export const supportedHarnesses = { claude: claudeCode, codex, gemini: geminiCli } as const;
 
 const supportedNames = Object.keys(supportedHarnesses).join(", ");
 

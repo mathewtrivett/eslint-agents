@@ -10,6 +10,7 @@ export interface HookInstallation {
   readonly settingsPath: string;
   readonly event: string;
   readonly matcher: string;
+  commandRoot?(projectDir: string): string;
   handler(binPath: string, hookArguments: readonly string[]): Readonly<Record<string, unknown>>;
 }
 

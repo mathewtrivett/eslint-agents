@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796563809823,
+  "lastUpdate": 1796563979066,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -1167,6 +1167,50 @@ window.BENCHMARK_DATA = {
         "date": 1796563809470,
         "tool": "customSmallerIsBetter",
         "benches": [
+          {
+            "name": "total/suppressions",
+            "value": 0,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9d13b73d3b05bb2fd5e3300fc5cb8e54292ff937",
+          "message": "Add eslint-config-agents with recommended and strict presets",
+          "timestamp": "2026-12-06T13:32:47Z",
+          "tree_id": "a564730f41c967b6d18eff727d44038872f534a6",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/9d13b73d3b05bb2fd5e3300fc5cb8e54292ff937"
+        },
+        "date": 1796563978738,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/complexity",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines-per-function",
+            "value": 0,
+            "unit": "suppressions"
+          },
           {
             "name": "total/suppressions",
             "value": 0,

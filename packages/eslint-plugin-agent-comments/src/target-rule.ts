@@ -1,7 +1,7 @@
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 
 import type { Target, Trait } from "./classification.js";
-import { createCommentClassifier } from "./classifier.js";
+import { classificationsOf } from "./classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "./comment-types.js";
 import { createRule } from "./create-rule.js";
 import {
@@ -55,14 +55,15 @@ export function createTargetRule(definition: TargetRuleDefinition) {
     },
     defaultOptions: [{}],
     create(context, [options]) {
-      const classifier = createCommentClassifier(context.sourceCode, context.settings);
       const commentTypes = new Set(options.commentTypes ?? ALL_COMMENT_TYPES);
       const ignores = options.ignores ?? [];
       const reportComment = createCommentReporter(context);
       return {
-        "*": classifier.visit,
         "Program:exit"() {
-          for (const [comment, classification] of classifier.classify()) {
+          for (const [comment, classification] of classificationsOf(
+            context.sourceCode,
+            context.settings,
+          )) {
             if (
               classification.target === definition.target &&
               commentTypes.has(commentTypeOf(comment)) &&

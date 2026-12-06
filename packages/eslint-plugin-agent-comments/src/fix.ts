@@ -2,6 +2,7 @@ import { AST_NODE_TYPES, type TSESLint, type TSESTree } from "@typescript-eslint
 
 import { CommentTypes, commentTypeOf } from "./comment-types.js";
 import { directiveText, isDirective } from "./directives.js";
+import { memoize } from "./memoize.js";
 import {
   emptyJsxContainer,
   isEmptyJsxContainer,
@@ -82,13 +83,14 @@ interface LineSpan {
   last: number;
 }
 
-const countedLineSpans = (sourceCode: SourceCode): readonly LineSpan[] =>
+const countedLineSpans = memoize((sourceCode: SourceCode): readonly LineSpan[] =>
   sourceCode.getAllComments().flatMap((comment) => {
     const count = LINE_COUNT_DIRECTIVE.exec(directiveText(comment))?.[1];
     if (count === undefined) return [];
     const first = comment.loc.end.line + 1;
     return [{ first, last: first + Number(count) - 1 }];
-  });
+  }),
+);
 
 const touchesSpan = (comment: TSESTree.Comment, span: LineSpan): boolean =>
   comment.loc.start.line <= span.last + 1 && comment.loc.end.line >= span.first;

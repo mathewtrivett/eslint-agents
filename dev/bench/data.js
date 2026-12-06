@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796521970972,
+  "lastUpdate": 1796522848900,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -937,6 +937,50 @@ window.BENCHMARK_DATA = {
           {
             "name": "total/suppressions",
             "value": 6,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ad4e31b42c240aa389e82f4d1465560acbfed2a6",
+          "message": "Split the no-comments ignores tests into their own file",
+          "timestamp": "2026-12-06T02:07:17Z",
+          "tree_id": "8d1055637fe9bbc812e15e4529c5b16174b7eb9a",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/ad4e31b42c240aa389e82f4d1465560acbfed2a6"
+        },
+        "date": 1796522848495,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/complexity",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines",
+            "value": 1,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines-per-function",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 5,
             "unit": "suppressions"
           }
         ]

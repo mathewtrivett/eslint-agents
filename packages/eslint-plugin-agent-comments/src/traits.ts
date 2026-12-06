@@ -1,6 +1,6 @@
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 
-import { Accessibilities, isDeclarationTarget, type Classification } from "./classifier.js";
+import { Accessibilities, isDeclarationTarget, type Classification } from "./classification.js";
 
 export const Traits = {
   Exported: "exported",

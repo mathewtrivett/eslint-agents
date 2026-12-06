@@ -1,6 +1,7 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 
-import { createCommentClassifier, type Classification } from "../classifier.js";
+import type { Classification } from "../classification.js";
+import { createCommentClassifier } from "../classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "../comment-types.js";
 import { contextEntries, createContextMatcher, type Listener } from "../context-matcher.js";
 import { createRule } from "../create-rule.js";

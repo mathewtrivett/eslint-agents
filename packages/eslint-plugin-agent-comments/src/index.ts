@@ -5,7 +5,7 @@ import { createConfigs, type Configs } from "./configs.js";
 import { rules } from "./rules/index.js";
 import { SETTINGS_KEY } from "./settings.js";
 
-export type { Target } from "./classifier.js";
+export type { Target } from "./classification.js";
 export type { CommentType } from "./comment-types.js";
 export type { AgentCommentsDocs } from "./create-rule.js";
 export type {

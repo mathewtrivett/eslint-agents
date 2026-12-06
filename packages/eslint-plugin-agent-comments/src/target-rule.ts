@@ -1,6 +1,7 @@
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 
-import { createCommentClassifier, type Target } from "./classifier.js";
+import type { Target } from "./classification.js";
+import { createCommentClassifier } from "./classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "./comment-types.js";
 import { createRule } from "./create-rule.js";
 import {

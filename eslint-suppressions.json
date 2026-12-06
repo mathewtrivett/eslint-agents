@@ -1,15 +1,4 @@
 {
-  "packages/eslint-plugin-agent-comments/src/classifier.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
   "packages/eslint-plugin-agent-comments/tests/rules/no-comments.test.ts": {
     "max-lines": {
       "count": 1

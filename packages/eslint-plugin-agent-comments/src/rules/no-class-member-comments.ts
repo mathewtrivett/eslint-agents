@@ -1,4 +1,4 @@
-import { Targets } from "../classifier.js";
+import { Targets } from "../classification.js";
 import { createTargetRule } from "../target-rule.js";
 import { Traits, AccessibilityTraits, ClassMemberKinds } from "../traits.js";
 

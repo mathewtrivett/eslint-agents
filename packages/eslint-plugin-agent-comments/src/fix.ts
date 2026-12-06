@@ -1,6 +1,6 @@
 import { AST_NODE_TYPES, type TSESLint, type TSESTree } from "@typescript-eslint/utils";
 
-import { Targets, type Target } from "./classifier.js";
+import { Targets, type Target } from "./classification.js";
 import { CommentTypes, commentTypeOf } from "./comment-types.js";
 import { directiveText, isDirective } from "./directives.js";
 import {

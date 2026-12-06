@@ -43,7 +43,9 @@ describe("the hook's config", () => {
   it("turns on target rules for source files", async () => {
     const ruleIds = commentRules(await ruleIdsFor(eslint, SOURCE_FILE));
     expect(ruleIds.length).toBeGreaterThan(0);
-    expect(CATEGORIES.map((category) => category.ruleId)).toStrictEqual(expect.arrayContaining(ruleIds));
+    expect(CATEGORIES.map((category) => category.ruleId)).toStrictEqual(
+      expect.arrayContaining(ruleIds),
+    );
   });
 
   it("bans every comment in tests", async () => {

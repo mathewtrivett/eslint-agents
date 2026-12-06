@@ -53,7 +53,10 @@ describe("countSuppressions", () => {
       { rules: ["agent-comments/", "no-var"], files: [] },
       "file",
     );
-    expect(Object.fromEntries(counts)).toStrictEqual({ "src/checkout/pay.ts": 3, "src/cart.ts": 2 });
+    expect(Object.fromEntries(counts)).toStrictEqual({
+      "src/checkout/pay.ts": 3,
+      "src/cart.ts": 2,
+    });
   });
 
   it("counts only the files that match a glob", () => {

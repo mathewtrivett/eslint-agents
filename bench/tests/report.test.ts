@@ -43,7 +43,9 @@ describe("measureRun", () => {
       ["statement", { comments: 1, lines: 1, characters: 2 }],
       ["trailing", { comments: 1, lines: 1, characters: 2 }],
     ]);
-    expect([...measureRun(halves).values()].map((measures) => measures.tokens)).toStrictEqual([1, 1, 2]);
+    expect([...measureRun(halves).values()].map((measures) => measures.tokens)).toStrictEqual([
+      1, 1, 2,
+    ]);
   });
 });
 

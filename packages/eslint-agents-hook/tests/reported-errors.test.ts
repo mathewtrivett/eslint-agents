@@ -65,7 +65,9 @@ describe("which errors are reported", () => {
     const all = await runCommand(["--harness", "claude"], stdin);
     const only = await runCommand(["--harness", "claude", "--only", "no-var"], stdin);
 
-    expect(all).toStrictEqual(blockReason("src/shipping.js:1 eslint Parsing error: Unexpected token ;"));
+    expect(all).toStrictEqual(
+      blockReason("src/shipping.js:1 eslint Parsing error: Unexpected token ;"),
+    );
     expect(only).toStrictEqual(silent);
   });
 

@@ -42,14 +42,14 @@ describe("the trend", () => {
 
   it("gives the trend line as the commits that changed the file, then now", () => {
     const { series } = json(threeMonths());
-    expect(series.map(({ date, total }: { date: string; total: number }) => [date, total])).toStrictEqual(
-      [
-        ["2026-09-01T10:00:00.000Z", 20],
-        ["2026-10-01T10:00:00.000Z", 13],
-        ["2026-11-01T10:00:00.000Z", 8],
-        [NOW.toISOString(), 8],
-      ],
-    );
+    expect(
+      series.map(({ date, total }: { date: string; total: number }) => [date, total]),
+    ).toStrictEqual([
+      ["2026-09-01T10:00:00.000Z", 20],
+      ["2026-10-01T10:00:00.000Z", 13],
+      ["2026-11-01T10:00:00.000Z", 8],
+      [NOW.toISOString(), 8],
+    ]);
     expect(
       series
         .slice(0, -1)
@@ -62,7 +62,9 @@ describe("the trend", () => {
     const burndown = json(threeMonths(), "--from", "2026-10-15");
     expect(burndown.from).toStrictEqual({ date: "2026-10-15T00:00:00.000Z" });
     expect(burndown.comparison.total).toStrictEqual({ before: 13, after: 8, change: -5 });
-    expect(burndown.series.map((point: { total: number }) => point.total)).toStrictEqual([13, 8, 8]);
+    expect(burndown.series.map((point: { total: number }) => point.total)).toStrictEqual([
+      13, 8, 8,
+    ]);
   });
 
   it("counts uncommitted changes as now", () => {
@@ -131,7 +133,10 @@ describe("the trend", () => {
     const repository = createRepository();
     repository.commit("2026-11-01T10:00:00Z", {}, "other.json");
     const burndown = json(repository);
-    expect(burndown.comparison).toStrictEqual({ rows: [], total: { before: 0, after: 0, change: 0 } });
+    expect(burndown.comparison).toStrictEqual({
+      rows: [],
+      total: { before: 0, after: 0, change: 0 },
+    });
   });
 
   it("shows only the rows that changed with --changed", () => {
@@ -167,7 +172,9 @@ describe("adopting a rule", () => {
   it("shows the new rule's suppressions going up, then down", () => {
     const burndown = json(buildScenario(scenarios.ruleAdoption), "--from", "2026-11-02");
     expect(rowsOf(burndown)).toStrictEqual({ eqeqeq: 1, "no-var": 0 });
-    expect(burndown.series.map((point: { total: number }) => point.total)).toStrictEqual([8, 14, 9, 9]);
+    expect(burndown.series.map((point: { total: number }) => point.total)).toStrictEqual([
+      8, 14, 9, 9,
+    ]);
   });
 });
 
@@ -185,7 +192,9 @@ describe("--from a revision", () => {
     expect(byTag.from.date).toBe("2026-10-01T10:00:00.000Z");
     expect(byTag.comparison.total).toStrictEqual({ before: 13, after: 4, change: -9 });
     const commit = repository.git("rev-parse", "v1").trim();
-    expect(json(repository, "--from", commit).comparison.total).toStrictEqual(byTag.comparison.total);
+    expect(json(repository, "--from", commit).comparison.total).toStrictEqual(
+      byTag.comparison.total,
+    );
   });
 });
 

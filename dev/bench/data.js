@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796564222133,
+  "lastUpdate": 1796564325752,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -1252,6 +1252,68 @@ window.BENCHMARK_DATA = {
           },
           {
             "name": "suppressions/max-lines-per-function",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 0,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett",
+            "email": "matt.trivett@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "ceee59759d51358487d46ce7713274ea03ac0509",
+          "message": "chore: version packages",
+          "timestamp": "2026-12-06T13:36:52Z",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/ceee59759d51358487d46ce7713274ea03ac0509"
+        },
+        "date": 1796564325091,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/agent-types/no-inline-object-types",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/complexity",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines-per-function",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-statements",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/no-restricted-syntax",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/vitest/prefer-each",
             "value": 0,
             "unit": "suppressions"
           },

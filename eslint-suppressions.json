@@ -9,10 +9,5 @@
     "max-lines-per-function": {
       "count": 2
     }
-  },
-  "packages/eslint-plugin-agent-comments/tests/rules/no-comments.test.ts": {
-    "max-lines": {
-      "count": 1
-    }
   }
 }

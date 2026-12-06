@@ -110,7 +110,6 @@ const BENCHMARK_UNIT = "suppressions";
 
 export function benchmarkEntries(counts: Counts): BenchmarkEntry[] {
   const entries = [...counts]
-    .filter(([, count]) => count > 0)
     .toSorted(([a], [b]) => a.localeCompare(b))
     .map(([name, count]) => ({
       name: `${BENCHMARK_UNIT}/${name}`,

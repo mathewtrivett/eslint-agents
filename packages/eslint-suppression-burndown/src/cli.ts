@@ -147,6 +147,24 @@ const countsOf = (text: string | undefined, source: string, options: Options): C
 const currentCounts = (options: Options, context: CommandContext): Counts =>
   countsOf(context.history.readCurrent(options.location), options.location, options);
 
+const countsAtCommit =
+  (options: Options, context: CommandContext) =>
+  (commit: string): Counts =>
+    countsOf(
+      context.history.readAt(commit, options.location),
+      `${options.location} at ${commit.slice(0, 7)}`,
+      options,
+    );
+
+function benchmarkCounts(options: Options, context: CommandContext): Counts {
+  const countsAt = countsAtCommit(options, context);
+  const gone = context.history
+    .changes(options.location, undefined)
+    .flatMap((revision) => [...countsAt(revision.commit).keys()])
+    .map((name): [string, number] => [name, 0]);
+  return new Map([...gone, ...currentCounts(options, context)]);
+}
+
 interface Span {
   start: Point | undefined;
   revision?: string;
@@ -187,13 +205,7 @@ function spanOf(
 }
 
 function burndownOf(options: Options, context: CommandContext): Burndown {
-  const { location } = options;
-  const countsAt = (commit: string): Counts =>
-    countsOf(
-      context.history.readAt(commit, location),
-      `${location} at ${commit.slice(0, 7)}`,
-      options,
-    );
+  const countsAt = countsAtCommit(options, context);
   const now: Point = { date: context.now().toISOString(), counts: currentCounts(options, context) };
   const span = spanOf(options, context.history, countsAt);
   const start = span.start ?? now;
@@ -233,7 +245,7 @@ export function main(argv: readonly string[], context: CommandContext): CommandO
     const { format } = program.opts();
     const output =
       format === Formats.Benchmark
-        ? formatBenchmark(currentCounts(options, context))
+        ? formatBenchmark(benchmarkCounts(options, context))
         : (format === Formats.Json ? formatJson : formatMarkdown)(burndownOf(options, context));
     return { exitCode: 0, stdout: output, stderr: "" };
   } catch (error) {

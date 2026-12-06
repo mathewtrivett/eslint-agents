@@ -172,6 +172,8 @@ To post it as a comment, pass the output to any action that writes pull request 
 
 With `--by file`, there is one entry per file. `--rules` and `--files` narrow it as before.
 
+A rule or file that was in the suppressions file at any commit, and is not now, gets a value of 0, so its chart ends at 0 rather than at its last count. That reads the file's history, so the checkout needs it all.
+
 1. Create an empty `gh-pages` branch once:
 
    ```sh
@@ -200,6 +202,8 @@ With `--by file`, there is one entry per file. `--rules` and `--files` narrow it
          deployments: write
        steps:
          - uses: actions/checkout@v7
+           with:
+             fetch-depth: 0
          - uses: actions/setup-node@v7
            with:
              node-version: 24.x
@@ -217,7 +221,7 @@ With `--by file`, there is one entry per file. `--rules` and `--files` narrow it
 
 4. The charts are at `https://<owner>.github.io/<repo>/dev/bench/`. With `comment-on-alert`, a push that raises a count by more than the threshold gets a commit comment.
 
-The charts start at the first run. For the history before that, use the trend above. The benchmark step needs no history, so the checkout can be shallow.
+The charts start at the first run. For the history before that, use the trend above. The benchmark step reads the suppressions file's history to find the rules and files that are gone, so check out with `fetch-depth: 0`.
 
 This repository charts its own suppressions this way: [eslint-agents' lint debt](https://mathewtrivett.github.io/eslint-agents/dev/bench/).
 

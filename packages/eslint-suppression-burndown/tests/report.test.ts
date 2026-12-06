@@ -102,20 +102,21 @@ describe("formatJson", () => {
 });
 
 describe("benchmarkEntries", () => {
-  it("gives each name still suppressed, then the total, smaller is better", () => {
+  it("gives each name, then the total, smaller is better", () => {
     const counts = new Map([
       ["no-var", 2],
       ["no-console", 5],
       ["eqeqeq", 0],
     ]);
     expect(benchmarkEntries(counts)).toEqual([
+      { name: "suppressions/eqeqeq", unit: "suppressions", value: 0 },
       { name: "suppressions/no-console", unit: "suppressions", value: 5 },
       { name: "suppressions/no-var", unit: "suppressions", value: 2 },
       { name: "total/suppressions", unit: "suppressions", value: 7 },
     ]);
   });
 
-  it("gives only the total when nothing is left", () => {
+  it("gives only the total when there are no names", () => {
     expect(benchmarkEntries(new Map())).toEqual([
       { name: "total/suppressions", unit: "suppressions", value: 0 },
     ]);

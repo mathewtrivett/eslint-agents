@@ -134,18 +134,23 @@ describe("the trend", () => {
     expect(burndown.comparison).toEqual({ rows: [], total: { before: 0, after: 0, change: 0 } });
   });
 
-  it("writes the counts now for github-action-benchmark, even in a shallow clone", () => {
+  it("needs the whole history for github-action-benchmark", () => {
     const origin = threeMonths();
     const clone = createRepository();
     clone.git("fetch", "-q", "--depth=1", `file://${origin.root}`, "main");
     clone.git("checkout", "-q", "FETCH_HEAD");
     const outcome = run(clone, "--format", "benchmark");
-    expect(outcome.exitCode).toBe(0);
-    expect(JSON.parse(outcome.stdout).at(-1)).toEqual({
-      name: "total/suppressions",
-      unit: "suppressions",
-      value: 8,
-    });
+    expect(outcome.exitCode).toBe(1);
+    expect(outcome.stderr).toMatch(/fetch-depth: 0/);
+  });
+
+  it("writes 0 for github-action-benchmark once a rule's suppressions are gone", () => {
+    const outcome = run(threeMonths(), "--format", "benchmark");
+    expect(JSON.parse(outcome.stdout)).toEqual([
+      { name: "suppressions/no-console", unit: "suppressions", value: 0 },
+      { name: "suppressions/no-var", unit: "suppressions", value: 8 },
+      { name: "total/suppressions", unit: "suppressions", value: 8 },
+    ]);
   });
 
   it("writes the counts now for github-action-benchmark with --format benchmark", () => {

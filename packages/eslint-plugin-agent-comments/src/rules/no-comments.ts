@@ -1,8 +1,8 @@
-import { AST_NODE_TYPES, type TSESTree } from "@typescript-eslint/utils";
+import type { TSESTree } from "@typescript-eslint/utils";
 
-import { attachedComments } from "../attachment.js";
 import { createCommentClassifier, type Classification } from "../classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "../comment-types.js";
+import { contextEntries, createContextMatcher, type Listener } from "../context-matcher.js";
 import { createRule } from "../create-rule.js";
 import { isDirective } from "../directives.js";
 import {
@@ -18,14 +18,19 @@ import { CUSTOM_MESSAGE, messageSchema } from "../messages.js";
 import { readSettings } from "../settings.js";
 import { ALL_TRAITS, ignoresSchema, isIgnored } from "../traits.js";
 
-interface Match {
-  node: TSESTree.Node;
-  entry: number;
-  attached: readonly TSESTree.Comment[];
-}
-
-const within = (node: TSESTree.Node, comment: TSESTree.Comment): boolean =>
-  comment.range[0] >= node.range[0] && comment.range[1] <= node.range[1];
+const alsoOnEveryNode = (
+  listeners: Record<string, Listener>,
+  visit: Listener,
+): Record<string, Listener> => {
+  const matchAll = listeners["*"];
+  const onEveryNode: Listener = matchAll
+    ? (node) => {
+        visit(node);
+        matchAll(node);
+      }
+    : visit;
+  return { ...listeners, "*": onEveryNode };
+};
 
 export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
   name: "no-comments",
@@ -82,79 +87,35 @@ export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
     const ignores = options.ignores ?? [];
     const reportComment = createCommentReporter(context);
     const classifier = createCommentClassifier(sourceCode, context.settings);
-    let classifications: ReadonlyMap<TSESTree.Comment, Classification> = new Map();
-    const entries = (options.contexts ?? []).map((entry) =>
-      typeof entry === "string" ? { context: entry } : entry,
-    );
-    const matches: Match[] = [];
+    const matcher = createContextMatcher(sourceCode, contextEntries(options.contexts));
 
-    const ignored = (comment: TSESTree.Comment): boolean => {
-      const classification = classifications.get(comment);
-      return classification !== undefined && isIgnored(classification, ignores);
-    };
-
-    const reportable = (comment: TSESTree.Comment): boolean =>
+    const reportable = (
+      comment: TSESTree.Comment,
+      classification: Classification | undefined,
+    ): boolean =>
       commentTypes.has(commentTypeOf(comment)) &&
       !isDirective(comment, directives) &&
-      !ignored(comment);
+      !(classification !== undefined && isIgnored(classification, ignores));
 
-    const classify = (): void => {
-      classifications = classifier.classify();
-    };
-
-    const covers = (match: Match, comment: TSESTree.Comment): boolean =>
-      match.node.type === AST_NODE_TYPES.Program ||
-      within(match.node, comment) ||
-      match.attached.includes(comment);
-
-    const fixableTarget = (comment: TSESTree.Comment): boolean => {
-      const classification = classifications.get(comment);
-      return classification !== undefined && isFixableTarget(classification.target);
-    };
-
-    const report = (comment: TSESTree.Comment, entry: number | undefined): void => {
-      const message =
-        (entry === undefined ? undefined : entries[entry]?.message) ?? options.message;
-      reportComment({ comment, message, fixable: fixableTarget(comment) });
-    };
-
-    const reportAll = (): void => {
-      classify();
+    const reportComments = (): void => {
+      const classifications = classifier.classify();
       for (const comment of sourceCode.getAllComments()) {
-        if (reportable(comment)) report(comment, undefined);
+        const classification = classifications.get(comment);
+        const entry = reportable(comment, classification)
+          ? matcher.entryCovering(comment)
+          : undefined;
+        if (entry === undefined) continue;
+        reportComment({
+          comment,
+          message: entry.message ?? options.message,
+          fixable: classification !== undefined && isFixableTarget(classification.target),
+        });
       }
     };
 
-    const reportMatched = (): void => {
-      classify();
-      const ordered = matches.toSorted((a, b) => a.entry - b.entry);
-      for (const comment of sourceCode.getAllComments()) {
-        if (!reportable(comment)) continue;
-        const match = ordered.find((candidate) => covers(candidate, comment));
-        if (match) report(comment, match.entry);
-      }
+    return {
+      ...alsoOnEveryNode(matcher.listeners, classifier.visit),
+      "Program:exit": reportComments,
     };
-
-    const selectors = [...new Set(entries.map((entry) => entry.context))];
-    const listeners: Record<string, (node: TSESTree.Node) => void> = Object.fromEntries(
-      selectors.map((selector) => [
-        selector,
-        (node: TSESTree.Node) => {
-          entries.forEach((entry, index) => {
-            if (entry.context === selector) {
-              matches.push({ node, entry: index, attached: attachedComments(sourceCode, node) });
-            }
-          });
-        },
-      ]),
-    );
-    const matchAll = listeners["*"];
-    listeners["*"] = matchAll
-      ? (node) => {
-          classifier.visit(node);
-          matchAll(node);
-        }
-      : classifier.visit;
-    return { ...listeners, "Program:exit": entries.length === 0 ? reportAll : reportMatched };
   },
 });

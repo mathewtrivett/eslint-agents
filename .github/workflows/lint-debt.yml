@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      from:
+        description: "Also chart 0 for rules finished since this date or commit"
+        required: false
 
 jobs:
   burndown:
@@ -31,10 +35,14 @@ jobs:
       deployments: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24.x
-      - run: npx --yes eslint-suppression-burndown --format benchmark > suppressions.json
+      - run: npx --yes eslint-suppression-burndown --format benchmark ${FROM:+--from "$FROM"} > suppressions.json
+        env:
+          FROM: ${{ inputs.from }}
       - uses: benchmark-action/github-action-benchmark@v1
         with:
           name: ESLint suppressions

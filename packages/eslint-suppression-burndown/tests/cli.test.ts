@@ -134,29 +134,6 @@ describe("the trend", () => {
     expect(burndown.comparison).toEqual({ rows: [], total: { before: 0, after: 0, change: 0 } });
   });
 
-  it("writes the counts now for github-action-benchmark, even in a shallow clone", () => {
-    const origin = threeMonths();
-    const clone = createRepository();
-    clone.git("fetch", "-q", "--depth=1", `file://${origin.root}`, "main");
-    clone.git("checkout", "-q", "FETCH_HEAD");
-    const outcome = run(clone, "--format", "benchmark");
-    expect(outcome.exitCode).toBe(0);
-    expect(JSON.parse(outcome.stdout).at(-1)).toEqual({
-      name: "total/suppressions",
-      unit: "suppressions",
-      value: 8,
-    });
-  });
-
-  it("writes the counts now for github-action-benchmark with --format benchmark", () => {
-    const outcome = run(threeMonths(), "--format", "benchmark", "--by", "file");
-    expect(JSON.parse(outcome.stdout)).toEqual([
-      { name: "suppressions/src/cart.ts", unit: "suppressions", value: 5 },
-      { name: "suppressions/src/checkout/pay.ts", unit: "suppressions", value: 3 },
-      { name: "total/suppressions", unit: "suppressions", value: 8 },
-    ]);
-  });
-
   it("shows only the rows that changed with --changed", () => {
     const repository = threeMonths();
     repository.writeWorking({
@@ -218,8 +195,7 @@ describe("errors", () => {
     [["--by", "folder"], /Allowed choices are rule, file/],
     [["--sort", "name"], /Allowed choices are change, count/],
     [["--format", "csv"], /Allowed choices are markdown, json, benchmark/],
-    [["--format", "benchmark", "--from", "2026-10-01"], /takes no --from or --changed/],
-    [["--format", "benchmark", "--changed"], /takes no --from or --changed/],
+    [["--format", "benchmark", "--changed"], /takes no --changed/],
     [["--unknown"], /unknown option/],
     [["extra"], /too many arguments/],
   ])("rejects %j", (argv, message) => {

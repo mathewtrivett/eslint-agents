@@ -65,7 +65,7 @@ Requires git and Node `^22.13.0 || >=24`. It does not run ESLint.
 
 | Option                                 | Default                    | Description                                                                                                                                          |
 | -------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--from <date\|revision>`              | The file's first commit    | Compare with a date, or with the merge base of a branch, tag or commit and `HEAD`.                                                                   |
+| `--from <date\|revision>`              | The file's first commit    | Compare with a date, or with the merge base of a branch, tag or commit and `HEAD`. With `benchmark`, also write 0 for rules finished since then.     |
 | `--rules <rule-or-prefix/>`            | Every rule                 | Count only these rules. An entry that ends in `/` is a plugin prefix. Repeat, or separate with commas.                                               |
 | `--files <glob>`                       | Every file                 | Count only files that match. Repeat for more.                                                                                                        |
 | `--sort <change\|count>`               | `change`                   | Sort rows by change, biggest drop first, or by the count now, biggest first.                                                                         |
@@ -172,6 +172,25 @@ To post it as a comment, pass the output to any action that writes pull request 
 
 With `--by file`, there is one entry per file. `--rules` and `--files` narrow it as before.
 
+A rule or file that the latest change to the suppressions file removed gets a value of 0, so its chart ends at 0 rather than at its last count. It keeps getting 0 until the file changes again, then it is left out and its chart stops. That reads the file's history, so the checkout needs it all.
+
+What the charts show as the suppressions change:
+
+- **A rule is burned down to 0.** Its chart drops to 0 and stays there until the next change to the file. The total keeps going.
+- **Every rule reaches 0.** All their charts end at 0 together. The total stays on the page at 0.
+- **A new rule is adopted.** Its chart starts at its count, and the total goes up, even after it was at 0.
+- **A finished rule is suppressed again.** Its chart carries on from 0 to the new count, so the slip shows.
+- **Charting starts on a project with an existing file.** Only the rules suppressed now are charted. Rules fixed before then don't appear.
+- **A rule is renamed.** The old name drops to 0 and the new name starts.
+
+If the chart job doesn't run on the push that finishes a rule, and the next push changes the file again, that rule never gets its 0, and its chart stops at its last count. To record the 0s that were missed, run the chart once with `--from`, a date or a commit from before they were finished:
+
+```sh
+npx eslint-suppression-burndown --format benchmark --from 2026-12-01
+```
+
+Every rule that was in the file since then, and is not now, gets 0 in that run. Leave `--from` out of the regular runs, or those rules get 0 in every run and their charts stay on the page.
+
 1. Create an empty `gh-pages` branch once:
 
    ```sh
@@ -200,6 +219,8 @@ With `--by file`, there is one entry per file. `--rules` and `--files` narrow it
          deployments: write
        steps:
          - uses: actions/checkout@v7
+           with:
+             fetch-depth: 0
          - uses: actions/setup-node@v7
            with:
              node-version: 24.x
@@ -217,7 +238,7 @@ With `--by file`, there is one entry per file. `--rules` and `--files` narrow it
 
 4. The charts are at `https://<owner>.github.io/<repo>/dev/bench/`. With `comment-on-alert`, a push that raises a count by more than the threshold gets a commit comment.
 
-The charts start at the first run. For the history before that, use the trend above. The benchmark step needs no history, so the checkout can be shallow.
+The charts start at the first run. For the history before that, use the trend above. The benchmark step reads the suppressions file's history to find the rules and files that are gone, so check out with `fetch-depth: 0`.
 
 This repository charts its own suppressions this way: [eslint-agents' lint debt](https://mathewtrivett.github.io/eslint-agents/dev/bench/).
 

@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796522848900,
+  "lastUpdate": 1796523196894,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -961,6 +961,50 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/mathewtrivett/eslint-agents/commit/ad4e31b42c240aa389e82f4d1465560acbfed2a6"
         },
         "date": 1796522848495,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/complexity",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines",
+            "value": 1,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines-per-function",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 5,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "576af4b82422930189907c857d058e29eab99fd1",
+          "message": "Turn on prefer-const for JavaScript files too",
+          "timestamp": "2026-12-06T02:12:57Z",
+          "tree_id": "48581d9cea78b3ce9d6973d09f36a83f6489a056",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/576af4b82422930189907c857d058e29eab99fd1"
+        },
+        "date": 1796523196272,
         "tool": "customSmallerIsBetter",
         "benches": [
           {

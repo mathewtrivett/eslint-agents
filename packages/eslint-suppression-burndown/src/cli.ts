@@ -157,12 +157,13 @@ const countsAtCommit =
     );
 
 function benchmarkCounts(options: Options, context: CommandContext): Counts {
-  const countsAt = countsAtCommit(options, context);
-  const gone = context.history
-    .changes(options.location, undefined)
-    .flatMap((revision) => [...countsAt(revision.commit).keys()])
+  const now = currentCounts(options, context);
+  const previous = context.history.changes(options.location, undefined).at(-2);
+  if (previous === undefined) return now;
+  const finished = [...countsAtCommit(options, context)(previous.commit).keys()]
+    .filter((name) => !now.has(name))
     .map((name): [string, number] => [name, 0]);
-  return new Map([...gone, ...currentCounts(options, context)]);
+  return new Map([...finished, ...now]);
 }
 
 interface Span {

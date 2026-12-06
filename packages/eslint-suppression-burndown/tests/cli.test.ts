@@ -144,13 +144,72 @@ describe("the trend", () => {
     expect(outcome.stderr).toMatch(/fetch-depth: 0/);
   });
 
-  it("writes 0 for github-action-benchmark once a rule's suppressions are gone", () => {
-    const outcome = run(threeMonths(), "--format", "benchmark");
-    expect(JSON.parse(outcome.stdout)).toEqual([
-      { name: "suppressions/no-console", unit: "suppressions", value: 0 },
-      { name: "suppressions/no-var", unit: "suppressions", value: 8 },
-      { name: "total/suppressions", unit: "suppressions", value: 8 },
-    ]);
+  const benchmark = (repository: GitRepository) =>
+    Object.fromEntries(
+      JSON.parse(run(repository, "--format", "benchmark").stdout).map(
+        (entry: { name: string; value: number }) => [entry.name, entry.value],
+      ),
+    );
+
+  it("writes 0 for github-action-benchmark for a rule the latest change finished", () => {
+    expect(benchmark(threeMonths())).toEqual({
+      "suppressions/no-console": 0,
+      "suppressions/no-var": 8,
+      "total/suppressions": 8,
+    });
+  });
+
+  it("stops writing a finished rule once the file changes again", () => {
+    const repository = threeMonths();
+    repository.commit("2026-11-20T10:00:00Z", {
+      "src/checkout/pay.ts": { "no-var": 1 },
+      "src/cart.ts": { "no-var": 5 },
+    });
+    expect(benchmark(repository)).toEqual({
+      "suppressions/no-var": 6,
+      "total/suppressions": 6,
+    });
+  });
+
+  it("writes 0 for every rule when the latest change finishes them all", () => {
+    const repository = threeMonths();
+    repository.commit("2026-11-20T10:00:00Z", {});
+    expect(benchmark(repository)).toEqual({
+      "suppressions/no-var": 0,
+      "total/suppressions": 0,
+    });
+  });
+
+  it("writes only the new rule when one is adopted after everything was finished", () => {
+    const repository = threeMonths();
+    repository.commit("2026-11-20T10:00:00Z", {});
+    repository.commit("2026-12-01T10:00:00Z", { "src/cart.ts": { eqeqeq: 3 } });
+    expect(benchmark(repository)).toEqual({
+      "suppressions/eqeqeq": 3,
+      "total/suppressions": 3,
+    });
+  });
+
+  it("writes the count again for a finished rule that is suppressed again", () => {
+    const repository = threeMonths();
+    repository.commit("2026-11-20T10:00:00Z", {
+      "src/checkout/pay.ts": { "no-var": 1, "no-console": 2 },
+      "src/cart.ts": { "no-var": 5 },
+    });
+    expect(benchmark(repository)).toEqual({
+      "suppressions/no-console": 2,
+      "suppressions/no-var": 6,
+      "total/suppressions": 8,
+    });
+  });
+
+  it("writes only the counts now when the file has one change", () => {
+    const repository = createRepository();
+    repository.commit("2026-11-01T10:00:00Z", { "src/cart.ts": { "no-var": 2 } });
+    expect(benchmark(repository)).toEqual({
+      "suppressions/no-var": 2,
+      "total/suppressions": 2,
+    });
   });
 
   it("writes the counts now for github-action-benchmark with --format benchmark", () => {

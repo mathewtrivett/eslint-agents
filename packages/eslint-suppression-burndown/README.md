@@ -172,7 +172,18 @@ To post it as a comment, pass the output to any action that writes pull request 
 
 With `--by file`, there is one entry per file. `--rules` and `--files` narrow it as before.
 
-A rule or file that was in the suppressions file at any commit, and is not now, gets a value of 0, so its chart ends at 0 rather than at its last count. That reads the file's history, so the checkout needs it all.
+A rule or file that the latest change to the suppressions file removed gets a value of 0, so its chart ends at 0 rather than at its last count. It keeps getting 0 until the file changes again, then it is left out and its chart stops. That reads the file's history, so the checkout needs it all.
+
+What the charts show as the suppressions change:
+
+- **A rule is burned down to 0.** Its chart drops to 0 and stays there until the next change to the file. The total keeps going.
+- **Every rule reaches 0.** All their charts end at 0 together. The total stays on the page at 0.
+- **A new rule is adopted.** Its chart starts at its count, and the total goes up, even after it was at 0.
+- **A finished rule is suppressed again.** Its chart carries on from 0 to the new count, so the slip shows.
+- **Charting starts on a project with an existing file.** Only the rules suppressed now are charted. Rules fixed before then don't appear.
+- **A rule is renamed.** The old name drops to 0 and the new name starts.
+
+If the chart job doesn't run on the push that finishes a rule, and the next push changes the file again, that rule never gets its 0. Re-run the failed job to record it.
 
 1. Create an empty `gh-pages` branch once:
 

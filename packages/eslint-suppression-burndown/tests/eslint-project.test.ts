@@ -138,7 +138,7 @@ describe("a project linted and suppressed by real ESLint", () => {
     `);
   });
 
-  it("gives the counts now for github-action-benchmark, with 0 for rules fixed since", () => {
+  it("gives the counts now for github-action-benchmark", () => {
     expect(report(project.history(), "--format", "benchmark")).toMatchInlineSnapshot(`
       "[
         {
@@ -152,19 +152,9 @@ describe("a project linted and suppressed by real ESLint", () => {
           "value": 4
         },
         {
-          "name": "suppressions/eqeqeq",
-          "unit": "suppressions",
-          "value": 0
-        },
-        {
           "name": "suppressions/no-console",
           "unit": "suppressions",
           "value": 2
-        },
-        {
-          "name": "suppressions/prefer-const",
-          "unit": "suppressions",
-          "value": 0
         },
         {
           "name": "total/suppressions",

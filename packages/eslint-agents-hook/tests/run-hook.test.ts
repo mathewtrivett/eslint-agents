@@ -17,7 +17,9 @@ describe("hook failures", () => {
 
   it("exits 1 when ESLint is not installed", async () => {
     const project = await createFixtureProject({ "src/shipping.js": varShipping });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, project, {
+      file_path: join(project, "src/shipping.js"),
+    });
     const missingEslint = eslintFileLinter(async () => {
       throw Object.assign(new Error("Cannot find package 'eslint'"), {
         code: "ERR_MODULE_NOT_FOUND",

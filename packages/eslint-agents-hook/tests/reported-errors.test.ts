@@ -19,7 +19,9 @@ describe("which errors are reported", () => {
   it("leaves out warnings", async () => {
     const unusedShipping = ["const unused = 1;", cleanShipping].join("\n");
     const project = await createFixtureProject({ "src/shipping.js": unusedShipping });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, project, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
@@ -29,7 +31,9 @@ describe("which errors are reported", () => {
   it("reports only the namespace passed with --only", async () => {
     const both = ["var rate = 4;", commentedShipping].join("\n");
     const project = await createFixtureProject({ "src/shipping.js": both });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, project, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     const outcome = await runCommand(["--harness", "claude", "--only", "agent-comments"], stdin);
 
@@ -43,7 +47,9 @@ describe("which errors are reported", () => {
   it("reports only the rule passed with --only", async () => {
     const both = ["var rate = 4;", commentedShipping].join("\n");
     const project = await createFixtureProject({ "src/shipping.js": both });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, project, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     const outcome = await runCommand(["--harness", "claude", "--only", "no-var"], stdin);
 
@@ -52,7 +58,9 @@ describe("which errors are reported", () => {
 
   it("reports a parse error as an eslint error, which --only leaves out", async () => {
     const project = await createFixtureProject({ "src/shipping.js": "const rate = ;\n" });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, project, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     const all = await runCommand(["--harness", "claude"], stdin);
     const only = await runCommand(["--harness", "claude", "--only", "no-var"], stdin);
@@ -66,7 +74,9 @@ describe("which errors are reported", () => {
       "\n",
     );
     const project = await createFixtureProject({ "src/shipping.js": manyVars });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, project, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     const outcome = await runCommand(["--harness", "claude", "--max-messages", "2"], stdin);
 
@@ -90,7 +100,9 @@ describe("suppressions", () => {
       "src/shipping.js": varShipping,
       "eslint-suppressions.json": suppressions,
     });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, project, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
@@ -101,7 +113,9 @@ describe("suppressions", () => {
     const project = await createFixtureProject({ "src/shipping.js": varShipping });
     await mkdir(join(project, "lint"));
     await writeFile(join(project, "lint/suppressions.json"), suppressions);
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, project, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     const without = await runCommand(["--harness", "claude"], stdin);
     const withLocation = await runCommand(
@@ -127,7 +141,9 @@ describe("--config", () => {
       "src/shipping.js": consoleShipping,
       "lint/agents.config.js": agentConfig,
     });
-    const stdin = await readHookEvent(claudeEvent, project, join(project, "src/shipping.js"));
+    const stdin = await readHookEvent(claudeEvent, project, {
+      file_path: join(project, "src/shipping.js"),
+    });
 
     const projectConfig = await runCommand(["--harness", "claude"], stdin);
     const agentsConfig = await runCommand(

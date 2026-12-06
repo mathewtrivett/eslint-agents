@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { patchedFilePaths } from "../src/harnesses/apply-patch.js";
+import { isRecord } from "../src/json.js";
 
 const patch = (...lines: readonly string[]) =>
   ["*** Begin Patch", ...lines, "*** End Patch"].join("\n");
@@ -14,9 +15,12 @@ describe("patchedFilePaths", () => {
       join(import.meta.dirname, "fixtures/codex-post-tool-use.json"),
       "utf8",
     );
-    const event = JSON.parse(text);
+    const event: unknown = JSON.parse(text);
+    const toolInput = isRecord(event) ? event.tool_input : undefined;
+    const command = isRecord(toolInput) ? toolInput.command : undefined;
 
-    expect(patchedFilePaths(event.tool_input.command)).toEqual(["src/shapes.ts", "src/circle.ts"]);
+    expect(command).toBeTypeOf("string");
+    expect(patchedFilePaths(String(command))).toStrictEqual(["src/shapes.ts", "src/circle.ts"]);
   });
 
   it.each([
@@ -38,6 +42,6 @@ describe("patchedFilePaths", () => {
       ["src/a.ts"],
     ],
   ])("reads %s", (_, text, expected) => {
-    expect(patchedFilePaths(text)).toEqual(expected);
+    expect(patchedFilePaths(text)).toStrictEqual(expected);
   });
 });

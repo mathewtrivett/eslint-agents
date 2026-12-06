@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796525385098,
+  "lastUpdate": 1796526755496,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -1049,6 +1049,35 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/mathewtrivett/eslint-agents/commit/a1240b38f395a7a1cf585d6b22de603a28d2139f"
         },
         "date": 1796525384762,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "total/suppressions",
+            "value": 0,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1f22effecb4bb6a3cd0bfc5dd98c988ed1b54e1b",
+          "message": "Extract a shared kit for the plugins",
+          "timestamp": "2026-12-06T03:12:25Z",
+          "tree_id": "008a49f5445c79b8a593c35364cec31372d5b80d",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/1f22effecb4bb6a3cd0bfc5dd98c988ed1b54e1b"
+        },
+        "date": 1796526754898,
         "tool": "customSmallerIsBetter",
         "benches": [
           {

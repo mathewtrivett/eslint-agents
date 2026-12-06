@@ -1,5 +1,5 @@
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
-import type { TSESTree } from "@typescript-eslint/utils";
+import { AST_TOKEN_TYPES, type TSESTree } from "@typescript-eslint/utils";
 
 export const CommentTypes = {
   Line: "line",
@@ -20,6 +20,6 @@ export const commentTypesSchema: JSONSchema4 = {
 };
 
 export function commentTypeOf(comment: TSESTree.Comment): CommentType {
-  if (comment.type === "Line") return CommentTypes.Line;
+  if (comment.type === AST_TOKEN_TYPES.Line) return CommentTypes.Line;
   return /^\*(?!\*)/.test(comment.value) ? CommentTypes.JSDoc : CommentTypes.Block;
 }

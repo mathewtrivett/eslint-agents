@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { createEslintFileLinter } from "../src/lint/eslint-file-linter.js";
+import type { CreateFileLinter } from "../src/lint/file-linter.js";
 import { createFixtureProject, eslintConfig, readHookEvent } from "./fixture-project.js";
 import {
   blockReason,
@@ -18,7 +19,7 @@ import {
 describe("files the hook skips", () => {
   it("skips an event without tool_input, without starting ESLint", async () => {
     const project = await createFixtureProject();
-    const createLinter = vi.fn(createEslintFileLinter);
+    const createLinter = vi.fn<CreateFileLinter>(createEslintFileLinter);
     const stdin = JSON.stringify({ cwd: project, hook_event_name: "PostToolUse" });
 
     const outcome = await runCommand(["--harness", "claude"], stdin, {}, createLinter);
@@ -30,7 +31,7 @@ describe("files the hook skips", () => {
   it("skips a file outside the project directory, without starting ESLint", async () => {
     const project = await createFixtureProject({ "sibling/shipping.js": varShipping });
     const projectDir = join(project, "app");
-    const createLinter = vi.fn(createEslintFileLinter);
+    const createLinter = vi.fn<CreateFileLinter>(createEslintFileLinter);
     const stdin = await readHookEvent(claudeEvent, projectDir, {
       file_path: "../sibling/shipping.js",
     });

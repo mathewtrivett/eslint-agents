@@ -40,7 +40,7 @@ export async function init(projectDir: string, argv: readonly string[]) {
   const outcome = await main(["init", ...argv], {
     cwd: projectDir,
     env: {},
-    readStdin: async () => "",
+    readStdin: () => Promise.resolve(""),
     createLinter: createEslintFileLinter,
   });
   return outcome;

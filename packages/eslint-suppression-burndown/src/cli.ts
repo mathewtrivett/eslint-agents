@@ -248,7 +248,9 @@ export function main(argv: readonly string[], context: CommandContext): CommandO
     .configureOutput({
       writeOut: (text) => stdout.push(text),
       writeErr: (text) => stderr.push(text),
-      outputError: (text, write) => write(`${NAME}: ${text.replace(/^error: /, "")}`),
+      outputError: (text, write) => {
+        write(`${NAME}: ${text.replace(/^error: /, "")}`);
+      },
     });
   try {
     program.parse([...argv], { from: "user" });

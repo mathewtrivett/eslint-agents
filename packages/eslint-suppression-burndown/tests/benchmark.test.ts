@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { main } from "../src/cli.js";
+import type { BenchmarkEntry } from "../src/report.js";
 import {
   createRepository,
   removeRepositories,
@@ -30,9 +31,9 @@ describe("--format benchmark", () => {
 
   const benchmark = (repository: GitRepository, ...argv: string[]) =>
     Object.fromEntries(
-      JSON.parse(run(repository, "--format", "benchmark", ...argv).stdout).map(
-        (entry: { name: string; value: number }) => [entry.name, entry.value],
-      ),
+      (
+        JSON.parse(run(repository, "--format", "benchmark", ...argv).stdout) as BenchmarkEntry[]
+      ).map((entry) => [entry.name, entry.value]),
     );
 
   it("writes 0 for github-action-benchmark for a rule the latest change finished", () => {

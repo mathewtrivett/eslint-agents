@@ -59,7 +59,8 @@ export async function readHookEvent(
   toolInput: Readonly<Record<string, unknown>>,
 ): Promise<string> {
   const text = await readFile(join(fixturesDirectory, name), "utf8");
-  const event: Record<string, unknown> = JSON.parse(text);
+  const parsed: unknown = JSON.parse(text);
+  const event = isRecord(parsed) ? parsed : {};
   const recorded = isRecord(event.tool_input) ? event.tool_input : {};
   return JSON.stringify({ ...event, cwd, tool_input: { ...recorded, ...toolInput } });
 }

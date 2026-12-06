@@ -72,7 +72,12 @@ const isFunctionValue = (node: TSESTree.Expression | null): boolean =>
   node?.type === AST_NODE_TYPES.ArrowFunctionExpression ||
   node?.type === AST_NODE_TYPES.FunctionExpression;
 
-const implementsInterface = (node: ClassNode): boolean => (node.implements?.length ?? 0) > 0;
+const implementedInterfaces = (
+  node: ClassNode,
+): readonly TSESTree.TSClassImplements[] | undefined => node.implements;
+
+const implementsInterface = (node: ClassNode): boolean =>
+  (implementedInterfaces(node)?.length ?? 0) > 0;
 
 const accessibilityOf = (member: ClassMember): Accessibility =>
   member.key.type === AST_NODE_TYPES.PrivateIdentifier
@@ -115,7 +120,7 @@ const OWNING_DECLARATION_NAMES: NodeTable<string | undefined> = {
   [AST_NODE_TYPES.FunctionDeclaration]: (node) => node.id?.name,
   [AST_NODE_TYPES.TSDeclareFunction]: (node) => node.id?.name,
   [AST_NODE_TYPES.ClassDeclaration]: (node) => node.id?.name,
-  [AST_NODE_TYPES.VariableDeclaration]: (node) => identifierName(node.declarations[0]?.id),
+  [AST_NODE_TYPES.VariableDeclaration]: (node) => identifierName(node.declarations[0].id),
 };
 
 const lookUp = <T extends AST_NODE_TYPES, Result>(
@@ -126,8 +131,10 @@ const lookUp = <T extends AST_NODE_TYPES, Result>(
   return entry ? { value: entry(node) } : undefined;
 };
 
+const parentOf = (node: TSESTree.Node): TSESTree.Node | undefined => node.parent;
+
 const ownerOfTypeMember = (member: TypeMember): Owner | undefined => {
-  for (let node: TSESTree.Node | undefined = member.parent; node; node = node.parent) {
+  for (let node = parentOf(member); node; node = parentOf(node)) {
     if (
       node.type === AST_NODE_TYPES.TSInterfaceDeclaration ||
       node.type === AST_NODE_TYPES.TSTypeAliasDeclaration
@@ -194,8 +201,8 @@ const typeMemberClaim = (member: TypeMember): Claim | undefined => {
 
 const variableClaim = (node: TSESTree.VariableDeclaration): Claim | undefined => {
   const [first] = node.declarations;
-  const name = identifierName(first?.id);
-  const value = unwrapExpression(first?.init ?? null);
+  const name = identifierName(first.id);
+  const value = unwrapExpression(first.init);
   if (isFunctionValue(value)) return exportable(node, Targets.Function, name);
   if (value?.type === AST_NODE_TYPES.ClassExpression) {
     return exportable(node, Targets.Class, name, { implements: implementsInterface(value) });

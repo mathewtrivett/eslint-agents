@@ -53,7 +53,6 @@ export function createTargetRule(definition: TargetRuleDefinition) {
         [REMOVE_MESSAGE_ID]: REMOVE_MESSAGE,
       },
     },
-    defaultOptions: [{}],
     create(context, [options]) {
       const commentTypes = new Set(options.commentTypes ?? ALL_COMMENT_TYPES);
       const ignores = options.ignores ?? [];

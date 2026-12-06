@@ -470,6 +470,23 @@ The two plugins attach JSDoc to declarations the same way. If you use `jsdoc/req
 
 The reasoning behind the rules is in [docs/design.md](docs/design.md).
 
+## Performance
+
+The rules need no type information. They classify each file's comments once and share the result, and their time grows in proportion to a file's nodes and comments. On TypeScript's `lib.dom`, `lib.es5` and `lib.webworker` declaration files, 65,000 lines with about 8,800 comments, `recommended` added about 250ms to about 1.8s of parsing, in December 2026.
+
+In a large codebase:
+
+- Ignore generated files, vendored code and `.d.ts` files. They tend to hold the most comments.
+- Run ESLint with [`--cache`](https://eslint.org/docs/latest/use/command-line-interface#--cache), so it lints only the files that changed.
+- Run ESLint with [`--concurrency auto`](https://eslint.org/docs/latest/use/command-line-interface#--concurrency), so it lints files on several threads.
+
+```js
+// eslint.config.js
+import agentComments from "eslint-plugin-agent-comments";
+
+export default [{ ignores: ["**/*.d.ts", "dist/", "vendor/"] }, agentComments.configs.recommended];
+```
+
 ## How this differs
 
 Compared with four other plugins that report comments, as their READMEs and published code describe them in December 2026:

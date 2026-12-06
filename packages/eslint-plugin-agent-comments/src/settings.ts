@@ -1,5 +1,6 @@
 import type { TSESLint } from "@typescript-eslint/utils";
 
+import { memoize } from "./memoize.js";
 import { PLUGIN_NAMESPACE } from "./namespace.js";
 
 export const DEFAULT_DIRECTIVES: readonly string[] = [
@@ -58,15 +59,17 @@ const compile = (sources: readonly string[], flags = ""): RegExp[] =>
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
 
-export function readSettings(settings: TSESLint.SharedConfigurationSettings): ResolvedSettings {
-  const raw: unknown = settings[PLUGIN_NAMESPACE];
-  const own: Record<string, unknown> = typeof raw === "object" && raw !== null ? { ...raw } : {};
-  const extraDirectives = isStringArray(own.directives) ? own.directives : [];
-  return {
-    directives: [
-      ...compile([...DEFAULT_DIRECTIVES, ...extraDirectives]),
-      ...compile(CASE_INSENSITIVE_DIRECTIVES, "i"),
-    ],
-    nextLineDirectives: compile([...NEXT_LINE_DIRECTIVES, ...extraDirectives]),
-  };
-}
+export const readSettings = memoize(
+  (settings: TSESLint.SharedConfigurationSettings): ResolvedSettings => {
+    const raw: unknown = settings[PLUGIN_NAMESPACE];
+    const own: Record<string, unknown> = typeof raw === "object" && raw !== null ? { ...raw } : {};
+    const extraDirectives = isStringArray(own.directives) ? own.directives : [];
+    return {
+      directives: [
+        ...compile([...DEFAULT_DIRECTIVES, ...extraDirectives]),
+        ...compile(CASE_INSENSITIVE_DIRECTIVES, "i"),
+      ],
+      nextLineDirectives: compile([...NEXT_LINE_DIRECTIVES, ...extraDirectives]),
+    };
+  },
+);

@@ -84,9 +84,9 @@ const defineCompare = (program: Program, accept: Accept) =>
     .addOption(baselineOption())
     .addOption(new Option("--out <dir>", "write report.md and runs.csv here instead of stdout"))
     .addOption(charactersPerTokenOption())
-    .action(({ a, b, ...values }) =>
-      accept({ name: Commands.Compare, a, b, ...countingOptionsOf(values) }),
-    );
+    .action(({ a, b, ...values }) => {
+      accept({ name: Commands.Compare, a, b, ...countingOptionsOf(values) });
+    });
 
 const defineCount = (program: Program, accept: Accept) =>
   program
@@ -96,7 +96,9 @@ const defineCount = (program: Program, accept: Accept) =>
     .addOption(baselineOption())
     .addOption(new Option("--out <file>", "write the JSON here instead of stdout"))
     .addOption(charactersPerTokenOption())
-    .action((dir, values) => accept({ name: Commands.Count, dir, ...countingOptionsOf(values) }));
+    .action((dir, values) => {
+      accept({ name: Commands.Count, dir, ...countingOptionsOf(values) });
+    });
 
 const createProgram = (output: string[], accept: Accept): Program => {
   const program = new Program()
@@ -105,7 +107,9 @@ const createProgram = (output: string[], accept: Accept): Program => {
     .configureOutput({
       writeOut: (text) => output.push(text),
       writeErr: (text) => output.push(text),
-      outputError: (text, write) => write(text.replace(/^error: /, "")),
+      outputError: (text, write) => {
+        write(text.replace(/^error: /, ""));
+      },
     })
     .showHelpAfterError("Run with --help for the options.");
   defineCompare(program, accept);

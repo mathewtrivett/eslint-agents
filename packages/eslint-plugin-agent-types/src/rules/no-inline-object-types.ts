@@ -47,7 +47,6 @@ export const noInlineObjectTypes = createRule<[NoInlineObjectTypesOptions], Mess
       custom: "{{message}}",
     },
   },
-  defaultOptions: [{}],
   create(context, [{ message }]) {
     return {
       TSTypeLiteral(node) {

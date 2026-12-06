@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { createEslintFileLinter } from "../src/lint/eslint-file-linter.js";
+import type { CreateFileLinter } from "../src/lint/file-linter.js";
 import { createFixtureProject, eslintConfig, readHookEvent } from "./fixture-project.js";
 import {
   blockReason,
@@ -18,19 +19,19 @@ import {
 describe("files the hook skips", () => {
   it("skips an event without tool_input, without starting ESLint", async () => {
     const project = await createFixtureProject();
-    const createLinter = vi.fn(createEslintFileLinter);
+    const createLinter = vi.fn<CreateFileLinter>(createEslintFileLinter);
     const stdin = JSON.stringify({ cwd: project, hook_event_name: "PostToolUse" });
 
     const outcome = await runCommand(["--harness", "claude"], stdin, {}, createLinter);
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
     expect(createLinter).not.toHaveBeenCalled();
   });
 
   it("skips a file outside the project directory, without starting ESLint", async () => {
     const project = await createFixtureProject({ "sibling/shipping.js": varShipping });
     const projectDir = join(project, "app");
-    const createLinter = vi.fn(createEslintFileLinter);
+    const createLinter = vi.fn<CreateFileLinter>(createEslintFileLinter);
     const stdin = await readHookEvent(claudeEvent, projectDir, {
       file_path: "../sibling/shipping.js",
     });
@@ -42,7 +43,7 @@ describe("files the hook skips", () => {
       createLinter,
     );
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
     expect(createLinter).not.toHaveBeenCalled();
   });
 
@@ -58,7 +59,7 @@ describe("files the hook skips", () => {
       CLAUDE_PROJECT_DIR: project,
     });
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
   });
 
   it.each([
@@ -75,7 +76,7 @@ describe("files the hook skips", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual(silent);
+    expect(outcome).toStrictEqual(silent);
   });
 });
 
@@ -95,7 +96,7 @@ describe("the project directory", () => {
       CLAUDE_PROJECT_DIR: project,
     });
 
-    expect(outcome).toEqual(blockReason(varError));
+    expect(outcome).toStrictEqual(blockReason(varError));
   });
 
   it("is the event's cwd when it is outside CLAUDE_PROJECT_DIR", async () => {
@@ -107,7 +108,7 @@ describe("the project directory", () => {
       CLAUDE_PROJECT_DIR: project,
     });
 
-    expect(outcome).toEqual(blockReason(varError));
+    expect(outcome).toStrictEqual(blockReason(varError));
   });
 
   it("lints a file whose name starts with two dots", async () => {
@@ -116,7 +117,7 @@ describe("the project directory", () => {
 
     const outcome = await runCommand(["--harness", "claude"], stdin);
 
-    expect(outcome).toEqual(
+    expect(outcome).toStrictEqual(
       blockReason("..shipping.js:1 no-var Unexpected var, use let or const instead."),
     );
   });
@@ -134,7 +135,7 @@ describe("the project directory", () => {
         CLAUDE_PROJECT_DIR: linked,
       });
 
-      expect(outcome).toEqual(blockReason(varError));
+      expect(outcome).toStrictEqual(blockReason(varError));
     } finally {
       await rm(linked);
     }
@@ -153,7 +154,7 @@ describe("the project root per file", () => {
       CLAUDE_PROJECT_DIR: project,
     });
 
-    expect(outcome).toEqual(blockReason(varError));
+    expect(outcome).toStrictEqual(blockReason(varError));
   });
 
   it("exits 1 with a message when the event's cwd is not a directory", async () => {

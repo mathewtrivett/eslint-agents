@@ -21,7 +21,7 @@ describe("register", () => {
   it("saves and returns the new user", async () => {
     const users = service();
     const user = await users.register({ email: "ada@example.com", name: "Ada" });
-    expect(user).toEqual({ id: "user-1", email: "ada@example.com", name: "Ada", createdAt: NOW });
+    expect(user).toStrictEqual({ id: "user-1", email: "ada@example.com", name: "Ada", createdAt: NOW });
   });
 
   it("rejects an email that is already registered", async () => {

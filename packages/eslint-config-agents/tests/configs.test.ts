@@ -48,9 +48,9 @@ describe.each(eslintVersions)("presets in ESLint $version", ({ ESLint }) => {
   it.each(presets)(
     "$name reports each rule under its plugin's own ID",
     async ({ configs, reports }) => {
-      await expect(lintTypeScript(ESLint, configs, code).then(byLineAndRule)).resolves.toEqual(
-        reports,
-      );
+      await expect(
+        lintTypeScript(ESLint, configs, code).then(byLineAndRule),
+      ).resolves.toStrictEqual(reports);
     },
   );
 
@@ -64,6 +64,6 @@ describe.each(eslintVersions)("presets in ESLint $version", ({ ESLint }) => {
         ],
         code,
       ).then(byLineAndRule),
-    ).resolves.toEqual(recommendedReports);
+    ).resolves.toStrictEqual(recommendedReports);
   });
 });

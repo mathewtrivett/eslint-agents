@@ -14,7 +14,7 @@ const everything = { rules: [], files: [] };
 
 describe("parseSuppressions", () => {
   it("reads one entry per file and rule", () => {
-    expect(parseSuppressions(text, "s.json")).toEqual([
+    expect(parseSuppressions(text, "s.json")).toStrictEqual([
       { file: "src/checkout/pay.ts", rule: "agent-comments/no-comments", count: 3 },
       { file: "src/checkout/pay.ts", rule: "no-console", count: 1 },
       { file: "src/cart.ts", rule: "agent-comments/no-statement-comments", count: 2 },
@@ -33,7 +33,7 @@ describe("countSuppressions", () => {
   const suppressions = parseSuppressions(text, "s.json");
 
   it("adds up the counts of each rule", () => {
-    expect(Object.fromEntries(countSuppressions(suppressions, everything, "rule"))).toEqual({
+    expect(Object.fromEntries(countSuppressions(suppressions, everything, "rule"))).toStrictEqual({
       "agent-comments/no-comments": 3,
       "no-console": 1,
       "agent-comments/no-statement-comments": 2,
@@ -41,7 +41,7 @@ describe("countSuppressions", () => {
   });
 
   it("adds up the counts of each file", () => {
-    expect(Object.fromEntries(countSuppressions(suppressions, everything, "file"))).toEqual({
+    expect(Object.fromEntries(countSuppressions(suppressions, everything, "file"))).toStrictEqual({
       "src/checkout/pay.ts": 4,
       "src/cart.ts": 2,
     });
@@ -53,7 +53,10 @@ describe("countSuppressions", () => {
       { rules: ["agent-comments/", "no-var"], files: [] },
       "file",
     );
-    expect(Object.fromEntries(counts)).toEqual({ "src/checkout/pay.ts": 3, "src/cart.ts": 2 });
+    expect(Object.fromEntries(counts)).toStrictEqual({
+      "src/checkout/pay.ts": 3,
+      "src/cart.ts": 2,
+    });
   });
 
   it("counts only the files that match a glob", () => {
@@ -62,7 +65,7 @@ describe("countSuppressions", () => {
       { rules: [], files: ["src/checkout/**"] },
       "rule",
     );
-    expect(Object.fromEntries(counts)).toEqual({
+    expect(Object.fromEntries(counts)).toStrictEqual({
       "agent-comments/no-comments": 3,
       "no-console": 1,
     });
@@ -71,6 +74,6 @@ describe("countSuppressions", () => {
 
 describe("parseList", () => {
   it("splits on commas, spaces and new lines", () => {
-    expect(parseList("a, b\nc  d,")).toEqual(["a", "b", "c", "d"]);
+    expect(parseList("a, b\nc  d,")).toStrictEqual(["a", "b", "c", "d"]);
   });
 });

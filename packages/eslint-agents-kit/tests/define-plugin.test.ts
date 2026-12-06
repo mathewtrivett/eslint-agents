@@ -21,7 +21,6 @@ const noThing = createRule({
     messages: { thing: "No thing." },
     schema: [],
   },
-  defaultOptions: [],
   create: () => ({}),
 });
 
@@ -37,7 +36,7 @@ const plugin = definePlugin({
 
 describe("definePlugin", () => {
   it("takes its meta from the package and the namespace", () => {
-    expect(plugin.meta).toEqual({
+    expect(plugin.meta).toStrictEqual({
       name: "eslint-plugin-example",
       version: "1.2.3",
       namespace: "example",
@@ -45,14 +44,14 @@ describe("definePlugin", () => {
   });
 
   it("exposes the rules under their own names", () => {
-    expect(plugin.rules).toEqual({ "no-thing": noThing });
+    expect(plugin.rules).toStrictEqual({ "no-thing": noThing });
   });
 
   it.each([
     { preset: "recommended", entry: "warn" },
     { preset: "strict", entry: "error" },
   ] as const)("names the $preset config and its rules under the namespace", ({ preset, entry }) => {
-    expect(plugin.configs[preset]).toEqual({
+    expect(plugin.configs[preset]).toStrictEqual({
       name: `example/${preset}`,
       plugins: { example: plugin },
       rules: { "example/no-thing": entry },

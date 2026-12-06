@@ -19,7 +19,7 @@ describe("configs", () => {
     "recommended reports inline object types in ESLint $version",
     async ({ ESLint }) => {
       const messages = await lintTypeScript(ESLint, [agentTypes.configs.recommended], code);
-      expect(messages.map(({ ruleId, line }) => ({ ruleId, line }))).toEqual([
+      expect(messages.map(({ ruleId, line }) => ({ ruleId, line }))).toStrictEqual([
         { ruleId: "agent-types/no-inline-object-types", line: 6 },
       ]);
     },

@@ -10,5 +10,7 @@ export function parseJson(text: string): Result<unknown> {
   }
 }
 
+export const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
+
 export const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

@@ -153,7 +153,7 @@ describe("fix", () => {
     const coreMessages = result?.messages.filter(
       (message) => !message.ruleId?.startsWith("agent-comments/"),
     );
-    expect(coreMessages).toEqual([]);
+    expect(coreMessages).toStrictEqual([]);
     expect(result?.output).toBe(
       code.replace("  // choose by kind\n", "").replace(" // drop the last", ""),
     );

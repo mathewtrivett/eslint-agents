@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796521850956,
+  "lastUpdate": 1796521970972,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -893,6 +893,50 @@ window.BENCHMARK_DATA = {
           {
             "name": "total/suppressions",
             "value": 8,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cd563eabad38201cca85206f1a5eea78cba37e49",
+          "message": "Move no-comments' context matching into its own module",
+          "timestamp": "2026-12-06T01:52:34Z",
+          "tree_id": "d382eca2dd26cf7c47a7e2b8358a4c361143ec53",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/cd563eabad38201cca85206f1a5eea78cba37e49"
+        },
+        "date": 1796521970173,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/complexity",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/max-lines-per-function",
+            "value": 2,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 6,
             "unit": "suppressions"
           }
         ]

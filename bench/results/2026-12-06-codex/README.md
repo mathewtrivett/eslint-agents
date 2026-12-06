@@ -54,7 +54,7 @@ Each cell is the median over three runs, with the lowest and highest in brackets
 - Each run's total: A 6, 1, 3. B 0, 0, 0.
 - Codex adds few comments without the hook: a median of 3 per run, against 12 for Claude Sonnet.
 - The hook blocked once in the 18 B sessions: a statement comment in `src/checkout.ts`, in task 06 of B3. The agent removed it.
-- B1 and B2 were never blocked, and still added no comments. So most of the gap between A and B is not the hook. No B agent read `agent-lint.config.js` or linted with it. Some saw its name in a file listing.
+- B1 and B2 were never blocked, and still added no comments. So most of the gap between A and B is not the hook. No B agent read `agent-lint.config.js` or linted with it, but every B session read `package.json`, which lists `eslint-plugin-agent-comments` and `eslint-agents-hook` as dev dependencies. A runs have neither. No agent mentioned comments or lint in its messages, so this shows the agents saw the names, not that the names changed what they wrote. A C arm, with the packages and config but no hook, would separate the two, as it did for Sonnet.
 - No run added an `eslint-disable` comment.
 
 ## Runs

@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796526755496,
+  "lastUpdate": 1796547652196,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -1078,6 +1078,35 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/mathewtrivett/eslint-agents/commit/1f22effecb4bb6a3cd0bfc5dd98c988ed1b54e1b"
         },
         "date": 1796526754898,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "total/suppressions",
+            "value": 0,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ef2446a06291d85be2b252f6f3b3287a8d89788a",
+          "message": "Chart 0 for rules whose suppressions are gone",
+          "timestamp": "2026-12-06T09:00:24Z",
+          "tree_id": "3cc18c90c4b16ec98fe9b892f161e041677a724b",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/ef2446a06291d85be2b252f6f3b3287a8d89788a"
+        },
+        "date": 1796547651565,
         "tool": "customSmallerIsBetter",
         "benches": [
           {

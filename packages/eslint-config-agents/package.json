@@ -1,6 +1,6 @@
 {
   "name": "eslint-config-agents",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "ESLint presets that combine the eslint-agents plugins",
   "keywords": [
     "eslint",

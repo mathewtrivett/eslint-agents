@@ -1,4 +1,10 @@
-import { Command, CommanderError, InvalidArgumentError, Option } from "@commander-js/extra-typings";
+import {
+  Command,
+  CommanderError,
+  InvalidArgumentError,
+  Option,
+  type OutputConfiguration,
+} from "@commander-js/extra-typings";
 
 import { type CommandOutcome, failedOutcome, silentOutcome } from "./command-outcome.js";
 import { describeError } from "./errors.js";
@@ -142,6 +148,14 @@ async function hook(
   });
 }
 
+const collectOutput = (stdout: string[], stderr: string[]): OutputConfiguration => ({
+  writeOut: (text) => stdout.push(text),
+  writeErr: (text) => stderr.push(text),
+  outputError: (text, write) => {
+    write(`${packageName}: ${text.replace(/^error: /, "")}`);
+  },
+});
+
 export async function main(
   argv: readonly string[],
   context: CommandContext,
@@ -156,11 +170,7 @@ export async function main(
       "Lint the files an agent edits with ESLint, and report what it finds to the agent.",
     )
     .exitOverride()
-    .configureOutput({
-      writeOut: (text) => stdout.push(text),
-      writeErr: (text) => stderr.push(text),
-      outputError: (text, write) => write(`${packageName}: ${text.replace(/^error: /, "")}`),
-    })
+    .configureOutput(collectOutput(stdout, stderr))
     .showHelpAfterError(`Run ${packageName} --help for the options.`)
     .enablePositionalOptions()
     .addOption(harnessOption("the harness whose hook event arrives on stdin"))

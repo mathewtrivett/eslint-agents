@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 import type { HookInstallation } from "../harness.js";
-import { isRecord } from "../json.js";
+import { isList, isRecord } from "../json.js";
 import { packageName } from "../package-name.js";
 import { fail, type Result, succeed } from "../result.js";
 
@@ -42,7 +42,7 @@ export function mergeHook(
   const hooks = current.hooks ?? {};
   if (!isRecord(hooks)) return fail('"hooks" is not an object');
   const groups = hooks[installation.event] ?? [];
-  if (!Array.isArray(groups)) {
+  if (!isList(groups)) {
     return fail(`"hooks.${installation.event}" is not an array`);
   }
 

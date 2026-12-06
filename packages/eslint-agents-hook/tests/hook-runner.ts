@@ -51,7 +51,7 @@ export async function runCommand(
   const outcome = await main(argv, {
     cwd: process.cwd(),
     env,
-    readStdin: async () => stdin,
+    readStdin: () => Promise.resolve(stdin),
     createLinter,
   });
   return outcome;

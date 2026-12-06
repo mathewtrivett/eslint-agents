@@ -9,7 +9,7 @@ export interface Removal {
   automatic: boolean;
 }
 
-const isBlank = (line: string | undefined): boolean => line !== undefined && line.trim() === "";
+const isBlank = (line: string | undefined): boolean => line?.trim() === "";
 
 const opensBlock = (line: string | undefined): boolean =>
   line === undefined || /[{[(]\s*$/.test(line);

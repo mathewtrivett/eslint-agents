@@ -21,7 +21,6 @@ const noThing = createRule({
     messages: { thing: "No thing." },
     schema: [],
   },
-  defaultOptions: [],
   create: () => ({}),
 });
 

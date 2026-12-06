@@ -66,7 +66,6 @@ export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
       [REMOVE_MESSAGE_ID]: REMOVE_MESSAGE,
     },
   },
-  defaultOptions: [{ contexts: [], commentTypes: [...ALL_COMMENT_TYPES] }],
   create(context, [options]) {
     const { sourceCode } = context;
     const { directives } = readSettings(context.settings);

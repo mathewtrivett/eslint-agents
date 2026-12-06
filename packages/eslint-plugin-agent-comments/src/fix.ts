@@ -1,4 +1,9 @@
-import { AST_NODE_TYPES, type TSESLint, type TSESTree } from "@typescript-eslint/utils";
+import {
+  AST_NODE_TYPES,
+  AST_TOKEN_TYPES,
+  type TSESLint,
+  type TSESTree,
+} from "@typescript-eslint/utils";
 
 import { CommentTypes, commentTypeOf } from "./comment-types.js";
 import { directiveText, isDirective } from "./directives.js";
@@ -21,7 +26,7 @@ export type CommentMessageId = "comment" | "custom" | typeof REMOVE_MESSAGE_ID;
 
 export const removalMeta = (
   fixable: boolean,
-): Pick<TSESLint.RuleMetaData<CommentMessageId, unknown>, "fixable" | "hasSuggestions"> => ({
+): Pick<TSESLint.RuleMetaData<CommentMessageId>, "fixable" | "hasSuggestions"> => ({
   ...(fixable ? { fixable: "code" } : {}),
   hasSuggestions: true,
 });
@@ -33,7 +38,7 @@ export interface CommentReport {
 }
 
 const isComment = (token: TSESTree.Token | null): token is TSESTree.Comment =>
-  token?.type === "Line" || token?.type === "Block";
+  token?.type === AST_TOKEN_TYPES.Line || token?.type === AST_TOKEN_TYPES.Block;
 
 const commentsBelowNextLineDirective = memoize((sourceCode: SourceCode) =>
   memoize((nextLineDirectives: readonly RegExp[]): ReadonlySet<TSESTree.Comment> => {

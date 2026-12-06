@@ -1,6 +1,6 @@
 {
   "name": "eslint-plugin-agent-comments",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "ESLint rules to control comment bloat",
   "keywords": [
     "eslint",

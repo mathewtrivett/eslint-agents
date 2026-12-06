@@ -1,12 +1,11 @@
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 
-import type { Target } from "./classification.js";
+import type { Target, Trait } from "./classification.js";
 import { createCommentClassifier } from "./classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "./comment-types.js";
 import { createRule } from "./create-rule.js";
 import {
   createCommentReporter,
-  isFixableTarget,
   REMOVE_MESSAGE,
   REMOVE_MESSAGE_ID,
   removalMeta,
@@ -14,14 +13,14 @@ import {
 } from "./fix.js";
 import { CUSTOM_MESSAGE, messageSchema } from "./messages.js";
 import type { TargetRuleOptions } from "./options.js";
-import { ignoresSchema, isIgnored, type Trait } from "./traits.js";
+import { isFixableTarget, targetTraits } from "./targets.js";
+import { ignoresSchema, isIgnored } from "./traits.js";
 
 export interface TargetRuleDefinition {
   name: string;
   target: Target;
   description: string;
   message: string;
-  traits?: readonly Trait[];
 }
 
 const schemaFor = (traits: readonly Trait[]): JSONSchema4 => ({
@@ -46,7 +45,7 @@ export function createTargetRule(definition: TargetRuleDefinition) {
       type: "suggestion",
       docs: { description: definition.description, target: definition.target },
       ...removalMeta(fixable),
-      schema: [schemaFor(definition.traits ?? [])],
+      schema: [schemaFor(targetTraits(definition.target))],
       defaultOptions: [{}],
       messages: {
         comment: definition.message,

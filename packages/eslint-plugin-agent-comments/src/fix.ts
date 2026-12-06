@@ -1,6 +1,5 @@
 import { AST_NODE_TYPES, type TSESLint, type TSESTree } from "@typescript-eslint/utils";
 
-import { Targets, type Target } from "./classification.js";
 import { CommentTypes, commentTypeOf } from "./comment-types.js";
 import { directiveText, isDirective } from "./directives.js";
 import {
@@ -18,10 +17,6 @@ export const REMOVE_MESSAGE_ID = "remove";
 export const REMOVE_MESSAGE = "Remove this comment.";
 
 export type CommentMessageId = "comment" | "custom" | typeof REMOVE_MESSAGE_ID;
-
-const FIXABLE_TARGETS: ReadonlySet<Target> = new Set([Targets.Statement, Targets.Trailing]);
-
-export const isFixableTarget = (target: Target): boolean => FIXABLE_TARGETS.has(target);
 
 export const removalMeta = (
   fixable: boolean,

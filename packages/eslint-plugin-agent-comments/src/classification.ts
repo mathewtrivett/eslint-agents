@@ -15,15 +15,6 @@ export const Targets = {
 
 export type Target = (typeof Targets)[keyof typeof Targets];
 
-const NON_DECLARATION_TARGETS: ReadonlySet<Target> = new Set([
-  Targets.FileHeader,
-  Targets.Trailing,
-  Targets.Statement,
-]);
-
-export const isDeclarationTarget = (target: Target): boolean =>
-  !NON_DECLARATION_TARGETS.has(target);
-
 export const Accessibilities = {
   Public: "public",
   Protected: "protected",
@@ -32,10 +23,39 @@ export const Accessibilities = {
 
 export type Accessibility = (typeof Accessibilities)[keyof typeof Accessibilities];
 
+export const VariableKinds = ["const", "let", "var"] as const;
+export const TypeKinds = ["interface", "typeAlias"] as const;
+export const ClassMemberKinds = ["constructor", "method", "get", "set", "property"] as const;
+export const TypeMemberKinds = [
+  "property",
+  "method",
+  "get",
+  "set",
+  "call",
+  "construct",
+  "index",
+] as const;
+
+export type VariableKind = (typeof VariableKinds)[number];
+export type TypeKind = (typeof TypeKinds)[number];
+export type ClassMemberKind = (typeof ClassMemberKinds)[number];
+export type TypeMemberKind = (typeof TypeMemberKinds)[number];
+export type Kind = VariableKind | TypeKind | ClassMemberKind | TypeMemberKind;
+
+export const Traits = {
+  Exported: "exported",
+  Implements: "implements",
+  Static: "static",
+} as const;
+
+export const AccessibilityTraits = Object.values(Accessibilities);
+
+export type Trait = (typeof Traits)[keyof typeof Traits] | Accessibility | Kind;
+
 export interface Classification {
   target: Target;
   exported?: boolean;
-  kind?: string;
+  kind?: Kind;
   implements?: boolean;
   accessibility?: Accessibility;
   static?: boolean;

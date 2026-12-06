@@ -14,7 +14,8 @@ export type {
   NoCommentsOptions,
   TargetRuleOptions,
 } from "./options.js";
-export type { IgnoredTrait, Trait } from "./traits.js";
+export type { Trait } from "./classification.js";
+export type { IgnoredTrait } from "./traits.js";
 
 type ESLintRules = NonNullable<ESLint.Plugin["rules"]>;
 

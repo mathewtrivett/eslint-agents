@@ -1,46 +1,7 @@
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 
-import { Accessibilities, isDeclarationTarget, type Classification } from "./classification.js";
-
-export const Traits = {
-  Exported: "exported",
-  Implements: "implements",
-  Static: "static",
-} as const;
-
-export const AccessibilityTraits = Object.values(Accessibilities);
-
-export const VariableKinds = ["const", "let", "var"] as const;
-export const TypeKinds = ["interface", "typeAlias"] as const;
-export const ClassMemberKinds = ["constructor", "method", "get", "set", "property"] as const;
-export const TypeMemberKinds = [
-  "property",
-  "method",
-  "get",
-  "set",
-  "call",
-  "construct",
-  "index",
-] as const;
-
-export type Trait =
-  | (typeof Traits)[keyof typeof Traits]
-  | (typeof AccessibilityTraits)[number]
-  | (typeof VariableKinds)[number]
-  | (typeof TypeKinds)[number]
-  | (typeof ClassMemberKinds)[number]
-  | (typeof TypeMemberKinds)[number];
-
-export const ALL_TRAITS: readonly Trait[] = [
-  ...new Set<Trait>([
-    ...Object.values(Traits),
-    ...AccessibilityTraits,
-    ...VariableKinds,
-    ...TypeKinds,
-    ...ClassMemberKinds,
-    ...TypeMemberKinds,
-  ]),
-];
+import { Traits, type Classification, type Trait } from "./classification.js";
+import { isDeclarationTarget } from "./targets.js";
 
 export type IgnoredTrait = Trait | `!${Trait}`;
 

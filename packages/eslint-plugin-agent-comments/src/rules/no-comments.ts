@@ -8,7 +8,6 @@ import { createRule } from "../create-rule.js";
 import { isDirective } from "../directives.js";
 import {
   createCommentReporter,
-  isFixableTarget,
   REMOVE_MESSAGE,
   REMOVE_MESSAGE_ID,
   removalMeta,
@@ -17,7 +16,8 @@ import {
 import type { NoCommentsOptions } from "../options.js";
 import { CUSTOM_MESSAGE, messageSchema } from "../messages.js";
 import { readSettings } from "../settings.js";
-import { ALL_TRAITS, ignoresSchema, isIgnored } from "../traits.js";
+import { ALL_TRAITS, isFixableTarget } from "../targets.js";
+import { ignoresSchema, isIgnored } from "../traits.js";
 
 const alsoOnEveryNode = (
   listeners: Record<string, Listener>,

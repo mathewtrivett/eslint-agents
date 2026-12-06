@@ -4,9 +4,12 @@ import { isExportWrapper, outermost } from "./attachment.js";
 import {
   Accessibilities,
   Targets,
+  VariableKinds,
   type Accessibility,
   type Classification,
+  type ClassMemberKind,
   type Target,
+  type TypeMemberKind,
 } from "./classification.js";
 
 export interface Claim {
@@ -76,13 +79,13 @@ const accessibilityOf = (member: ClassMember): Accessibility =>
     ? Accessibilities.Private
     : (member.accessibility ?? Accessibilities.Public);
 
-const memberKind = (member: ClassMember): string =>
+const memberKind = (member: ClassMember): ClassMemberKind =>
   member.type === AST_NODE_TYPES.MethodDefinition ||
   member.type === AST_NODE_TYPES.TSAbstractMethodDefinition
     ? member.kind
     : "property";
 
-const typeMemberKind = (member: TypeMember): string => {
+const typeMemberKind = (member: TypeMember): TypeMemberKind => {
   switch (member.type) {
     case AST_NODE_TYPES.TSPropertySignature:
       return "property";
@@ -197,9 +200,9 @@ const variableClaim = (node: TSESTree.VariableDeclaration): Claim | undefined =>
   if (value?.type === AST_NODE_TYPES.ClassExpression) {
     return exportable(node, Targets.Class, name, { implements: implementsInterface(value) });
   }
-  return isModuleLevel(node)
-    ? exportable(node, Targets.Variable, name, { kind: node.kind })
-    : undefined;
+  if (!isModuleLevel(node)) return undefined;
+  const kind = VariableKinds.find((variableKind) => variableKind === node.kind);
+  return exportable(node, Targets.Variable, name, kind === undefined ? {} : { kind });
 };
 
 const enumMemberClaim = (node: TSESTree.TSEnumMember): Claim => {

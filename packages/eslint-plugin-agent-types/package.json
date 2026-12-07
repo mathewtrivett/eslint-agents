@@ -79,7 +79,7 @@
     "eslint-agents-kit": "workspace:*",
     "eslint-doc-generator": "^3.7.1",
     "eslint-v9": "npm:eslint@^9.39.5",
-    "prettier": "^3.4.2",
+    "prettier": "^3.10.2",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"

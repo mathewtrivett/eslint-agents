@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796640940435,
+  "lastUpdate": 1796650085938,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -2125,6 +2125,105 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/mathewtrivett/eslint-agents/commit/b9d417fd93f9d4ab30ea2d43dc85c1dc5c2f5c53"
         },
         "date": 1796640940196,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/@typescript-eslint/no-confusing-void-expression",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-deprecated",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unnecessary-condition",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unnecessary-type-arguments",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-argument",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-assignment",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-call",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-enum-comparison",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-member-access",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-return",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/prefer-optional-chain",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/require-await",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/vitest/prefer-strict-equal",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/vitest/require-mock-type-parameters",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 0,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e8f4e89e88cc88c647a8eb07b02150dc6769edd8",
+          "message": "Run the bench through Harbor with a grader for any ESLint config",
+          "timestamp": "2026-12-07T13:27:56Z",
+          "tree_id": "cbb74a84049adfb77f282f2bedeaa67e7a34c626",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/e8f4e89e88cc88c647a8eb07b02150dc6769edd8"
+        },
+        "date": 1796650085689,
         "tool": "customSmallerIsBetter",
         "benches": [
           {

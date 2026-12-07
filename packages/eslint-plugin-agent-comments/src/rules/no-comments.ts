@@ -5,7 +5,7 @@ import { classificationsOf } from "../classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "../comment-types.js";
 import { contextEntries, createContextMatcher } from "../context-matcher.js";
 import { createRule } from "../create-rule.js";
-import { exemptionFor } from "../exemption.js";
+import { isExempt } from "../exemption.js";
 import {
   createCommentReporter,
   REMOVE_MESSAGE,
@@ -68,7 +68,7 @@ export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
   },
   create(context, [options]) {
     const { sourceCode } = context;
-    const exempt = exemptionFor(readSettings(context.settings), context.filename);
+    const settings = readSettings(context.settings);
     const commentTypes = new Set(options.commentTypes ?? ALL_COMMENT_TYPES);
     const ignores = options.ignores ?? [];
     const reportComment = createCommentReporter(context);
@@ -79,11 +79,11 @@ export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
       classification: Classification | undefined,
     ): boolean =>
       commentTypes.has(commentTypeOf(comment)) &&
-      !exempt(comment) &&
+      !isExempt(comment, settings) &&
       !(classification !== undefined && isIgnored(classification, ignores));
 
     const reportComments = (): void => {
-      const classifications = classificationsOf(context);
+      const classifications = classificationsOf(sourceCode, context.settings);
       for (const comment of sourceCode.getAllComments()) {
         const classification = classifications.get(comment);
         const entry = reportable(comment, classification)

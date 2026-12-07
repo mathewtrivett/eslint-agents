@@ -56,6 +56,8 @@ Every run passed its tests, lint and typecheck. With the hook, runs cost about 3
 
 Licence headers marked `@license`, `@preserve` or `/*!` are directives, so neither configuration reports them.
 
+Writing JavaScript with JSDoc types? Both configurations report those comments too. To keep them, see [Keep JSDoc types in JavaScript](#keep-jsdoc-types-in-javascript).
+
 Each registers the plugin, so it needs no `plugins` entry:
 
 ```js
@@ -134,6 +136,48 @@ export default defineConfig(
 ## Recipes
 
 Each recipe is a config block to add to `eslint.config.js`, with `agentComments` imported as in [Usage](#usage). Combine them, and narrow each with `files` and `ignores`.
+
+### Keep JSDoc types in JavaScript
+
+In JavaScript checked by TypeScript, JSDoc carries the types, and removing it changes what the code type-checks as. Turn on `keepJSDocTypes` for those files to keep the comments that carry types and ban every other comment:
+
+```js
+{
+  files: ["**/*.js"],
+  extends: [agentComments.configs.strict],
+  settings: { "agent-comments": { keepJSDocTypes: true } },
+}
+```
+
+These comments are kept:
+
+```js
+/** @typedef {{ id: string, count: number }} Item */
+/** @import { Linter } from "eslint" */
+
+/** @type {Map<string, Item>} */
+const cache = new Map();
+
+/**
+ * Weighs an item.
+ * @param {Item} item
+ * @returns {number}
+ */
+function weigh(item) {
+  const input = /** @type {HTMLInputElement} */ (document.getElementById("weight"));
+  return item.count * Number(input.value);
+}
+```
+
+These are still reported:
+
+```js
+// Look up the item first.
+/** Weighs an item. */
+/** @param item - the item to weigh */
+```
+
+A comment is kept when one of its lines starts with a tag that carries a `{type}`: `@type`, `@satisfies`, `@param`, `@returns`, `@property`, `@this`, `@enum`, `@extends` and `@implements`, with their aliases `@arg`, `@argument`, `@return`, `@prop` and `@augments`. `@typedef`, `@callback`, `@import`, `@template` and `@overload` declare types, so they keep a comment without one. The whole comment is kept, description included. Only JSDoc (`/** */`) counts.
 
 ### No narration in function bodies
 
@@ -425,28 +469,7 @@ Every rule takes `message`, a custom message that replaces its own. Each rule's 
 
 `directives` adds regular expressions for further comments that tools read. Each is matched against the start of a comment's text, after any leading `*` and whitespace.
 
-### JSDoc types in JavaScript
-
-In a JavaScript file, JSDoc is how TypeScript reads types, so removing it changes what the code type-checks as. No rule reports a JSDoc comment with a type tag in a `.js`, `.mjs`, `.cjs` or `.jsx` file:
-
-```js
-/** @type {Map<string, Item>} */
-const cache = new Map();
-
-const input = /** @type {HTMLInputElement} */ (document.getElementById("name"));
-```
-
-A tag counts when it starts a line of the comment and is followed by a `{type}`. `@typedef`, `@callback`, `@import`, `@template` and `@overload` count without one, because they declare types. So `@param {string} name` keeps its comment, and a `@param name - the name` with no type is reported. In TypeScript files the types are in the code, so these comments are reported as usual.
-
-The built-in tags are `type`, `typedef`, `callback`, `import`, `satisfies`, `template`, `overload`, `param`, `arg`, `argument`, `returns`, `return`, `property`, `prop`, `this`, `enum`, `extends`, `augments` and `implements`. `typeTags` replaces the list, and `[]` turns the exemption off:
-
-```js
-{
-  settings: {
-    "agent-comments": { typeTags: ["type", "typedef", "import"] },
-  },
-}
-```
+`keepJSDocTypes`, off by default, keeps JSDoc comments that carry types. Turn it on in a `files` block for JavaScript checked by TypeScript; see [Keep JSDoc types in JavaScript](#keep-jsdoc-types-in-javascript).
 
 ## Fixing existing comments
 

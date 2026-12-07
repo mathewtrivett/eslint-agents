@@ -2,21 +2,20 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: bench/harbor/generate.sh <task.md> <grader-config.js> <arm>..." >&2
-  echo "Arms: a (fixture alone), b (rules through the hook), c (rules in the config, no hook)" >&2
+  echo "Usage: bench/harbor/generate.sh <grader-config.js> <arms> <task.md>..." >&2
+  echo "Arms: a comma-separated list of a (fixture alone), b (rules through the hook), c (rules in the config, no hook)" >&2
   exit 1
 }
 
 [ $# -ge 3 ] || usage
-TASK_FILE=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
-GRADER_CONFIG=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
+GRADER_CONFIG=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+IFS=, read -r -a ARMS <<<"$2"
 shift 2
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 BUILD="$HERE/build"
 PACKS="$BUILD/packs"
-TASK_NAME=$(basename "$TASK_FILE" .md)
 
 rm -rf "$PACKS"
 mkdir -p "$PACKS"
@@ -24,7 +23,10 @@ pnpm --dir "$REPO" --filter eslint-plugin-agent-comments --filter eslint-agents-
 PLUGIN_TGZ=$(basename "$PACKS"/eslint-plugin-agent-comments-*.tgz)
 HOOK_TGZ=$(basename "$PACKS"/eslint-agents-hook-*.tgz)
 
-for ARM in "$@"; do
+for TASK_ARG in "$@"; do
+TASK_FILE=$(cd "$(dirname "$TASK_ARG")" && pwd)/$(basename "$TASK_ARG")
+TASK_NAME=$(basename "$TASK_FILE" .md)
+for ARM in "${ARMS[@]}"; do
   case "$ARM" in a | b | c) ;; *) usage ;; esac
   OUT="$BUILD/tasks/$TASK_NAME-$ARM"
   rm -rf "$OUT"
@@ -79,6 +81,15 @@ DOCKER
 
   cp "$HERE/grader/test.sh" "$HERE/grader/grade.mjs" "$OUT/tests/"
   cp "$GRADER_CONFIG" "$OUT/tests/grader.config.js"
+  if [ -f "$HERE/acceptance/$TASK_NAME.test.ts" ]; then
+    cp "$HERE/acceptance/$TASK_NAME.test.ts" "$OUT/tests/acceptance.test.ts"
+  fi
+  if [ -f "$HERE/solutions/$TASK_NAME.patch" ]; then
+    mkdir -p "$OUT/solution"
+    cp "$HERE/solutions/$TASK_NAME.patch" "$OUT/solution/solution.patch"
+    printf '#!/bin/bash\nset -euo pipefail\ncd /app\ngit apply /solution/solution.patch\n' >"$OUT/solution/solve.sh"
+    chmod +x "$OUT/solution/solve.sh"
+  fi
   chmod +x "$OUT/tests/test.sh"
 
   cat > "$OUT/task.toml" <<TOML
@@ -102,4 +113,5 @@ build_timeout_sec = 900.0
 os = "linux"
 TOML
   echo "$OUT"
+done
 done

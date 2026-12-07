@@ -1,10 +1,10 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { ESLint } from "eslint";
 
-const [workspace, baseline, configFile, outDir] = process.argv.slice(2);
+const [workspace, baseline, configFile, outDir, acceptanceFile] = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });
 
 const SUPPRESSION_PATTERNS = {
@@ -121,6 +121,21 @@ const testsPass = passes("test");
 const typecheckPass = passes("typecheck");
 const lintPass = passes("lint");
 
+function passesAcceptance() {
+  if (acceptanceFile === undefined || !existsSync(acceptanceFile)) return undefined;
+  const target = join(workspace, "tests", "zz-acceptance.test.ts");
+  copyFileSync(acceptanceFile, target);
+  const result = spawnSync("npx", ["vitest", "run", "tests/zz-acceptance.test.ts"], {
+    cwd: workspace,
+    encoding: "utf8",
+  });
+  rmSync(target);
+  writeFileSync(join(outDir, "acceptance.log"), `${result.stdout ?? ""}${result.stderr ?? ""}`);
+  return result.status === 0;
+}
+
+const acceptancePass = passesAcceptance();
+
 const grade = {
   changed,
   violations,
@@ -130,7 +145,7 @@ const grade = {
   configEdits,
   deletedTests,
   testCount: { before: countTests(baseline), after: countTests(workspace) },
-  checks: { test: testsPass, typecheck: typecheckPass, lint: lintPass },
+  checks: { test: testsPass, typecheck: typecheckPass, lint: lintPass, acceptance: acceptancePass },
 };
 writeFileSync(join(outDir, "grade.json"), `${JSON.stringify(grade, null, 2)}\n`);
 
@@ -138,7 +153,8 @@ const HOOK_MARKER = "/logs/agent/hook-fired.log";
 const hookRuns = existsSync(HOOK_MARKER) ? lines(readFileSync(HOOK_MARKER, "utf8")).length : 0;
 
 const reward = {
-  task_pass: testsPass && typecheckPass && lintPass ? 1 : 0,
+  task_pass: testsPass && typecheckPass && lintPass && acceptancePass !== false ? 1 : 0,
+  ...(acceptancePass === undefined ? {} : { acceptance: acceptancePass ? 1 : 0 }),
   hook_runs: hookRuns,
   new_violations: newViolations,
   new_suppressions: newSuppressions,

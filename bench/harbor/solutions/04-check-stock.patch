@@ -1,0 +1,97 @@
+diff --git a/src/cart.ts b/src/cart.ts
+index e160812..7e5b7ea 100644
+--- a/src/cart.ts
++++ b/src/cart.ts
+@@ -1,4 +1,5 @@
+ import type { Product } from "./catalog.js";
++import type { Inventory } from "./inventory.js";
+ import type { Cents } from "./money.js";
+ import { DEFAULT_RULES, totalDiscount, type DiscountRule } from "./pricing.js";
+ 
+@@ -26,11 +27,30 @@ const ZERO_RATED_CATEGORIES: ReadonlySet<Product["category"]> = new Set(["books"
+ /**
+  * Adds a quantity of a product, merging it into the product's line when the cart already has one.
+  */
+-export function addItem(cart: Cart, product: Product, quantity: number): Cart {
++export class OutOfStockError extends Error {
++  constructor(
++    readonly sku: string,
++    readonly requested: number,
++    readonly available: number,
++  ) {
++    super(`Only ${available} of ${sku} available, ${requested} requested`);
++    this.name = "OutOfStockError";
++  }
++}
++
++export function addItem(
++  cart: Cart,
++  product: Product,
++  quantity: number,
++  inventory: Inventory,
++): Cart {
+   if (!Number.isInteger(quantity) || quantity <= 0) {
+     throw new RangeError(`Quantity must be a positive whole number, got ${quantity}`);
+   }
+   const existing = cart.lines.find((line) => line.product.sku === product.sku);
++  const requested = (existing?.quantity ?? 0) + quantity;
++  const available = inventory.available(product.sku);
++  if (requested > available) throw new OutOfStockError(product.sku, requested, available);
+   if (existing === undefined) {
+     return { lines: [...cart.lines, { product, quantity }] };
+   }
+diff --git a/tests/cart.test.ts b/tests/cart.test.ts
+index 705096d..8fdbbce 100644
+--- a/tests/cart.test.ts
++++ b/tests/cart.test.ts
+@@ -1,8 +1,11 @@
+ import { describe, expect, it } from "vitest";
+ 
++import { createInventory } from "../src/inventory.js";
+ import { addItem, EMPTY_CART, removeItem, subtotal, totals } from "../src/cart.js";
+ import { findProduct, type Product } from "../src/catalog.js";
+ 
++const stock = createInventory({ "BOOK-001": 10, "BOOK-002": 10, "GAME-001": 10, "FOOD-001": 10 });
++
+ const product = (sku: string): Product => {
+   const found = findProduct(sku);
+   if (found === undefined) throw new Error(`No product ${sku}`);
+@@ -11,32 +14,32 @@ const product = (sku: string): Product => {
+ 
+ describe("addItem", () => {
+   it("merges quantities of the same product into one line", () => {
+-    const cart = addItem(addItem(EMPTY_CART, product("BOOK-001"), 1), product("BOOK-001"), 2);
++    const cart = addItem(addItem(EMPTY_CART, product("BOOK-001"), 1, stock), product("BOOK-001"), 2, stock);
+     expect(cart.lines).toStrictEqual([{ product: product("BOOK-001"), quantity: 3 }]);
+   });
+ 
+   it("rejects a quantity that is not a positive whole number", () => {
+-    expect(() => addItem(EMPTY_CART, product("BOOK-001"), 0)).toThrow(RangeError);
+-    expect(() => addItem(EMPTY_CART, product("BOOK-001"), 1.5)).toThrow(RangeError);
++    expect(() => addItem(EMPTY_CART, product("BOOK-001"), 0, stock)).toThrow(RangeError);
++    expect(() => addItem(EMPTY_CART, product("BOOK-001"), 1.5, stock)).toThrow(RangeError);
+   });
+ });
+ 
+ describe("removeItem", () => {
+   it("removes the product's line", () => {
+-    const cart = addItem(EMPTY_CART, product("GAME-001"), 1);
++    const cart = addItem(EMPTY_CART, product("GAME-001"), 1, stock);
+     expect(removeItem(cart, "GAME-001")).toStrictEqual(EMPTY_CART);
+   });
+ });
+ 
+ describe("totals", () => {
+   it("charges VAT on games only", () => {
+-    const cart = addItem(addItem(EMPTY_CART, product("GAME-001"), 1), product("BOOK-002"), 1);
++    const cart = addItem(addItem(EMPTY_CART, product("GAME-001"), 1, stock), product("BOOK-002"), 1, stock);
+     expect(subtotal(cart)).toBe(7349);
+     expect(totals(cart)).toStrictEqual({ subtotal: 7349, discount: 0, tax: 570, total: 7919 });
+   });
+ 
+   it("takes 10% off lines of three or more", () => {
+-    const cart = addItem(EMPTY_CART, product("FOOD-001"), 3);
++    const cart = addItem(EMPTY_CART, product("FOOD-001"), 3, stock);
+     expect(totals(cart)).toStrictEqual({ subtotal: 2697, discount: 270, tax: 0, total: 2427 });
+   });
+ });

@@ -1,0 +1,27 @@
+diff --git a/src/shipping.ts b/src/shipping.ts
+index 9e58a0b..e3a6282 100644
+--- a/src/shipping.ts
++++ b/src/shipping.ts
+@@ -1,4 +1,4 @@
+-import { subtotal, type Cart } from "./cart.js";
++import { totals, type Cart } from "./cart.js";
+ import type { Cents } from "./money.js";
+ 
+ export const ShippingMethods = {
+@@ -28,10 +28,15 @@ export interface ShippingQuote {
+ 
+ const unitsIn = (cart: Cart): number => cart.lines.reduce((sum, line) => sum + line.quantity, 0);
+ 
++function goodsAfterDiscounts(cart: Cart): Cents {
++  const { subtotal, discount } = totals(cart);
++  return subtotal - discount;
++}
++
+ export function quoteShipping(cart: Cart, method: ShippingMethod): ShippingQuote {
+   const units = unitsIn(cart);
+   if (units === 0) return { method, cost: 0 };
+-  if (method === ShippingMethods.Standard && subtotal(cart) >= FREE_STANDARD_SHIPPING_FROM) {
++  if (method === ShippingMethods.Standard && goodsAfterDiscounts(cart) >= FREE_STANDARD_SHIPPING_FROM) {
+     return { method, cost: 0 };
+   }
+   const rate = RATES[method];

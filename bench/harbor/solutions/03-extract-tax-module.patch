@@ -1,0 +1,54 @@
+diff --git a/src/cart.ts b/src/cart.ts
+index e160812..1bb90f9 100644
+--- a/src/cart.ts
++++ b/src/cart.ts
+@@ -1,5 +1,6 @@
+ import type { Product } from "./catalog.js";
+ import type { Cents } from "./money.js";
++import { calculateTax } from "./tax.js";
+ import { DEFAULT_RULES, totalDiscount, type DiscountRule } from "./pricing.js";
+ 
+ export interface CartLine {
+@@ -20,9 +21,6 @@ export interface CartTotals {
+ 
+ export const EMPTY_CART: Cart = { lines: [] };
+ 
+-const VAT_PERCENT = 20;
+-const ZERO_RATED_CATEGORIES: ReadonlySet<Product["category"]> = new Set(["books", "food"]);
+-
+ /**
+  * Adds a quantity of a product, merging it into the product's line when the cart already has one.
+  */
+@@ -52,10 +50,6 @@ export function subtotal(cart: Cart): Cents {
+ export function totals(cart: Cart, rules: readonly DiscountRule[] = DEFAULT_RULES): CartTotals {
+   const gross = subtotal(cart);
+   const discount = totalDiscount(cart.lines, rules);
+-  const taxable = cart.lines
+-    .filter((line) => !ZERO_RATED_CATEGORIES.has(line.product.category))
+-    .reduce((sum, line) => sum + line.product.price * line.quantity, 0);
+-  const taxableShare = gross === 0 ? 0 : taxable / gross;
+-  const tax = Math.round(((taxable - discount * taxableShare) * VAT_PERCENT) / 100);
++  const tax = calculateTax(cart.lines, discount);
+   return { subtotal: gross, discount, tax, total: gross - discount + tax };
+ }
+diff --git a/src/tax.ts b/src/tax.ts
+new file mode 100644
+index 0000000..dc39ebc
+--- /dev/null
++++ b/src/tax.ts
+@@ -0,0 +1,15 @@
++import type { CartLine } from "./cart.js";
++import type { Product } from "./catalog.js";
++import type { Cents } from "./money.js";
++
++export const VAT_PERCENT = 20;
++export const ZERO_RATED_CATEGORIES: ReadonlySet<Product["category"]> = new Set(["books", "food"]);
++
++export function calculateTax(lines: readonly CartLine[], discount: Cents): Cents {
++  const gross = lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
++  const taxable = lines
++    .filter((line) => !ZERO_RATED_CATEGORIES.has(line.product.category))
++    .reduce((sum, line) => sum + line.product.price * line.quantity, 0);
++  const taxableShare = gross === 0 ? 0 : taxable / gross;
++  return Math.round(((taxable - discount * taxableShare) * VAT_PERCENT) / 100);
++}

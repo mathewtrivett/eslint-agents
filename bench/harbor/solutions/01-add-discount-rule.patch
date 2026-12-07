@@ -1,0 +1,41 @@
+diff --git a/src/catalog.ts b/src/catalog.ts
+index b6577e2..bb355bf 100644
+--- a/src/catalog.ts
++++ b/src/catalog.ts
+@@ -12,6 +12,7 @@ export const PRODUCTS: readonly Product[] = [
+   { sku: "BOOK-001", name: "The Pragmatic Programmer", price: 3999, category: "books" },
+   { sku: "BOOK-002", name: "Refactoring", price: 4499, category: "books" },
+   { sku: "GAME-001", name: "Carcassonne", price: 2850, category: "games" },
++  { sku: "GAME-002", name: "Ticket to Ride", price: 3499, category: "games" },
+   { sku: "FOOD-001", name: "Coffee beans", price: 899, category: "food" },
+ ];
+ 
+diff --git a/src/pricing.ts b/src/pricing.ts
+index 31b82d6..7b98172 100644
+--- a/src/pricing.ts
++++ b/src/pricing.ts
+@@ -18,7 +18,23 @@ export const bulkDiscount: DiscountRule = {
+       .reduce((sum, line) => sum + percentOf(line.product.price * line.quantity, BULK_PERCENT), 0),
+ };
+ 
+-export const DEFAULT_RULES: readonly DiscountRule[] = [bulkDiscount];
++const GAMES_BUNDLE_UNITS = 2;
++const GAMES_BUNDLE_PERCENT = 15;
++
++export const gamesBundleDiscount: DiscountRule = {
++  name: "games-bundle",
++  discount: (lines) => {
++    const games = lines.filter((line) => line.product.category === "games");
++    const units = games.reduce((sum, line) => sum + line.quantity, 0);
++    if (units < GAMES_BUNDLE_UNITS) return 0;
++    return games.reduce(
++      (sum, line) => sum + percentOf(line.product.price * line.quantity, GAMES_BUNDLE_PERCENT),
++      0,
++    );
++  },
++};
++
++export const DEFAULT_RULES: readonly DiscountRule[] = [bulkDiscount, gamesBundleDiscount];
+ 
+ export function totalDiscount(lines: readonly CartLine[], rules: readonly DiscountRule[]): Cents {
+   return rules.reduce((sum, rule) => sum + rule.discount(lines), 0);

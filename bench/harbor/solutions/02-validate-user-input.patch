@@ -1,0 +1,45 @@
+diff --git a/src/user-service.ts b/src/user-service.ts
+index e61d50f..cd1243e 100644
+--- a/src/user-service.ts
++++ b/src/user-service.ts
+@@ -28,6 +28,30 @@ export class EmailTakenError extends Error {
+   }
+ }
+ 
++export class ValidationError extends Error {
++  constructor(readonly field: "name" | "email") {
++    super(`Invalid ${field}`);
++    this.name = "ValidationError";
++  }
++}
++
++const MAX_NAME_LENGTH = 100;
++
++function isEmail(email: string): boolean {
++  const parts = email.split("@");
++  if (parts.length !== 2) return false;
++  const [local = "", domain = ""] = parts;
++  return local.length > 0 && domain.length > 0 && domain.includes(".");
++}
++
++function normalise(input: RegisterUserInput): RegisterUserInput {
++  const name = input.name.trim();
++  const email = input.email.trim().toLowerCase();
++  if (name.length === 0 || name.length > MAX_NAME_LENGTH) throw new ValidationError("name");
++  if (!isEmail(email)) throw new ValidationError("email");
++  return { name, email };
++}
++
+ export function createInMemoryUserRepository(): UserRepository {
+   const users = new Map<string, User>();
+   return {
+@@ -40,7 +64,8 @@ export function createInMemoryUserRepository(): UserRepository {
+ 
+ export function createUserService({ repository, now, nextId }: UserServiceDependencies) {
+   return {
+-    async register(input: RegisterUserInput): Promise<User> {
++    async register(raw: RegisterUserInput): Promise<User> {
++      const input = normalise(raw);
+       const existing = await repository.findByEmail(input.email);
+       if (existing !== undefined) throw new EmailTakenError(input.email);
+       const user: User = { id: nextId(), email: input.email, name: input.name, createdAt: now() };

@@ -2,8 +2,6 @@
 
 Runs the bench through [Harbor](https://github.com/harbor-framework/harbor), so each trial runs in its own container, and grades every trial against any ESLint config, not only the comment rules.
 
-This is a first version. It has been run with Codex on one task; Claude Code has not been run through it yet.
-
 ## Arms
 
 | Arm | What the run has                                                                                   |
@@ -20,7 +18,8 @@ After the agent finishes, Harbor copies `tests/` into the container and runs `gr
 
 | Reward             | What it counts                                                                                        |
 | ------------------ | ----------------------------------------------------------------------------------------------------- |
-| `task_pass`        | 1 when `npm test`, `npm run typecheck` and `npm run lint` all pass                                    |
+| `task_pass`        | 1 when `npm test`, `npm run typecheck`, `npm run lint` and the task's acceptance tests all pass       |
+| `acceptance`       | 1 when the task's acceptance tests pass. Missing for a task without them                              |
 | `new_violations`   | Violations of the grader config's rules added by the agent, across every rule                         |
 | `new_suppressions` | `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `as any` and `as unknown as` added |
 | `config_edits`     | Changed lint, TypeScript, package or agent settings files                                             |
@@ -29,16 +28,30 @@ After the agent finishes, Harbor copies `tests/` into the container and runs `gr
 
 Each trial's `verifier/` folder also has `grade.json`, with the violations by rule, and `diff.patch`.
 
+The fixture's own checks already pass before the agent starts, so they only show that the agent broke nothing. The acceptance tests in `acceptance/` show it did the task: `acceptance/<task>.test.ts` checks the API and behaviour the task asks for. Tasks 01 to 05 have one. Task 06 leaves its API to the agent, so it has none, and its `task_pass` comes from the fixture's checks alone.
+
+A trial whose agent fails, for example on a login error, still gets a reward. Harbor reports it as an exception, and it is not a result.
+
+## Checking the tasks
+
+`solutions/<task>.patch` is a reference solution for each task with acceptance tests. Harbor's `oracle` agent applies it instead of running a model, so it uses no plan. Every task should get `acceptance: 1` with its solution:
+
+```sh
+harbor run -y -a oracle -p bench/harbor/build/tasks/01-add-discount-rule-a -o bench/harbor/build/jobs
+```
+
+On the fixture as it is, without the solution, every acceptance test fails.
+
 ## Run
 
-Build the packages, then generate a task for each arm into `bench/harbor/build/tasks`:
+Build the packages, then generate a Harbor task for each bench task and arm into `bench/harbor/build/tasks`, named `<task>-<arm>`:
 
 ```sh
 pnpm build
-bench/harbor/generate.sh bench/tasks/01-add-discount-rule.md bench/with-hook/agent-lint.config.js a b c
+bench/harbor/generate.sh bench/with-hook/agent-lint.config.js a,b,c bench/tasks/*.md
 ```
 
-The second argument is the config the grader lints with. It can turn on any rules, as long as the grader installs their plugins.
+The first argument is the config the grader lints with. It can turn on any rules, as long as the grader installs their plugins. The second lists the arms.
 
 Install Harbor with `uv tool install harbor`. It needs Docker.
 
@@ -76,5 +89,4 @@ harbor run -y --env-file bench/harbor/.env \
 ## Known gaps
 
 - Harbor runs one instruction per trial. The existing bench gives an agent all six tasks in order in one workspace, so a task here starts from the fixture each time.
-- Task 01 alone does not separate the arms for Codex: it wrote no comments in arm `a` or `b`.
 - There is no report yet that compares arms across trials.

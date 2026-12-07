@@ -30,4 +30,6 @@ export interface NoCommentsOptions {
 export interface AgentCommentsSettings {
   /** Regular expressions for further directive comments, added to the built-in list. Each is matched against the start of a comment's text, after any leading `*` and whitespace. */
   directives?: string[];
+  /** JSDoc tags that carry types in JavaScript files, without the `@`. A JSDoc comment with one of them, followed by a `{type}`, is never reported in a `.js`, `.mjs`, `.cjs` or `.jsx` file. `@typedef`, `@callback`, `@import`, `@template` and `@overload` count without a `{type}`. Replaces the built-in list; `[]` turns the exemption off. */
+  typeTags?: string[];
 }

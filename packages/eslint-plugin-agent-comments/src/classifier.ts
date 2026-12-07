@@ -3,9 +3,9 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { attachedComments } from "./attachment.js";
 import { Targets, type Classification } from "./classification.js";
 import { claimOf, exportedNamesOf, type Claim } from "./declarations.js";
-import { isDirective } from "./directives.js";
+import { exemptionFor } from "./exemption.js";
 import { memoize } from "./memoize.js";
-import { readSettings } from "./settings.js";
+import { readSettings, type ResolvedSettings } from "./settings.js";
 import { isInlineWithCode, type SourceCode } from "./source-code.js";
 import { nodesOf } from "./traversal.js";
 
@@ -46,21 +46,44 @@ const classificationOf = (
   return { target: beforeFirstStatement ? Targets.FileHeader : Targets.Statement };
 };
 
-const classificationsByDirectives = memoize((sourceCode: SourceCode) =>
-  memoize((directives: readonly RegExp[]): ReadonlyMap<TSESTree.Comment, Classification> => {
-    const scan = scanOf(sourceCode);
-    const result = new Map<TSESTree.Comment, Classification>();
-    for (const comment of sourceCode.getAllComments()) {
-      if (!isDirective(comment, directives)) {
-        result.set(comment, classificationOf(sourceCode, scan, comment));
-      }
-    }
-    return result;
-  }),
-);
+export interface ClassifierContext {
+  sourceCode: SourceCode;
+  settings: TSESLint.SharedConfigurationSettings;
+  filename: string;
+}
 
-export const classificationsOf = (
+type Classifications = ReadonlyMap<TSESTree.Comment, Classification>;
+
+const classify = (
   sourceCode: SourceCode,
-  settings: TSESLint.SharedConfigurationSettings,
-): ReadonlyMap<TSESTree.Comment, Classification> =>
-  classificationsByDirectives(sourceCode)(readSettings(settings).directives);
+  settings: ResolvedSettings,
+  filename: string,
+): Classifications => {
+  const scan = scanOf(sourceCode);
+  const exempt = exemptionFor(settings, filename);
+  const result = new Map<TSESTree.Comment, Classification>();
+  for (const comment of sourceCode.getAllComments()) {
+    if (!exempt(comment)) result.set(comment, classificationOf(sourceCode, scan, comment));
+  }
+  return result;
+};
+
+const cache = new WeakMap<SourceCode, WeakMap<ResolvedSettings, Classifications>>();
+
+export function classificationsOf({
+  sourceCode,
+  settings,
+  filename,
+}: ClassifierContext): Classifications {
+  const resolved = readSettings(settings);
+  let bySettings = cache.get(sourceCode);
+  if (bySettings === undefined) {
+    bySettings = new WeakMap();
+    cache.set(sourceCode, bySettings);
+  }
+  const cached = bySettings.get(resolved);
+  if (cached !== undefined) return cached;
+  const result = classify(sourceCode, resolved, filename);
+  bySettings.set(resolved, result);
+  return result;
+}

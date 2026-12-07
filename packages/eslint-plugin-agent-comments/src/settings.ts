@@ -46,11 +46,34 @@ export const NEXT_LINE_DIRECTIVES: readonly string[] = [
   "(?:istanbul|c8|v8) ignore next\\b",
 ];
 
+export const DEFAULT_TYPE_TAGS: readonly string[] = [
+  "type",
+  "typedef",
+  "callback",
+  "import",
+  "satisfies",
+  "template",
+  "overload",
+  "param",
+  "arg",
+  "argument",
+  "returns",
+  "return",
+  "property",
+  "prop",
+  "this",
+  "enum",
+  "extends",
+  "augments",
+  "implements",
+];
+
 export const LINE_COUNT_DIRECTIVE = /^(?:istanbul|c8|v8) ignore next (\d+)/;
 
 export interface ResolvedSettings {
   directives: readonly RegExp[];
   nextLineDirectives: readonly RegExp[];
+  typeTags: ReadonlySet<string>;
 }
 
 const compile = (sources: readonly string[], flags = ""): RegExp[] =>
@@ -70,6 +93,7 @@ export const readSettings = memoize(
         ...compile(CASE_INSENSITIVE_DIRECTIVES, "i"),
       ],
       nextLineDirectives: compile([...NEXT_LINE_DIRECTIVES, ...extraDirectives]),
+      typeTags: new Set(isStringArray(own.typeTags) ? own.typeTags : DEFAULT_TYPE_TAGS),
     };
   },
 );

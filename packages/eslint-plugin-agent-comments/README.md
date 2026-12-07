@@ -425,6 +425,29 @@ Every rule takes `message`, a custom message that replaces its own. Each rule's 
 
 `directives` adds regular expressions for further comments that tools read. Each is matched against the start of a comment's text, after any leading `*` and whitespace.
 
+### JSDoc types in JavaScript
+
+In a JavaScript file, JSDoc is how TypeScript reads types, so removing it changes what the code type-checks as. No rule reports a JSDoc comment with a type tag in a `.js`, `.mjs`, `.cjs` or `.jsx` file:
+
+```js
+/** @type {Map<string, Item>} */
+const cache = new Map();
+
+const input = /** @type {HTMLInputElement} */ (document.getElementById("name"));
+```
+
+A tag counts when it starts a line of the comment and is followed by a `{type}`. `@typedef`, `@callback`, `@import`, `@template` and `@overload` count without one, because they declare types. So `@param {string} name` keeps its comment, and a `@param name - the name` with no type is reported. In TypeScript files the types are in the code, so these comments are reported as usual.
+
+The built-in tags are `type`, `typedef`, `callback`, `import`, `satisfies`, `template`, `overload`, `param`, `arg`, `argument`, `returns`, `return`, `property`, `prop`, `this`, `enum`, `extends`, `augments` and `implements`. `typeTags` replaces the list, and `[]` turns the exemption off:
+
+```js
+{
+  settings: {
+    "agent-comments": { typeTags: ["type", "typedef", "import"] },
+  },
+}
+```
+
 ## Fixing existing comments
 
 Fixing follows ESLint. `no-statement-comments`, `no-trailing-comments` and `no-comments` declare that they can fix, and ESLint applies their fixes when it runs with [`--fix`](https://eslint.org/docs/latest/use/command-line-interface#--fix). Without `--fix`, they only report. `no-comments` fixes only statement and trailing comments. Every rule also offers an editor suggestion that removes the comment it reports. `--fix` never applies suggestions.

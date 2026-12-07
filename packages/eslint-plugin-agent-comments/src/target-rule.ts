@@ -59,10 +59,7 @@ export function createTargetRule(definition: TargetRuleDefinition) {
       const reportComment = createCommentReporter(context);
       return {
         "Program:exit"() {
-          for (const [comment, classification] of classificationsOf(
-            context.sourceCode,
-            context.settings,
-          )) {
+          for (const [comment, classification] of classificationsOf(context)) {
             if (
               classification.target === definition.target &&
               commentTypes.has(commentTypeOf(comment)) &&

@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796639662039,
+  "lastUpdate": 1796640017001,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -1828,6 +1828,105 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/mathewtrivett/eslint-agents/commit/d9e03b0f60a38fd13d8e37a33fabcd70ebd2ff62"
         },
         "date": 1796639661821,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/@typescript-eslint/no-confusing-void-expression",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-deprecated",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unnecessary-condition",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unnecessary-type-arguments",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-argument",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-assignment",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-call",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-enum-comparison",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-member-access",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-return",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/prefer-optional-chain",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/require-await",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/vitest/prefer-strict-equal",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/vitest/require-mock-type-parameters",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 0,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "50864207659b7357a239a987ddb71f31949f0685",
+          "message": "Bump prettier from 3.10.1 to 3.10.2 in the dev-dependencies group",
+          "timestamp": "2026-12-07T10:40:04Z",
+          "tree_id": "46be3f973e2db74fa61a81b70f092febf23703b8",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/50864207659b7357a239a987ddb71f31949f0685"
+        },
+        "date": 1796640016620,
         "tool": "customSmallerIsBetter",
         "benches": [
           {

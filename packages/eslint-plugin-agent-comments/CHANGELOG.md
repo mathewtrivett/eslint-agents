@@ -1,5 +1,11 @@
 # eslint-plugin-agent-comments
 
+## 0.3.3
+
+### Patch Changes
+
+- b9e3021: The README links the comment results to where they were recorded in the repository's history, since the bench has been removed.
+
 ## 0.3.2
 
 ### Patch Changes

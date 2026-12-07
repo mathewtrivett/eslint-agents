@@ -1,5 +1,11 @@
 # eslint-agents-hook
 
+## 0.2.1
+
+### Patch Changes
+
+- b9e3021: The README links the comment results to where they were recorded in the repository's history, since the bench has been removed.
+
 ## 0.2.0
 
 ### Minor Changes

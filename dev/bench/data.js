@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796640036550,
+  "lastUpdate": 1796640940435,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -2026,6 +2026,105 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/mathewtrivett/eslint-agents/commit/aa940397a3eae3f470a3f6b2f9205cc488bbc5d5"
         },
         "date": 1796640036254,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/@typescript-eslint/no-confusing-void-expression",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-deprecated",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unnecessary-condition",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unnecessary-type-arguments",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-argument",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-assignment",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-call",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-enum-comparison",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-member-access",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-return",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/prefer-optional-chain",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/require-await",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/vitest/prefer-strict-equal",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/vitest/require-mock-type-parameters",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 0,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b9d417fd93f9d4ab30ea2d43dc85c1dc5c2f5c53",
+          "message": "Ignore TypeScript major updates in Dependabot",
+          "timestamp": "2026-12-07T10:55:30Z",
+          "tree_id": "c81c99c6fbd802ddff0138e10363f556e49bace4",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/b9d417fd93f9d4ab30ea2d43dc85c1dc5c2f5c53"
+        },
+        "date": 1796640940196,
         "tool": "customSmallerIsBetter",
         "benches": [
           {

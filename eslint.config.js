@@ -46,7 +46,7 @@ const testSuiteBlocks = {
 };
 
 export default defineConfig(
-  { ignores: ["**/dist/", "**/coverage/", "**/.turbo/", "bench/fixtures/", "bench/harbor/build/"] },
+  { ignores: ["**/dist/", "**/coverage/", "**/.turbo/"] },
   js.configs.recommended,
   { rules: { "prefer-const": "error" } },
   tseslint.configs.recommended,

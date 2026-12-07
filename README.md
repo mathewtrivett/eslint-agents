@@ -7,7 +7,7 @@ ESLint plugins for codebases that coding agents work in.
 - Linting is fast.
 - It encodes conventions and principles in deterministic rules.
 - It steers humans and agents towards your conventions.
-- Lint enforced after every edit changes what agents write. In the [bench](https://github.com/mathewtrivett/eslint-agents/tree/main/bench/results/2026-12-04-sonnet), agents added a median of 12 comments per run with no comment rules, 8.5 with the rules alone, and 3.5 with the rules enforced by `eslint-agents-hook`.
+- Lint enforced after every edit changes what agents write. In a [comparison we ran](https://github.com/mathewtrivett/eslint-agents/tree/e8f4e89e88cc88c647a8eb07b02150dc6769edd8/bench/results/2026-12-04-sonnet), agents added a median of 12 comments per run with no comment rules, 8.5 with the rules alone, and 3.5 with the rules enforced by `eslint-agents-hook`.
 
 ## Packages
 
@@ -30,20 +30,18 @@ corepack enable
 pnpm install
 ```
 
-| Command                              | What it does                                                  |
-| ------------------------------------ | ------------------------------------------------------------- |
-| `pnpm build`                         | Builds every package                                          |
-| `pnpm test`                          | Runs every package's tests                                    |
-| `pnpm typecheck`                     | Type-checks every package                                     |
-| `pnpm lint`                          | Builds the packages, then lints the repository with them      |
-| `pnpm docs:check`                    | Checks the generated rule docs are up to date                 |
-| `pnpm format`                        | Formats the repository with Prettier                          |
-| `pnpm bench:report -- <dirA> <dirB>` | Compares the comments in two runs of the [bench](bench)       |
-| `pnpm bench:count -- <dir>`          | Counts the comments in one run of the bench as benchmark JSON |
+| Command           | What it does                                             |
+| ----------------- | -------------------------------------------------------- |
+| `pnpm build`      | Builds every package                                     |
+| `pnpm test`       | Runs every package's tests                               |
+| `pnpm typecheck`  | Type-checks every package                                |
+| `pnpm lint`       | Builds the packages, then lints the repository with them |
+| `pnpm docs:check` | Checks the generated rule docs are up to date            |
+| `pnpm format`     | Formats the repository with Prettier                     |
 
 Add `--filter <package>` to run a task for one package, for example `pnpm --filter eslint-plugin-agent-comments test`.
 
-The repository lints itself with its own plugins: every file is linted with `agent-comments/no-comments` and every source file with `agent-types/no-inline-object-types`, and a package's `src/options.ts` may keep the comments on the option types it exports. The bench's fixture is left out of linting and formatting, because it is data that holds comments.
+The repository lints itself with its own plugins: every file is linted with `agent-comments/no-comments` and every source file with `agent-types/no-inline-object-types`, and a package's `src/options.ts` may keep the comments on the option types it exports.
 
 When a rule is turned on, the violations already there are suppressed in `eslint-suppressions.json`, and [`eslint-suppression-burndown`](packages/eslint-suppression-burndown) charts them going down on each push to `main`: [see the chart](https://mathewtrivett.github.io/eslint-agents/dev/bench/).
 

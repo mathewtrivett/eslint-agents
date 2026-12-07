@@ -61,6 +61,14 @@ With that option the rule bans every comment except those on exported declaratio
 
 With `contexts`, `ignores` applies to the comments the selectors match.
 
+### `allow`
+
+Regular expressions for comments to keep, such as ones that cite a ticket. Each is matched against the start of a comment's text, after any leading `*` and whitespace. A `//` comment that matches also keeps the `//` lines directly below it that start in the same column, so an explanation over several lines is kept whole. Set here, `allow` replaces the [`allow` setting](../../README.md#settings) for this rule, so `[]` allows nothing. With neither, nothing is allowed.
+
+```js
+"agent-comments/no-comments": ["error", { allow: ["TODO\\([A-Z]+-\\d+\\)"] }]
+```
+
 ### `commentTypes`
 
 The comment types to report: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`). Defaults to all three.

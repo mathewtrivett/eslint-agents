@@ -49,11 +49,12 @@ export const NEXT_LINE_DIRECTIVES: readonly string[] = [
 export const LINE_COUNT_DIRECTIVE = /^(?:istanbul|c8|v8) ignore next (\d+)/;
 
 export interface ResolvedSettings {
+  allow: readonly RegExp[];
   directives: readonly RegExp[];
   nextLineDirectives: readonly RegExp[];
 }
 
-const compile = (sources: readonly string[], flags = ""): RegExp[] =>
+export const compilePatterns = (sources: readonly string[], flags = ""): RegExp[] =>
   sources.map((source) => new RegExp(`^(?:${source})`, flags));
 
 const isStringArray = (value: unknown): value is string[] =>
@@ -65,11 +66,12 @@ export const readSettings = memoize(
     const own: Record<string, unknown> = typeof raw === "object" && raw !== null ? { ...raw } : {};
     const extraDirectives = isStringArray(own.directives) ? own.directives : [];
     return {
+      allow: compilePatterns(isStringArray(own.allow) ? own.allow : []),
       directives: [
-        ...compile([...DEFAULT_DIRECTIVES, ...extraDirectives]),
-        ...compile(CASE_INSENSITIVE_DIRECTIVES, "i"),
+        ...compilePatterns([...DEFAULT_DIRECTIVES, ...extraDirectives]),
+        ...compilePatterns(CASE_INSENSITIVE_DIRECTIVES, "i"),
       ],
-      nextLineDirectives: compile([...NEXT_LINE_DIRECTIVES, ...extraDirectives]),
+      nextLineDirectives: compilePatterns([...NEXT_LINE_DIRECTIVES, ...extraDirectives]),
     };
   },
 );

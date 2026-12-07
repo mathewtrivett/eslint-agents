@@ -1,5 +1,6 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 
+import { allowedCommentsOf, allowSchema } from "../allow.js";
 import type { Classification } from "../classification.js";
 import { classificationsOf } from "../classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "../comment-types.js";
@@ -51,6 +52,7 @@ export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
               ],
             },
           },
+          allow: allowSchema,
           commentTypes: commentTypesSchema,
           ignores: ignoresSchema(ALL_TRAITS),
           message: messageSchema,
@@ -77,16 +79,19 @@ export const noComments = createRule<[NoCommentsOptions], CommentMessageId>({
     const reportable = (
       comment: TSESTree.Comment,
       classification: Classification | undefined,
+      allowed: ReadonlySet<TSESTree.Comment>,
     ): boolean =>
       commentTypes.has(commentTypeOf(comment)) &&
       !isDirective(comment, directives) &&
+      !allowed.has(comment) &&
       !(classification !== undefined && isIgnored(classification, ignores));
 
     const reportComments = (): void => {
       const classifications = classificationsOf(sourceCode, context.settings);
+      const allowed = allowedCommentsOf(sourceCode, context.settings, options.allow);
       for (const comment of sourceCode.getAllComments()) {
         const classification = classifications.get(comment);
-        const entry = reportable(comment, classification)
+        const entry = reportable(comment, classification, allowed)
           ? matcher.entryCovering(comment)
           : undefined;
         if (entry === undefined) continue;

@@ -21,7 +21,7 @@ src/shipping.js:2 agent-comments/no-comments Remove this comment. If the intent 
 
 To report only that plugin's rules, pass `--only agent-comments` in the hook's command. In `AGENTS.md`, tell the agent to fix these errors by removing the comment, or by renaming the code so the name says what the comment said.
 
-In the [bench](https://github.com/mathewtrivett/eslint-agents/tree/main/bench/results/2026-12-04-sonnet), Claude Sonnet did six coding tasks on a small TypeScript project, six times for each setup. It added a median of 12 comments per run with no comment rules, 8.5 with the rules in a config it could read, and 3.5 with the same rules fed back by this hook.
+In a [comparison we ran](https://github.com/mathewtrivett/eslint-agents/tree/e8f4e89e88cc88c647a8eb07b02150dc6769edd8/bench/results/2026-12-04-sonnet), Claude Sonnet did six coding tasks on a small TypeScript project, six times for each setup. It added a median of 12 comments per run with no comment rules, 8.5 with the rules in a config it could read, and 3.5 with the same rules fed back by this hook.
 
 ## Harnesses
 

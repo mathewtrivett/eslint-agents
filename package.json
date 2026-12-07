@@ -13,8 +13,6 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "docs:check": "turbo run docs:check",
-    "bench:report": "turbo run build --filter=bench --output-logs=errors-only >&2 && node bench/dist/cli.js compare",
-    "bench:count": "turbo run build --filter=bench --output-logs=errors-only >&2 && node bench/dist/cli.js count",
     "lint": "turbo run build && eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

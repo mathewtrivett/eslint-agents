@@ -35,7 +35,7 @@ Agents love writing code. They also love writing comments.
 
 ## Results
 
-The [bench](https://github.com/mathewtrivett/eslint-agents/tree/main/bench) gives Claude Sonnet six coding tasks on a small TypeScript project and counts the comments it adds. Six runs of each setup:
+In a [comparison we ran](https://github.com/mathewtrivett/eslint-agents/tree/e8f4e89e88cc88c647a8eb07b02150dc6769edd8/bench) on 2026-12-04, we gave Claude Sonnet six coding tasks on a small TypeScript project and counted the comments it added. Six runs of each setup:
 
 | Setup                                                                                                                                                       | Comments added, median (lowest–highest) |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------: |
@@ -43,7 +43,7 @@ The [bench](https://github.com/mathewtrivett/eslint-agents/tree/main/bench) give
 | The comment rules in a config the agent can read, no hook                                                                                                   |                              8.5 (5–11) |
 | The comment rules, checked after every edit by [`eslint-agents-hook`](https://github.com/mathewtrivett/eslint-agents/tree/main/packages/eslint-agents-hook) |                               3.5 (2–5) |
 
-Every run passed its tests, lint and typecheck. With the hook, runs cost about 3% more. The setup and full results are in [bench/results/2026-12-04-sonnet](https://github.com/mathewtrivett/eslint-agents/tree/main/bench/results/2026-12-04-sonnet).
+Every run passed its tests, lint and typecheck. With the hook, runs cost about 3% more. The setup and full results are in [bench/results/2026-12-04-sonnet](https://github.com/mathewtrivett/eslint-agents/tree/e8f4e89e88cc88c647a8eb07b02150dc6769edd8/bench/results/2026-12-04-sonnet), in the repository's history.
 
 ## Usage
 

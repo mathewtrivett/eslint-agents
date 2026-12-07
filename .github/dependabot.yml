@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # Root directory covers every pnpm workspace package (packages/*, bench)
+  # Root directory covers every pnpm workspace package (packages/*)
   # through the single lockfile.
   - package-ecosystem: npm
     directory: /

@@ -1,0 +1,10 @@
+{
+  "session_id": "01a24ccf-ead4-7593-a3a2-496b3e9defc4",
+  "turn_id": "01a24ccf-ee78-7181-9a7c-9428d6551a18",
+  "transcript_path": "/home/user/.codex/sessions/2026/12/06/rollout-2026-12-06T19-23-44-01a24ccf-ead4-7593-a3a2-496b3e9defc4.jsonl",
+  "cwd": "/home/user/project",
+  "hook_event_name": "Stop",
+  "model": "gpt-6-luna",
+  "stop_hook_active": false,
+  "last_assistant_message": "I've updated the shipping rate."
+}

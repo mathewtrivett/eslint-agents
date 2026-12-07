@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -38,7 +38,7 @@ afterEach(async () => {
 export async function createFixtureProject(
   files: Readonly<Record<string, string>> = {},
 ): Promise<string> {
-  const project = await mkdtemp(join(tmpdir(), "eslint-agents-hook-"));
+  const project = await realpath(await mkdtemp(join(tmpdir(), "eslint-agents-hook-")));
   createdProjects.push(project);
   const contents = { "eslint.config.js": eslintConfig, ...files };
   await Promise.all(

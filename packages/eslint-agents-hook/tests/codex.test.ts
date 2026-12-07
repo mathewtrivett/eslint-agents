@@ -26,6 +26,11 @@ const codexHandler = (binPath: string) => ({
   command: `node "$(git rev-parse --show-toplevel)/${binPath}" --harness codex`,
 });
 
+const codexHooks = (handler: Readonly<Record<string, unknown>>) => ({
+  PostToolUse: [{ matcher: "apply_patch", hooks: [handler] }],
+  Stop: [{ hooks: [handler] }],
+});
+
 describe("Codex PostToolUse", () => {
   it("blocks with the errors in every file the patch added or updated", async () => {
     const project = await createFixtureProject({
@@ -91,14 +96,7 @@ describe("init --harness codex", () => {
       stderr: "",
     });
     await expect(readSettings(project, ".codex/hooks.json")).resolves.toStrictEqual({
-      hooks: {
-        PostToolUse: [
-          {
-            matcher: "apply_patch",
-            hooks: [codexHandler("node_modules/eslint-agents-hook/dist/bin.js")],
-          },
-        ],
-      },
+      hooks: codexHooks(codexHandler("node_modules/eslint-agents-hook/dist/bin.js")),
     });
   });
 
@@ -113,20 +111,11 @@ describe("init --harness codex", () => {
     await init(projectDir, ["--harness", "codex", "--only", "no-var"]);
 
     await expect(readSettings(projectDir, ".codex/hooks.json")).resolves.toStrictEqual({
-      hooks: {
-        PostToolUse: [
-          {
-            matcher: "apply_patch",
-            hooks: [
-              {
-                type: "command",
-                command:
-                  'node "$(git rev-parse --show-toplevel)/node_modules/eslint-agents-hook/dist/bin.js" --harness codex --only no-var',
-              },
-            ],
-          },
-        ],
-      },
+      hooks: codexHooks({
+        type: "command",
+        command:
+          'node "$(git rev-parse --show-toplevel)/node_modules/eslint-agents-hook/dist/bin.js" --harness codex --only no-var',
+      }),
     });
   });
 

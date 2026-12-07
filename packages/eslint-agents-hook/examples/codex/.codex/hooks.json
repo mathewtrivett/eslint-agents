@@ -10,6 +10,16 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/node_modules/eslint-agents-hook/dist/bin.js\" --harness codex"
+          }
+        ]
+      }
     ]
   }
 }

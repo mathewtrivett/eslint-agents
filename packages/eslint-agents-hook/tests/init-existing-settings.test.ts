@@ -7,6 +7,7 @@ import { createFixtureProject } from "./fixture-project.js";
 import {
   claudeHandler,
   claudeHook,
+  claudeStopHook,
   geminiHook,
   init,
   installedPackage,
@@ -27,7 +28,7 @@ describe("init with existing settings", () => {
 
     await expect(readSettings(project, ".claude/settings.json")).resolves.toStrictEqual({
       permissions: { allow: ["Bash(pnpm test)"] },
-      hooks: { PostToolUse: [formatter, claudeHook], Stop: [notifier] },
+      hooks: { PostToolUse: [formatter, claudeHook], Stop: [notifier, claudeStopHook] },
     });
   });
 
@@ -54,30 +55,42 @@ describe("init with existing settings", () => {
     );
   });
 
-  const alreadyRuns = ".claude/settings.json already runs eslint-agents-hook.\n";
   const runsOtherOptions =
     ".claude/settings.json already runs eslint-agents-hook with other options. It was left unchanged.\n";
 
   it.each([
-    ["a field the user added", { ...claudeHandler, timeout: 30 }, alreadyRuns],
+    ["a field the user added", { ...claudeHandler, timeout: 30 }],
     [
       "a command the user changed",
       { type: "command", command: "npx eslint-agents-hook --harness claude" },
-      alreadyRuns,
     ],
-    ["other options", { type: "command", command: "npx eslint-agents-hook -h" }, runsOtherOptions],
+  ])("keeps a Claude Code hook with %s and adds the Stop hook", async (_, handler) => {
+    const postToolUse = [{ matcher: "Edit", hooks: [handler] }];
+    const project = await projectWithSettings(".claude/settings.json", {
+      hooks: { PostToolUse: postToolUse },
+    });
+
+    const outcome = await init(project, ["--harness", "claude"]);
+
+    expect(outcome.stdout).toBe(".claude/settings.json now runs eslint-agents-hook.\n");
+    await expect(readSettings(project, ".claude/settings.json")).resolves.toStrictEqual({
+      hooks: { PostToolUse: postToolUse, Stop: [claudeStopHook] },
+    });
+  });
+
+  it.each([
+    ["other options", { type: "command", command: "npx eslint-agents-hook -h" }],
     [
       "a different project directory and no options",
       { type: "command", command: "node ./node_modules/eslint-agents-hook/dist/bin.js" },
-      runsOtherOptions,
     ],
-  ])("leaves a Claude Code hook with %s untouched", async (_, handler, stdout) => {
+  ])("leaves a Claude Code hook with %s untouched", async (_, handler) => {
     const settings = { hooks: { PostToolUse: [{ matcher: "Edit", hooks: [handler] }] } };
     const project = await projectWithSettings(".claude/settings.json", settings);
 
     const outcome = await init(project, ["--harness", "claude"]);
 
-    expect(outcome.stdout).toBe(stdout);
+    expect(outcome.stdout).toBe(runsOtherOptions);
     await expect(readSettings(project, ".claude/settings.json")).resolves.toStrictEqual(settings);
   });
 

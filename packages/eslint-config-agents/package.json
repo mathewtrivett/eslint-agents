@@ -67,7 +67,7 @@
     "eslint-plugin-agent-types": "workspace:^"
   },
   "devDependencies": {
-    "@types/node": "^22.19.0",
+    "@types/node": "^26.6.11",
     "eslint": "^10.16.0",
     "eslint-agents-kit": "workspace:*",
     "eslint-v9": "npm:eslint@^9.39.5",

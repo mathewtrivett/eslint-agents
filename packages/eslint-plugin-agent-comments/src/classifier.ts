@@ -5,6 +5,7 @@ import { Targets, type Classification } from "./classification.js";
 import { claimOf, exportedNamesOf, type Claim } from "./declarations.js";
 import { isDirective } from "./directives.js";
 import { memoize } from "./memoize.js";
+import { emptyJsxContainer } from "./removal.js";
 import { readSettings } from "./settings.js";
 import { isInlineWithCode, type SourceCode } from "./source-code.js";
 import { nodesOf } from "./traversal.js";
@@ -40,7 +41,8 @@ const classificationOf = (
     const exportedLater = name !== undefined && exportedNames.has(name);
     return exportedLater ? { ...classification, exported: true } : classification;
   }
-  if (isInlineWithCode(sourceCode.lines, comment)) return { target: Targets.Trailing };
+  const span = emptyJsxContainer(sourceCode, comment) ?? comment;
+  if (isInlineWithCode(sourceCode.lines, span)) return { target: Targets.Trailing };
   const beforeFirstStatement =
     firstStatement === undefined || comment.range[1] <= firstStatement.range[0];
   return { target: beforeFirstStatement ? Targets.FileHeader : Targets.Statement };

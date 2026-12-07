@@ -1,6 +1,8 @@
 import { noComments } from "../../src/rules/no-comments.js";
 import { ruleTester } from "eslint-agents-kit/testing";
 
+const ENVIRONMENT = "environment";
+
 ruleTester.run("no-comments", noComments, {
   valid: [
     {
@@ -22,6 +24,9 @@ ruleTester.run("no-comments", noComments, {
     "// cspell:disable-next-line\nrun('qwzxv');",
     "// noinspection JSUnusedLocalSymbols\nconst unused = 1;",
     "f();\n// @refresh reset",
+    `/**\n * @jest-${ENVIRONMENT} jsdom\n */\ntest();`,
+    `/** @jest-${ENVIRONMENT}-options {"url": "https://example.test/"} */\ntest();`,
+    `// @vitest-${ENVIRONMENT} happy-dom\ntest();`,
     {
       code: "// a note\n/* a block */\nconst a = 1;",
       options: [{ commentTypes: ["jsdoc"] }],

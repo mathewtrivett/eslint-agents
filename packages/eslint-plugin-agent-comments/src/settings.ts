@@ -30,6 +30,7 @@ export const DEFAULT_DIRECTIVES: readonly string[] = [
   "cspell:",
   "noinspection\\b",
   "@refresh\\b",
+  "@(?:jest|vitest)-environment\\b",
   "!",
 ];
 

@@ -8,7 +8,7 @@
 
 <!-- end auto-generated rule header -->
 
-Reports the comments that are not on a declaration, not a file header and not trailing: narration inside function bodies, divider lines between statements, and comments on variables declared inside functions.
+Reports the comments that are not on a declaration, not a file header and not trailing: narration inside function bodies, divider lines between statements, comments on variables declared inside functions, and JSX comments on their own line, such as `{/* header */}`.
 
 ## Rule details
 

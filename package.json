@@ -33,7 +33,7 @@
     "eslint-plugin-agent-comments": "workspace:*",
     "eslint-plugin-agent-types": "workspace:*",
     "eslint-plugin-eslint-plugin": "^7.6.2",
-    "prettier": "^3.4.2",
+    "prettier": "^3.10.2",
     "turbo": "^2.11.13",
     "typescript-eslint": "^8.74.0"
   }

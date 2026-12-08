@@ -40,7 +40,7 @@ export const timeoutSeconds = 30;
 
 ### `allow`
 
-Regular expressions for comments to keep, such as ones that cite a ticket. Each is searched for anywhere in a comment's text, after any leading `*` and whitespace, so start one with `^` to match only at the start. A `//` comment that matches also keeps the `//` lines directly below it that start in the same column, so an explanation over several lines is kept whole. Set here, `allow` replaces the [`allow` setting](../../README.md#settings) for this rule, so `[]` allows nothing. With neither, nothing is allowed.
+Regular expressions for comments to keep, such as ones that cite a ticket. Each is searched for anywhere in a comment's text, after any leading `*` and whitespace, so start one with `^` to match only at the start. A `//` comment that matches also keeps the `//` lines directly below it that start in the same column, so an explanation over several lines is kept whole. Without it, the rule uses the [`allow` setting](../../README.md#settings), and with neither, nothing is allowed. Set here, `allow` replaces the setting for this rule, so `[]` stops this rule using it.
 
 ```js
 "agent-comments/no-variable-comments": ["error", { allow: ["^TODO\\([A-Z]+-\\d+\\)"] }]

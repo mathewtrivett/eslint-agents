@@ -3,7 +3,7 @@ import type { IgnoredTrait } from "./traits.js";
 
 /** The options every rule but `no-comments` takes. Each rule accepts only the traits its declarations have. */
 export interface TargetRuleOptions {
-  /** Regular expressions for comments to keep, such as `"^Spec:"`. Each is searched for anywhere in a comment's text, after any leading `*` and whitespace, so start one with `^` to match only at the start. A matching `//` comment keeps the `//` lines directly below it that start in the same column. Replaces the `allow` setting for this rule: `[]` allows nothing. */
+  /** Regular expressions for comments to keep, such as `"^Spec:"`. Each is searched for anywhere in a comment's text, after any leading `*` and whitespace, so start one with `^` to match only at the start. A matching `//` comment keeps the `//` lines directly below it that start in the same column. Defaults to the `allow` setting, and with neither, nothing is allowed. Set here, it replaces the setting for this rule, so `[]` stops this rule using it. */
   allow?: string[];
   /** The comment types to report: `line` (`//`), `block` (`/* *\/`) and `jsdoc` (`/** *\/`). Defaults to all three. */
   commentTypes?: CommentType[];
@@ -18,7 +18,7 @@ export type NoCommentsContext = string | { context: string; message?: string };
 
 /** The options of `no-comments`. */
 export interface NoCommentsOptions {
-  /** Regular expressions for comments to keep, such as `"^Spec:"`. Each is searched for anywhere in a comment's text, after any leading `*` and whitespace, so start one with `^` to match only at the start. A matching `//` comment keeps the `//` lines directly below it that start in the same column. Replaces the `allow` setting for this rule: `[]` allows nothing. */
+  /** Regular expressions for comments to keep, such as `"^Spec:"`. Each is searched for anywhere in a comment's text, after any leading `*` and whitespace, so start one with `^` to match only at the start. A matching `//` comment keeps the `//` lines directly below it that start in the same column. Defaults to the `allow` setting, and with neither, nothing is allowed. Set here, it replaces the setting for this rule, so `[]` stops this rule using it. */
   allow?: string[];
   /** Selectors for the nodes whose comments to report. With none, every comment in the file is reported. */
   contexts?: NoCommentsContext[];

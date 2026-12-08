@@ -288,7 +288,7 @@ A test's name says what it checks:
 
 ### Keep comments that cite a ticket
 
-Keep TODOs that name a ticket in every rule, and let comments in function bodies give a reason when they start with a ticket ID. A rule's `allow` replaces the setting, so spread the shared list to add to it, or pass `[]` to allow nothing:
+Keep TODOs that name a ticket in every rule with the `allow` setting, and let comments in function bodies give a reason when they start with a ticket ID. A rule that sets its own `allow` uses it instead of the setting: `no-statement-comments` lists `ticketedTodo` again to keep it, and `no-trailing-comments` passes `[]` so it keeps nothing. Rules that don't set `allow` use the setting, so you only need `[]` to stop one rule using it:
 
 ```js
 const ticketedTodo = "^TODO\\([A-Z]+-\\d+\\)";
@@ -416,7 +416,7 @@ Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and D
 
 Every rule takes `commentTypes`: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`), defaulting to all three.
 
-Every rule takes `allow`: regular expressions for comments to keep, such as ones that cite a ticket. A rule's `allow` replaces the `allow` setting for that rule. See [Settings](#settings).
+Every rule takes `allow`: regular expressions for comments to keep, such as ones that cite a ticket. A rule without `allow` uses the `allow` setting, and with neither, nothing is allowed. A rule's `allow` replaces the setting for that rule. See [Settings](#settings).
 
 The declaration rules and `no-comments` take `ignores`: a list of traits. A comment on a declaration with any of them is ignored, and the rest are reported. Prefix a trait with `!` to match declarations without it: `"!implements"` is a class with no `implements` clause, and `"!static"` an instance member. Leave `ignores` out to report every declaration the rule covers.
 

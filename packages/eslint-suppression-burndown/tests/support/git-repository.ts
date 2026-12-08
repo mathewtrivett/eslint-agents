@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { createGitHistory, type SuppressionHistory } from "../../src/history.js";
@@ -43,13 +43,15 @@ const temporaryDirectory = (): string => {
   return directory;
 };
 
+const isolatedGit = { GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1" };
+
 export function createRepository(): GitRepository {
   const root = temporaryDirectory();
   const run = (args: readonly string[], env: Record<string, string> = {}): string => {
     const result = spawnSync("git", args, {
       cwd: root,
       encoding: "utf8",
-      env: { ...process.env, ...env },
+      env: { ...process.env, ...isolatedGit, ...env },
     });
     if (result.status !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
     return result.stdout.trim();
@@ -57,7 +59,6 @@ export function createRepository(): GitRepository {
   run(["init", "-q", "-b", "main"]);
   run(["config", "user.name", "test"]);
   run(["config", "user.email", "test@example.com"]);
-  run(["config", "commit.gpgsign", "false"]);
   const writeWorking = (counts: Counts, file = DEFAULT_FILE) => {
     const path = join(root, file);
     mkdirSync(dirname(path), { recursive: true });

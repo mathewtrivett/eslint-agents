@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796721214593,
+  "lastUpdate": 1796721246111,
   "repoUrl": "https://github.com/mathewtrivett/eslint-agents",
   "entries": {
     "ESLint suppressions": [
@@ -2719,6 +2719,105 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/mathewtrivett/eslint-agents/commit/98469895b48b12a754afc83ccadaa4441bcae8cc"
         },
         "date": 1796721214075,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "suppressions/@typescript-eslint/no-confusing-void-expression",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-deprecated",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unnecessary-condition",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unnecessary-type-arguments",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-argument",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-assignment",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-call",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-enum-comparison",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-member-access",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/no-unsafe-return",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/prefer-optional-chain",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/@typescript-eslint/require-await",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/vitest/prefer-strict-equal",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "suppressions/vitest/require-mock-type-parameters",
+            "value": 0,
+            "unit": "suppressions"
+          },
+          {
+            "name": "total/suppressions",
+            "value": 0,
+            "unit": "suppressions"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "matt.trivett@gmail.com",
+            "name": "Mathew Trivett",
+            "username": "mathewtrivett"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "da6f7ac12ef11784f544e262e6aa51539664872e",
+          "message": "Run the hook when the agent finishes, on every file git reports as changed",
+          "timestamp": "2026-12-08T09:13:55Z",
+          "tree_id": "51b84d0b857472137ff377f64eef8196dc82d4f9",
+          "url": "https://github.com/mathewtrivett/eslint-agents/commit/da6f7ac12ef11784f544e262e6aa51539664872e"
+        },
+        "date": 1796721245688,
         "tool": "customSmallerIsBetter",
         "benches": [
           {

@@ -17,6 +17,7 @@ export interface Selection {
 
 export const Groupings = {
   Rule: "rule",
+  Plugin: "plugin",
   File: "file",
 } as const;
 
@@ -25,6 +26,19 @@ export type Grouping = (typeof Groupings)[keyof typeof Groupings];
 export type Counts = ReadonlyMap<string, number>;
 
 const PLUGIN_PREFIX_END = "/";
+
+const CORE_PLUGIN = "eslint";
+
+const pluginOf = (rule: string): string => {
+  const end = rule.lastIndexOf(PLUGIN_PREFIX_END);
+  return end === -1 ? CORE_PLUGIN : rule.slice(0, end);
+};
+
+const keyOf: Record<Grouping, (entry: SuppressionEntry) => string> = {
+  [Groupings.Rule]: (entry) => entry.rule,
+  [Groupings.Plugin]: (entry) => pluginOf(entry.rule),
+  [Groupings.File]: (entry) => entry.file,
+};
 
 const isCount = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0;
@@ -72,7 +86,7 @@ export function countSuppressions(
 ): Counts {
   const counts = new Map<string, number>();
   for (const entry of suppressions.filter((each) => isSelected(each, selection))) {
-    const key = entry[grouping];
+    const key = keyOf[grouping](entry);
     counts.set(key, (counts.get(key) ?? 0) + entry.count);
   }
   return counts;

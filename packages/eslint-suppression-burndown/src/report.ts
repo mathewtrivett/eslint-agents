@@ -20,7 +20,7 @@ const SPARKLINE_WIDTH = 20;
 
 const BLOCKS = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"] as const;
 
-const HEADINGS = { rule: "Rule", file: "File" } as const;
+const HEADINGS = { rule: "Rule", plugin: "Plugin", file: "File" } as const;
 
 export function sparkline(values: readonly number[]): string {
   const low = Math.min(...values);
@@ -108,8 +108,15 @@ export interface BenchmarkEntry {
 
 const BENCHMARK_UNIT = "suppressions";
 
-export function benchmarkEntries(counts: Counts): BenchmarkEntry[] {
-  const entries = [...counts]
+export interface BenchmarkOptions {
+  rows: boolean;
+}
+
+export function benchmarkEntries(
+  counts: Counts,
+  options: BenchmarkOptions = { rows: true },
+): BenchmarkEntry[] {
+  const entries = (options.rows ? [...counts] : [])
     .toSorted(([a], [b]) => a.localeCompare(b))
     .map(([name, count]) => ({
       name: `${BENCHMARK_UNIT}/${name}`,
@@ -122,5 +129,5 @@ export function benchmarkEntries(counts: Counts): BenchmarkEntry[] {
   ];
 }
 
-export const formatBenchmark = (counts: Counts): string =>
-  `${JSON.stringify(benchmarkEntries(counts), null, 2)}\n`;
+export const formatBenchmark = (counts: Counts, options?: BenchmarkOptions): string =>
+  `${JSON.stringify(benchmarkEntries(counts, options), null, 2)}\n`;

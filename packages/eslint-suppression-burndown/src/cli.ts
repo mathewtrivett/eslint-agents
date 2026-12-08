@@ -1,6 +1,13 @@
 import { Command, CommanderError, Option } from "@commander-js/extra-typings";
 
-import { compareCounts, type Point, type SortOrder, SortOrders, seriesOf } from "./burndown.js";
+import {
+  compareCounts,
+  type Point,
+  type Row,
+  type SortOrder,
+  SortOrders,
+  seriesOf,
+} from "./burndown.js";
 import type { Revision } from "./git.js";
 import type { SuppressionHistory } from "./history.js";
 import { type Burndown, formatBenchmark, formatJson, formatMarkdown } from "./report.js";
@@ -29,6 +36,10 @@ const NAME = "eslint-suppression-burndown";
 
 const Formats = { Markdown: "markdown", Json: "json", Benchmark: "benchmark" } as const;
 
+const Rows = { All: "all", Changed: "changed", None: "none" } as const;
+
+type Rows = (typeof Rows)[keyof typeof Rows];
+
 const DEFAULT_SUPPRESSIONS_LOCATION = "eslint-suppressions.json";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T.*)?$/;
@@ -43,7 +54,7 @@ interface Options {
   selection: Selection;
   grouping: Grouping;
   order: SortOrder;
-  changedOnly: boolean;
+  rows: Rows;
   location: string;
 }
 
@@ -58,6 +69,11 @@ const collectList = (value: string, previous: readonly string[]): readonly strin
 ];
 
 const NONE: readonly string[] = [];
+
+const groupingOption = () =>
+  new Option("--by <grouping>", "group the counts by rule, by plugin or by file")
+    .choices(Object.values(Groupings))
+    .default(Groupings.Rule);
 
 const createProgram = () =>
   new Command()
@@ -84,17 +100,14 @@ const createProgram = () =>
         .argParser(collect)
         .default(NONE, "every file"),
     )
-    .addOption(
-      new Option("--by <grouping>", "group the counts by rule or by file")
-        .choices(Object.values(Groupings))
-        .default(Groupings.Rule),
-    )
+    .addOption(groupingOption())
     .addOption(
       new Option("--sort <order>", "sort rows by change, biggest drop first, or by count now")
         .choices(Object.values(SortOrders))
         .default(SortOrders.Change),
     )
     .addOption(new Option("--changed", "show only the rows that changed"))
+    .addOption(new Option("--total-only", "show only the total, with no rows"))
     .addOption(
       new Option("--suppressions-location <path>", "the suppressions file").default(
         DEFAULT_SUPPRESSIONS_LOCATION,
@@ -121,18 +134,32 @@ function fromOf(program: Program, value: string | undefined): From {
   return { kind: "date", date: new Date(value).toISOString() };
 }
 
-function readOptions(program: Program): Options {
+function rowsOf(program: Program): Rows {
   const values = program.opts();
-  const changedOnly = values.changed === true;
-  if (values.format === Formats.Benchmark && changedOnly) {
+  if (values.changed === true && values.totalOnly === true) {
+    program.error("--total-only shows no rows, so it takes no --changed.");
+  }
+  if (values.format === Formats.Benchmark && values.changed === true) {
     program.error("--format benchmark gives the counts now, so it takes no --changed.");
   }
+  if (values.totalOnly === true) return Rows.None;
+  return values.changed === true ? Rows.Changed : Rows.All;
+}
+
+const ROW_FILTERS: Record<Rows, (row: Row) => boolean> = {
+  [Rows.All]: () => true,
+  [Rows.Changed]: (row) => row.change !== 0,
+  [Rows.None]: () => false,
+};
+
+function readOptions(program: Program): Options {
+  const values = program.opts();
   return {
     from: fromOf(program, values.from),
     selection: { rules: values.rules, files: values.files },
     grouping: values.by,
     order: values.sort,
-    changedOnly,
+    rows: rowsOf(program),
     location: values.suppressionsLocation,
   };
 }
@@ -209,6 +236,7 @@ function finishedNames(options: Options, context: CommandContext): string[] {
 
 function benchmarkCounts(options: Options, context: CommandContext): Counts {
   const now = currentCounts(options, context);
+  if (options.rows === Rows.None) return now;
   const finished = finishedNames(options, context)
     .filter((name) => !now.has(name))
     .map((name): [string, number] => [name, 0]);
@@ -230,9 +258,7 @@ function burndownOf(options: Options, context: CommandContext): Burndown {
       ...(start.commit === undefined ? {} : { commit: start.commit }),
     },
     to: now.date,
-    comparison: options.changedOnly
-      ? { ...comparison, rows: comparison.rows.filter((row) => row.change !== 0) }
-      : comparison,
+    comparison: { ...comparison, rows: comparison.rows.filter(ROW_FILTERS[options.rows]) },
     series: seriesOf(span.start === undefined ? [now] : [start, ...span.changes, now]),
   };
 }
@@ -258,7 +284,9 @@ export function main(argv: readonly string[], context: CommandContext): CommandO
     const { format } = program.opts();
     const output =
       format === Formats.Benchmark
-        ? formatBenchmark(benchmarkCounts(options, context))
+        ? formatBenchmark(benchmarkCounts(options, context), {
+            rows: options.rows !== Rows.None,
+          })
         : (format === Formats.Json ? formatJson : formatMarkdown)(burndownOf(options, context));
     return { exitCode: 0, stdout: output, stderr: "" };
   } catch (error) {

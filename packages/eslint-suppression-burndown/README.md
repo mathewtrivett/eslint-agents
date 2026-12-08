@@ -1,6 +1,6 @@
 # eslint-suppression-burndown
 
-Shows how a project's [ESLint bulk suppressions](https://eslint.org/docs/latest/use/suppressions) go down over time, by rule or by file. It reads the history of the suppressions file from git, so it needs no setup and shows the whole history from its first run.
+Shows how a project's [ESLint bulk suppressions](https://eslint.org/docs/latest/use/suppressions) go down over time, in total, by rule, by plugin or by file. It reads the history of the suppressions file from git, so it needs no setup and shows the whole history from its first run.
 
 ## Why
 
@@ -53,6 +53,8 @@ npx eslint-suppression-burndown
 | What does this branch change?               | `npx eslint-suppression-burndown --from origin/main --changed` |
 | How many of a new rule are left, and where? | `npx eslint-suppression-burndown --rules curly --by file`      |
 | How is one plugin's adoption going?         | `npx eslint-suppression-burndown --rules @typescript-eslint/`  |
+| Which plugins have the most left?           | `npx eslint-suppression-burndown --by plugin --sort count`     |
+| Just the total, without the table?          | `npx eslint-suppression-burndown --total-only`                 |
 | How is my area doing?                       | `npx eslint-suppression-burndown --files "src/checkout/**"`    |
 | What should I fix next?                     | `npx eslint-suppression-burndown --by file --sort count`       |
 | What are the numbers for a script or chart? | `--format json` or `--format benchmark`                        |
@@ -70,7 +72,8 @@ Requires git and Node `^22.13.0 || >=24`. It does not run ESLint.
 | `--files <glob>`                       | Every file                 | Count only files that match. Repeat for more.                                                                                                        |
 | `--sort <change\|count>`               | `change`                   | Sort rows by change, biggest drop first, or by the count now, biggest first.                                                                         |
 | `--changed`                            |                            | Show only the rows that changed.                                                                                                                     |
-| `--by <rule\|file>`                    | `rule`                     | Group the counts by rule or by file.                                                                                                                 |
+| `--total-only`                         |                            | Show only the total, with no rows. With `benchmark`, write only the total entry.                                                                     |
+| `--by <rule\|plugin\|file>`            | `rule`                     | Group the counts by rule, by plugin or by file. Core rules are grouped under `eslint`.                                                               |
 | `--suppressions-location <path>`       | `eslint-suppressions.json` | The suppressions file, as in ESLint's own flag.                                                                                                      |
 | `--format <markdown\|json\|benchmark>` | `markdown`                 | JSON gives the same numbers, with the trend line as the commits that changed the file. `benchmark` gives the counts now for github-action-benchmark. |
 
@@ -170,9 +173,19 @@ To post it as a comment, pass the output to any action that writes pull request 
 ]
 ```
 
-With `--by file`, there is one entry per file. `--rules` and `--files` narrow it as before.
+Choose how much to chart with the same options as the report:
 
-A rule or file that the latest change to the suppressions file removed gets a value of 0, so its chart ends at 0 rather than at its last count. It keeps getting 0 until the file changes again, then it is left out and its chart stops. That reads the file's history, so the checkout needs it all.
+| Charts                              | Command                                                                          |
+| ----------------------------------- | -------------------------------------------------------------------------------- |
+| The total only                      | `npx eslint-suppression-burndown --format benchmark --total-only`                |
+| One per plugin, and the total       | `npx eslint-suppression-burndown --format benchmark --by plugin`                 |
+| One per rule, and the total         | `npx eslint-suppression-burndown --format benchmark`                             |
+| One per file, and the total         | `npx eslint-suppression-burndown --format benchmark --by file`                   |
+| One plugin's rules, and their total | `npx eslint-suppression-burndown --format benchmark --rules @typescript-eslint/` |
+
+`--rules` and `--files` narrow any of them, and the total counts only what they select.
+
+A rule, plugin or file that the latest change to the suppressions file removed gets a value of 0, so its chart ends at 0 rather than at its last count. It keeps getting 0 until the file changes again, then it is left out and its chart stops. That reads the file's history, so the checkout needs it all.
 
 What the charts show as the suppressions change:
 

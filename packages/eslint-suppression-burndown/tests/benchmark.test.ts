@@ -139,4 +139,15 @@ describe("--format benchmark", () => {
       { name: "total/suppressions", unit: "suppressions", value: 8 },
     ]);
   });
+
+  it("writes only the total with --total-only", () => {
+    expect(benchmark(threeMonths(), "--total-only")).toStrictEqual({ "total/suppressions": 8 });
+  });
+
+  it("writes one entry per plugin with --by plugin", () => {
+    expect(benchmark(threeMonths(), "--by", "plugin")).toStrictEqual({
+      "suppressions/eslint": 8,
+      "total/suppressions": 8,
+    });
+  });
 });

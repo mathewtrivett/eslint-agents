@@ -149,6 +149,15 @@ describe("the trend", () => {
     expect(burndown.comparison.total).toStrictEqual({ before: 13, after: 9, change: -4 });
   });
 
+  it("shows only the total with --total-only", () => {
+    const burndown = json(threeMonths(), "--total-only");
+    expect(burndown.comparison).toStrictEqual({
+      rows: [],
+      total: { before: 20, after: 8, change: -12 },
+    });
+    expect(run(threeMonths(), "--total-only").stdout).not.toContain("| Rule |");
+  });
+
   it("sorts by the count now with --sort count", () => {
     const burndown = json(threeMonths(), "--sort", "count", "--by", "file");
     expect(burndown.comparison.rows.map((row) => row.name)).toStrictEqual([
@@ -198,10 +207,11 @@ describe("--from a revision", () => {
 describe("errors", () => {
   it.each([
     [["--from", "2026-13-45"], /looks like a date but is not one/],
-    [["--by", "folder"], /Allowed choices are rule, file/],
+    [["--by", "folder"], /Allowed choices are rule, plugin, file/],
     [["--sort", "name"], /Allowed choices are change, count/],
     [["--format", "csv"], /Allowed choices are markdown, json, benchmark/],
     [["--format", "benchmark", "--changed"], /takes no --changed/],
+    [["--total-only", "--changed"], /--total-only shows no rows/],
     [["--unknown"], /unknown option/],
     [["extra"], /too many arguments/],
   ])("rejects %j", (argv, message) => {

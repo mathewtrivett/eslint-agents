@@ -47,6 +47,22 @@ describe("countSuppressions", () => {
     });
   });
 
+  it("adds up the counts of each plugin, with core rules under eslint", () => {
+    expect(Object.fromEntries(countSuppressions(suppressions, everything, "plugin"))).toStrictEqual(
+      { "agent-comments": 5, eslint: 1 },
+    );
+  });
+
+  it("keeps a scoped plugin's scope in its name", () => {
+    const scoped = parseSuppressions(
+      JSON.stringify({ "a.ts": { "@typescript-eslint/no-explicit-any": { count: 2 } } }),
+      "s.json",
+    );
+    expect(Object.fromEntries(countSuppressions(scoped, everything, "plugin"))).toStrictEqual({
+      "@typescript-eslint": 2,
+    });
+  });
+
   it("counts only the rules named, or the rules of a plugin prefix", () => {
     const counts = countSuppressions(
       suppressions,

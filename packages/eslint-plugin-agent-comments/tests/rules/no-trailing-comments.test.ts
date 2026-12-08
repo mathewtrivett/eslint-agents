@@ -8,6 +8,11 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     "const a = /* @__PURE__ */ make();",
     "/** Doc. */ export function f() {}",
     { code: "const a = 1; // seconds", options: [{ commentTypes: ["block", "jsdoc"] }] },
+    {
+      code: "const el = (\n  <div>\n    {/* Header */}\n    <h1 />\n    {/*\n      many lines\n    */}\n  </div>\n);",
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      filename: "component.tsx",
+    },
   ],
   invalid: [
     {
@@ -26,20 +31,6 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
     },
     {
       code: "const A = () => (\n  <p>\n    <b>x</b>\n    {/* c */} <i>y</i>\n  </p>\n);",
-      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
-      filename: "component.tsx",
-      output: null,
-      errors: [{ messageId: "comment", suggestions: [] }],
-    },
-    {
-      code: 'const A = () => (\n  <div>\n    {/* @ts-expect-error legacy */}\n    {/* note */}\n    <Foo a="s" />\n  </div>\n);',
-      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
-      filename: "component.tsx",
-      output: null,
-      errors: [{ messageId: "comment", suggestions: [] }],
-    },
-    {
-      code: "const A = () => (\n  <div>\n    {/* eslint-disable-next-line no-restricted-syntax */}\n\n    {/* note */}\n    <Foo />\n  </div>\n);",
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       filename: "component.tsx",
       output: null,
@@ -151,20 +142,6 @@ ruleTester.run("no-trailing-comments", noTrailingComments, {
       output: null,
       errors: [
         { messageId: "comment", suggestions: [{ messageId: "remove", output: "const x =  (y);" }] },
-      ],
-    },
-    {
-      code: "const el = (\n  <div>\n    {/* c */}\n    <span />\n  </div>\n);",
-      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
-      filename: "component.tsx",
-      output: null,
-      errors: [
-        {
-          messageId: "comment",
-          suggestions: [
-            { messageId: "remove", output: "const el = (\n  <div>\n    <span />\n  </div>\n);" },
-          ],
-        },
       ],
     },
     {

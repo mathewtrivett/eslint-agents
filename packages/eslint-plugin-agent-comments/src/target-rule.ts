@@ -1,5 +1,6 @@
 import type { JSONSchema4 } from "@typescript-eslint/utils/json-schema";
 
+import { allowedCommentsOf, allowSchema } from "./allow.js";
 import type { Target, Trait } from "./classification.js";
 import { classificationsOf } from "./classifier.js";
 import { ALL_COMMENT_TYPES, commentTypeOf, commentTypesSchema } from "./comment-types.js";
@@ -26,6 +27,7 @@ export interface TargetRuleDefinition {
 const schemaFor = (traits: readonly Trait[]): JSONSchema4 => ({
   type: "object",
   properties: {
+    allow: allowSchema,
     commentTypes: commentTypesSchema,
     message: messageSchema,
     ...(traits.length === 0
@@ -59,6 +61,7 @@ export function createTargetRule(definition: TargetRuleDefinition) {
       const reportComment = createCommentReporter(context);
       return {
         "Program:exit"() {
+          const allowed = allowedCommentsOf(context.sourceCode, context.settings, options.allow);
           for (const [comment, classification] of classificationsOf(
             context.sourceCode,
             context.settings,
@@ -66,6 +69,7 @@ export function createTargetRule(definition: TargetRuleDefinition) {
             if (
               classification.target === definition.target &&
               commentTypes.has(commentTypeOf(comment)) &&
+              !allowed.has(comment) &&
               !isIgnored(classification, ignores)
             ) {
               reportComment({ comment, message: options.message, fixable });

@@ -49,12 +49,33 @@ export const NEXT_LINE_DIRECTIVES: readonly string[] = [
 export const LINE_COUNT_DIRECTIVE = /^(?:istanbul|c8|v8) ignore next (\d+)/;
 
 export interface ResolvedSettings {
+  allow: readonly RegExp[];
   directives: readonly RegExp[];
   nextLineDirectives: readonly RegExp[];
 }
 
-const compile = (sources: readonly string[], flags = ""): RegExp[] =>
-  sources.map((source) => new RegExp(`^(?:${source})`, flags));
+interface CompileOptions {
+  from: string;
+  anchored?: boolean;
+  unicode?: boolean;
+  flags?: string;
+}
+
+export const compilePatterns = (
+  sources: readonly string[],
+  { from, anchored = false, unicode = true, flags = "" }: CompileOptions,
+): RegExp[] =>
+  sources.map((source) => {
+    try {
+      return new RegExp(anchored ? `^(?:${source})` : source, unicode ? `u${flags}` : flags);
+    } catch (cause) {
+      const reason = cause instanceof Error ? `: ${cause.message}` : "";
+      const message = `${from} has an invalid regular expression ${JSON.stringify(source)}${reason}`;
+      throw new Error(message, { cause });
+    }
+  });
+
+const SETTINGS = `settings["${PLUGIN_NAMESPACE}"]`;
 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
@@ -63,13 +84,27 @@ export const readSettings = memoize(
   (settings: TSESLint.SharedConfigurationSettings): ResolvedSettings => {
     const raw: unknown = settings[PLUGIN_NAMESPACE];
     const own: Record<string, unknown> = typeof raw === "object" && raw !== null ? { ...raw } : {};
-    const extraDirectives = isStringArray(own.directives) ? own.directives : [];
+    const extraDirectives = compilePatterns(isStringArray(own.directives) ? own.directives : [], {
+      from: `${SETTINGS}.directives`,
+      anchored: true,
+      unicode: false,
+    });
+    const builtIn = (sources: readonly string[], flags = ""): RegExp[] =>
+      compilePatterns(sources, {
+        from: "agent-comments' built-in directives",
+        anchored: true,
+        flags,
+      });
     return {
+      allow: compilePatterns(isStringArray(own.allow) ? own.allow : [], {
+        from: `${SETTINGS}.allow`,
+      }),
       directives: [
-        ...compile([...DEFAULT_DIRECTIVES, ...extraDirectives]),
-        ...compile(CASE_INSENSITIVE_DIRECTIVES, "i"),
+        ...builtIn(DEFAULT_DIRECTIVES),
+        ...extraDirectives,
+        ...builtIn(CASE_INSENSITIVE_DIRECTIVES, "i"),
       ],
-      nextLineDirectives: compile([...NEXT_LINE_DIRECTIVES, ...extraDirectives]),
+      nextLineDirectives: [...builtIn(NEXT_LINE_DIRECTIVES), ...extraDirectives],
     };
   },
 );

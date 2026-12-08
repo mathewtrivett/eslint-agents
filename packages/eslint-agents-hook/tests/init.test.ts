@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { createFixtureProject } from "./fixture-project.js";
 import {
   claudeHandler,
-  claudeHook,
+  claudeHooks,
   geminiHook,
   init,
   installedPackage,
@@ -26,7 +26,7 @@ describe("init", () => {
       stderr: "",
     });
     await expect(readSettings(project, ".claude/settings.json")).resolves.toStrictEqual({
-      hooks: { PostToolUse: [claudeHook] },
+      hooks: claudeHooks(),
     });
   });
 
@@ -61,23 +61,14 @@ describe("init", () => {
     await init(projectDir, ["--harness", "claude"]);
 
     await expect(readSettings(projectDir, ".claude/settings.json")).resolves.toStrictEqual({
-      hooks: {
-        PostToolUse: [
-          {
-            ...claudeHook,
-            hooks: [
-              {
-                ...claudeHandler,
-                args: [
-                  "${CLAUDE_PROJECT_DIR}/../../node_modules/eslint-agents-hook/dist/bin.js",
-                  "--harness",
-                  "claude",
-                ],
-              },
-            ],
-          },
+      hooks: claudeHooks({
+        ...claudeHandler,
+        args: [
+          "${CLAUDE_PROJECT_DIR}/../../node_modules/eslint-agents-hook/dist/bin.js",
+          "--harness",
+          "claude",
         ],
-      },
+      }),
     });
   });
 
@@ -108,29 +99,20 @@ describe("init", () => {
     ]);
 
     await expect(readSettings(project, ".claude/settings.json")).resolves.toStrictEqual({
-      hooks: {
-        PostToolUse: [
-          {
-            ...claudeHook,
-            hooks: [
-              {
-                ...claudeHandler,
-                args: [
-                  ...claudeHandler.args,
-                  "--only",
-                  "no-var",
-                  "--max-messages",
-                  "5",
-                  "--config",
-                  "lint/agents.config.js",
-                  "--suppressions-location",
-                  "lint/suppressions.json",
-                ],
-              },
-            ],
-          },
+      hooks: claudeHooks({
+        ...claudeHandler,
+        args: [
+          ...claudeHandler.args,
+          "--only",
+          "no-var",
+          "--max-messages",
+          "5",
+          "--config",
+          "lint/agents.config.js",
+          "--suppressions-location",
+          "lint/suppressions.json",
         ],
-      },
+      }),
     });
   });
 
@@ -159,7 +141,7 @@ describe("init", () => {
 
     expect(outcome.stdout).toBe(".claude/settings.json now runs eslint-agents-hook.\n");
     await expect(readSettings(project, ".claude/settings.json")).resolves.toStrictEqual({
-      hooks: { PostToolUse: [claudeHook] },
+      hooks: claudeHooks(),
     });
   });
 
@@ -178,7 +160,7 @@ describe("init", () => {
 
     const outcome = await init(project, ["--harness", "claude", "--dry-run"]);
 
-    const expected = JSON.stringify({ hooks: { PostToolUse: [claudeHook] } }, null, 2);
+    const expected = JSON.stringify({ hooks: claudeHooks() }, null, 2);
     expect(outcome).toStrictEqual({
       exitCode: 0,
       stdout: `.claude/settings.json\n${expected}\n\n`,

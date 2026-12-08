@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 
-import type { HookInstallation } from "../harness.js";
+import type { HookEventInstallation, HookInstallation } from "../harness.js";
 import { isList, isRecord } from "../json.js";
 import { packageName } from "../package-name.js";
 import { fail, type Result, succeed } from "../result.js";
@@ -31,22 +31,19 @@ function argumentsAfterBin(entry: unknown, binPath: string): readonly string[] |
 const handlersOf = (group: unknown): readonly unknown[] =>
   isRecord(group) && Array.isArray(group.hooks) ? group.hooks : [];
 
-export function mergeHook(
-  settings: unknown,
-  installation: HookInstallation,
+type Status = MergedSettings["status"];
+
+function mergeEvent(
+  current: Readonly<Record<string, unknown>>,
+  event: HookEventInstallation,
+  handler: Readonly<Record<string, unknown>>,
   binPath: string,
-  hookArguments: readonly string[],
 ): Result<MergedSettings> {
-  const current = settings ?? {};
-  if (!isRecord(current)) return fail("the file is not a JSON object");
   const hooks = current.hooks ?? {};
   if (!isRecord(hooks)) return fail('"hooks" is not an object');
-  const groups = hooks[installation.event] ?? [];
-  if (!isList(groups)) {
-    return fail(`"hooks.${installation.event}" is not an array`);
-  }
+  const groups = hooks[event.event] ?? [];
+  if (!isList(groups)) return fail(`"hooks.${event.event}" is not an array`);
 
-  const handler = installation.handler(binPath, hookArguments);
   const wanted = argumentsAfterBin(handler, binPath);
   const installed = groups
     .flatMap(handlersOf)
@@ -57,9 +54,39 @@ export function mergeHook(
   }
   if (installed.length > 0) return succeed({ status: "differs", settings: current });
 
-  const group = { matcher: installation.matcher, hooks: [handler] };
+  const group = {
+    ...(event.matcher === undefined ? {} : { matcher: event.matcher }),
+    hooks: [handler],
+  };
   return succeed({
     status: "added",
-    settings: { ...current, hooks: { ...hooks, [installation.event]: [...groups, group] } },
+    settings: { ...current, hooks: { ...hooks, [event.event]: [...groups, group] } },
   });
+}
+
+const combined = (statuses: readonly Status[]): Status => {
+  if (statuses.includes("differs")) return "differs";
+  return statuses.includes("added") ? "added" : "present";
+};
+
+export function mergeHook(
+  settings: unknown,
+  installation: HookInstallation,
+  binPath: string,
+  hookArguments: readonly string[],
+): Result<MergedSettings> {
+  const original = settings ?? {};
+  if (!isRecord(original)) return fail("the file is not a JSON object");
+  const handler = installation.handler(binPath, hookArguments);
+
+  let current = original;
+  const statuses: Status[] = [];
+  for (const event of installation.events) {
+    const merged = mergeEvent(current, event, handler, binPath);
+    if (!merged.ok) return merged;
+    statuses.push(merged.value.status);
+    current = merged.value.settings;
+  }
+  const status = combined(statuses);
+  return succeed({ status, settings: status === "added" ? current : original });
 }

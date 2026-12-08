@@ -24,6 +24,13 @@ export const claudeHandler = {
 
 export const claudeHook = { matcher: "Edit|Write", hooks: [claudeHandler] };
 
+export const claudeStopHook = { hooks: [claudeHandler] };
+
+export const claudeHooks = (handler: Readonly<Record<string, unknown>> = claudeHandler) => ({
+  PostToolUse: [{ ...claudeHook, hooks: [handler] }],
+  Stop: [{ hooks: [handler] }],
+});
+
 export const geminiHook = {
   matcher: "write_file|replace",
   hooks: [

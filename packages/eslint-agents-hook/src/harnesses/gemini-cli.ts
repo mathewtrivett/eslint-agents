@@ -17,8 +17,7 @@ export const geminiCli: Harness = {
   },
   installation: {
     settingsPath: posix.join(".gemini", "settings.json"),
-    event: hookEventName,
-    matcher: "write_file|replace",
+    events: [{ event: hookEventName, matcher: "write_file|replace" }],
     handler: (binPath, hookArguments) => ({
       name: packageName,
       type: "command",

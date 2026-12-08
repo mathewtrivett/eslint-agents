@@ -1,6 +1,6 @@
 # eslint-agents-hook
 
-A hook for coding agents. After the agent edits a file, it lints that file with the project's ESLint config and feeds the errors back to the agent.
+A hook for coding agents. After the agent edits a file, it lints that file with the project's ESLint config and feeds the errors back to the agent. When the agent finishes, it lints every file the agent changed, including files changed by shell commands and scripts, and sends the agent back to fix any errors.
 
 ## Quick start
 
@@ -38,6 +38,8 @@ The hook exits 0 and writes the errors to stdout as one JSON object, in the fiel
 
 - Codex: `{"decision": "block", "reason": "<errors>"}`, with the errors after the line `The patch was applied. ESLint reports these errors in the files it changed:`. The [hooks reference](https://learn.chatgpt.com/codex/hooks) says that for `PostToolUse`, Codex "replaces the tool result with that feedback", so the reason says the patch was applied. In our runs with Codex CLI 0.174.0, the model saw the reason under "Script failed", checked the file, and fixed the error without applying the patch again.
 
+In Claude Code and Codex, `init` also adds the hook on the `Stop` event. See [When the agent finishes](#when-the-agent-finishes).
+
 Cursor is not supported yet. Any other `--harness` exits with an error.
 
 ### Codex
@@ -56,7 +58,7 @@ Codex runs a project's `.codex/hooks.json` only once the project is trusted and 
 npx eslint-agents-hook init --harness claude --harness gemini
 ```
 
-With no `--harness`, it sets up every supported harness. It keeps the settings and hooks already in the file. When the file already has an `eslint-agents-hook` hook, it leaves that hook as it is, so a second run changes nothing. When that hook runs with other options, `init` says so and leaves it unchanged. `--dry-run` prints the resulting JSON and writes nothing.
+With no `--harness`, it sets up every supported harness. It keeps the settings and hooks already in the file. When the file already has an `eslint-agents-hook` hook, it leaves that hook as it is, so a second run changes nothing. A project set up before the `Stop` hook existed gets it by running `init` again. When that hook runs with other options, `init` says so and leaves it unchanged. `--dry-run` prints the resulting JSON and writes nothing.
 
 `init` takes the hook's options and writes them into the hook's command, so the settings file needs no editing:
 
@@ -81,6 +83,21 @@ src/shipping.js:1 no-var Unexpected var, use let or const instead.
 A parse error has no rule, so it is reported with the rule `eslint`, and `--only` leaves it out. The paths are relative to the project directory. After 20 lines it adds `+N more`. When there are no errors, it exits 0 with no output.
 
 On ESLint 10.1 and later, it applies the project's suppressions file, `eslint-suppressions.json` or the file passed with `--suppressions-location`, so suppressed errors are not reported. Below ESLint 10.1 the Node API cannot apply suppressions, so suppressed errors are reported.
+
+## When the agent finishes
+
+Agents don't only edit files through their edit tools. They also run scripts, codemods and shell commands that write files, and the hook after an edit never sees those changes. So in Claude Code and Codex, `init` also runs the hook on `Stop`, when the agent is about to finish its turn.
+
+At `Stop`, the hook asks git which files in the project directory have changed: modified, staged or untracked, compared with `HEAD`. It lints those it can, in the same way as after an edit, with the same options. If there are errors, it blocks the stop with them, and the agent carries on to fix them:
+
+```text
+Before you finish, fix these ESLint errors in the files you changed:
+src/shipping.js:1 no-var Unexpected var, use let or const instead.
+```
+
+It sends the agent back once per turn. When the agent is already continuing because of a `Stop` hook (`stop_hook_active` in the event), the hook lets it finish. It keeps no state of its own: git knows what changed, and the harness knows whether the agent has already been sent back.
+
+Git can't tell who changed a file, so changes made before the session are linted too. Outside a git repository, the hook does nothing at `Stop`.
 
 ## Options
 

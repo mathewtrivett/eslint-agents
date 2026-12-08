@@ -138,6 +138,19 @@ ruleTester.run("allow on no-comments", noComments, {
   ],
 });
 
+describe("the unicode flag", () => {
+  it("compiles allow patterns with it", () => {
+    expect(() => readSettings({ "agent-comments": { allow: ["jscpd\\:ignore"] } })).toThrow(
+      /allow has an invalid regular expression/,
+    );
+  });
+
+  it("compiles directives without it, as before", () => {
+    const { directives } = readSettings({ "agent-comments": { directives: ["jscpd\\:ignore"] } });
+    expect(directives.some((pattern) => pattern.test("jscpd:ignore-start"))).toBe(true);
+  });
+});
+
 describe("allow patterns that do not compile", () => {
   it("names the allow setting and the pattern", () => {
     expect(() => readSettings({ "agent-comments": { allow: ["TODO("] } })).toThrow(

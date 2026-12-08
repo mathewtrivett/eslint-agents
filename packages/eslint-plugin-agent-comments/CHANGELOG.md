@@ -1,5 +1,19 @@
 # eslint-plugin-agent-comments
 
+## 0.4.0
+
+### Minor Changes
+
+- 7d678d5: Add `allow`, for comments a team keeps by convention, such as TODOs that cite a ticket. Every rule takes an `allow` option, and the `allow` setting applies to every rule that does not set its own. Each entry is a regular expression searched for anywhere in a comment's text: start it with `^` to match only at the start. A `//` comment that matches also keeps the `//` lines directly below it that start in the same column. With neither, nothing is allowed. A rule's `allow` replaces the setting, so `[]` stops one rule using it.
+
+  Unlike `directives`, which are for markers tools read, the comment below an allowed comment is reported and fixed as usual. `allow` patterns are compiled with the `u` flag. `directives` entries are compiled as before and still match only at the start of a comment's text. A pattern in either that does not compile throws an error naming the setting or option it is in.
+
+- 9a952ef: A JSX comment on its own line, such as `{/* Header */}`, is now a statement comment that `no-statement-comments` reports, not a trailing comment: the braces around it no longer count as code on the line. A JSX comment next to an element on the same line is still a trailing comment.
+
+  Jest and Vitest environment pragmas (`@jest-environment`, `@jest-environment-options` and `@vitest-environment`) are now directives, so no rule reports them.
+
+  The README now describes how JSX comments are matched, lists the environment pragmas among the directives, and names Codex among the agents `eslint-agents-hook` works with.
+
 ## 0.3.3
 
 ### Patch Changes

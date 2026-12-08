@@ -1,5 +1,13 @@
 # eslint-config-agents
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [7d678d5]
+- Updated dependencies [9a952ef]
+  - eslint-plugin-agent-comments@0.4.0
+
 ## 0.1.0
 
 ### Minor Changes

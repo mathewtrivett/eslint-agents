@@ -54,8 +54,27 @@ export interface ResolvedSettings {
   nextLineDirectives: readonly RegExp[];
 }
 
-export const compilePatterns = (sources: readonly string[], flags = ""): RegExp[] =>
-  sources.map((source) => new RegExp(`^(?:${source})`, flags));
+interface CompileOptions {
+  from: string;
+  anchored?: boolean;
+  flags?: string;
+}
+
+export const compilePatterns = (
+  sources: readonly string[],
+  { from, anchored = false, flags = "" }: CompileOptions,
+): RegExp[] =>
+  sources.map((source) => {
+    try {
+      return new RegExp(anchored ? `^(?:${source})` : source, `u${flags}`);
+    } catch (cause) {
+      const reason = cause instanceof Error ? `: ${cause.message}` : "";
+      const message = `${from} has an invalid regular expression ${JSON.stringify(source)}${reason}`;
+      throw new Error(message, { cause });
+    }
+  });
+
+const SETTINGS = `settings["${PLUGIN_NAMESPACE}"]`;
 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
@@ -66,12 +85,24 @@ export const readSettings = memoize(
     const own: Record<string, unknown> = typeof raw === "object" && raw !== null ? { ...raw } : {};
     const extraDirectives = isStringArray(own.directives) ? own.directives : [];
     return {
-      allow: compilePatterns(isStringArray(own.allow) ? own.allow : []),
+      allow: compilePatterns(isStringArray(own.allow) ? own.allow : [], {
+        from: `${SETTINGS}.allow`,
+      }),
       directives: [
-        ...compilePatterns([...DEFAULT_DIRECTIVES, ...extraDirectives]),
-        ...compilePatterns(CASE_INSENSITIVE_DIRECTIVES, "i"),
+        ...compilePatterns([...DEFAULT_DIRECTIVES, ...extraDirectives], {
+          from: `${SETTINGS}.directives`,
+          anchored: true,
+        }),
+        ...compilePatterns(CASE_INSENSITIVE_DIRECTIVES, {
+          from: "agent-comments' built-in directives",
+          anchored: true,
+          flags: "i",
+        }),
       ],
-      nextLineDirectives: compilePatterns([...NEXT_LINE_DIRECTIVES, ...extraDirectives]),
+      nextLineDirectives: compilePatterns([...NEXT_LINE_DIRECTIVES, ...extraDirectives], {
+        from: `${SETTINGS}.directives`,
+        anchored: true,
+      }),
     };
   },
 );

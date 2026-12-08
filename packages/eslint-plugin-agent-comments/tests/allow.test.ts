@@ -1,12 +1,17 @@
+import { Linter } from "eslint";
 import { ruleTester } from "eslint-agents-kit/testing";
+import { describe, expect, it } from "vitest";
 
+import agentComments from "../src/index.js";
 import { noComments } from "../src/rules/no-comments.js";
 import { noFunctionComments } from "../src/rules/no-function-comments.js";
 import { noStatementComments } from "../src/rules/no-statement-comments.js";
 import { noTrailingComments } from "../src/rules/no-trailing-comments.js";
+import { readSettings } from "../src/settings.js";
 
-const TICKETED_TODO = "TODO\\([A-Z]+-\\d+\\)";
-const TICKET = "[A-Z]+-\\d+:";
+const TICKETED_TODO = "^TODO\\([A-Z]+-\\d+\\)";
+const TICKET = "^[A-Z]+-\\d+:";
+const MENTIONS_TICKET = "\\b[A-Z]+-\\d+\\b";
 const settings = { "agent-comments": { allow: [TICKETED_TODO] } };
 
 const removed = (line: number, output: string) => ({
@@ -33,7 +38,11 @@ ruleTester.run("allow on no-statement-comments", noStatementComments, {
     },
     {
       code: "function f() {\n  // the gateway rounds down, see PAY-412\n  return 1;\n}",
-      options: [{ allow: ["[\\s\\S]*\\b[A-Z]+-\\d+\\b"] }],
+      options: [{ allow: [MENTIONS_TICKET] }],
+    },
+    {
+      code: "function f() {\n  /* the gateway rounds down,\n     see PAY-412 */\n  return 1;\n}",
+      options: [{ allow: [MENTIONS_TICKET] }],
     },
   ],
   invalid: [
@@ -90,7 +99,13 @@ ruleTester.run("allow on no-trailing-comments", noTrailingComments, {
 });
 
 ruleTester.run("allow on no-function-comments", noFunctionComments, {
-  valid: [{ code: "/**\n * TODO(PAY-123) split this up\n */\nfunction f() {}", settings }],
+  valid: [
+    { code: "/**\n * TODO(PAY-123) split this up\n */\nfunction f() {}", settings },
+    {
+      code: "/**\n * Adds one.\n * @deprecated Use `g`.\n */\nfunction f() {}",
+      options: [{ allow: ["@deprecated\\b"] }],
+    },
+  ],
   invalid: [
     {
       code: "/**\n * Adds one.\n */\nfunction f() {}",
@@ -105,13 +120,13 @@ ruleTester.run("allow on no-function-comments", noFunctionComments, {
 ruleTester.run("allow on no-comments", noComments, {
   valid: [
     { code: "// TODO(PAY-123) drop this\nconst a = 1;", settings },
-    { code: "// Arrange\nconst a = 1;", options: [{ allow: ["(?:Arrange|Act|Assert)$"] }] },
+    { code: "// Arrange\nconst a = 1;", options: [{ allow: ["^(?:Arrange|Act|Assert)$"] }] },
   ],
   invalid: [
     {
       code: "// TODO(PAY-123) drop this\nconst a = 1;",
       settings,
-      options: [{ allow: ["(?:Arrange|Act|Assert)$"] }],
+      options: [{ allow: ["^(?:Arrange|Act|Assert)$"] }],
       errors: [
         {
           messageId: "comment",
@@ -121,4 +136,28 @@ ruleTester.run("allow on no-comments", noComments, {
       ],
     },
   ],
+});
+
+describe("allow patterns that do not compile", () => {
+  it("names the allow setting and the pattern", () => {
+    expect(() => readSettings({ "agent-comments": { allow: ["TODO("] } })).toThrow(
+      /^settings\["agent-comments"\]\.allow has an invalid regular expression "TODO\("/,
+    );
+  });
+
+  it("names the directives setting and the pattern", () => {
+    expect(() => readSettings({ "agent-comments": { directives: ["[a-"] } })).toThrow(
+      /^settings\["agent-comments"\]\.directives has an invalid regular expression "\[a-"/,
+    );
+  });
+
+  it("names the allow option and the pattern", () => {
+    const linter = new Linter();
+    expect(() =>
+      linter.verify("// a\nconst a = 1;", {
+        plugins: { "agent-comments": agentComments },
+        rules: { "agent-comments/no-comments": ["error", { allow: ["\\p{Nope}"] }] },
+      }),
+    ).toThrow(/The `allow` option has an invalid regular expression "\\\\p\{Nope\}"/);
+  });
 });

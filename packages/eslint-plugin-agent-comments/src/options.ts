@@ -3,7 +3,7 @@ import type { IgnoredTrait } from "./traits.js";
 
 /** The options every rule but `no-comments` takes. Each rule accepts only the traits its declarations have. */
 export interface TargetRuleOptions {
-  /** Regular expressions for comments to keep, such as `"Spec:"`. Each is matched against the start of a comment's text, after any leading `*` and whitespace, and a matching `//` comment keeps the `//` lines directly below it that start in the same column. Replaces the `allow` setting for this rule: `[]` allows nothing. */
+  /** Regular expressions for comments to keep, such as `"^Spec:"`. Each is searched for anywhere in a comment's text, after any leading `*` and whitespace, so start one with `^` to match only at the start. A matching `//` comment keeps the `//` lines directly below it that start in the same column. Replaces the `allow` setting for this rule: `[]` allows nothing. */
   allow?: string[];
   /** The comment types to report: `line` (`//`), `block` (`/* *\/`) and `jsdoc` (`/** *\/`). Defaults to all three. */
   commentTypes?: CommentType[];
@@ -18,7 +18,7 @@ export type NoCommentsContext = string | { context: string; message?: string };
 
 /** The options of `no-comments`. */
 export interface NoCommentsOptions {
-  /** Regular expressions for comments to keep, such as `"Spec:"`. Each is matched against the start of a comment's text, after any leading `*` and whitespace, and a matching `//` comment keeps the `//` lines directly below it that start in the same column. Replaces the `allow` setting for this rule: `[]` allows nothing. */
+  /** Regular expressions for comments to keep, such as `"^Spec:"`. Each is searched for anywhere in a comment's text, after any leading `*` and whitespace, so start one with `^` to match only at the start. A matching `//` comment keeps the `//` lines directly below it that start in the same column. Replaces the `allow` setting for this rule: `[]` allows nothing. */
   allow?: string[];
   /** Selectors for the nodes whose comments to report. With none, every comment in the file is reported. */
   contexts?: NoCommentsContext[];
@@ -32,7 +32,7 @@ export interface NoCommentsOptions {
 
 /** The plugin's shared settings, read from `settings["agent-comments"]`. */
 export interface AgentCommentsSettings {
-  /** Regular expressions for comments to keep, such as `"Spec:"`, for every rule that does not set its own `allow`. Each is matched against the start of a comment's text, after any leading `*` and whitespace, and a matching `//` comment keeps the `//` lines directly below it that start in the same column. Unlike `directives`, a rule's `allow` replaces it, and the comment below an allowed comment is fixed as usual. */
+  /** Regular expressions for comments to keep, such as `"^Spec:"`, for every rule that does not set its own `allow`. Each is searched for anywhere in a comment's text, after any leading `*` and whitespace, so start one with `^` to match only at the start. A matching `//` comment keeps the `//` lines directly below it that start in the same column. Unlike `directives`, a rule's `allow` replaces it, and the comment below an allowed comment is fixed as usual. */
   allow?: string[];
   /** Regular expressions for further directive comments, added to the built-in list. Each is matched against the start of a comment's text, after any leading `*` and whitespace. */
   directives?: string[];

@@ -10,7 +10,7 @@ export const allowSchema: JSONSchema4 = {
   type: "array",
   items: { type: "string", minLength: 1 },
   description:
-    "Regular expressions for comments to keep, each matched against the start of a comment's text. Replaces the `allow` setting for this rule.",
+    "Regular expressions for comments to keep, each searched for anywhere in a comment's text: start one with `^` to match only at the start. Replaces the `allow` setting for this rule.",
 };
 
 const continues = (
@@ -50,5 +50,7 @@ export const allowedCommentsOf = (
   allow: readonly string[] | undefined,
 ): ReadonlySet<TSESTree.Comment> =>
   allowedComments(sourceCode)(
-    allow === undefined ? readSettings(settings).allow : compilePatterns(allow),
+    allow === undefined
+      ? readSettings(settings).allow
+      : compilePatterns(allow, { from: "The `allow` option" }),
   );

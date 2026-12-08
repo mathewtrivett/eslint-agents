@@ -286,6 +286,38 @@ A test's name says what it checks:
 }
 ```
 
+### Keep comments that cite a ticket
+
+Keep TODOs that name a ticket in every rule with the `allow` setting, and let comments in function bodies give a reason when they start with a ticket ID. A rule that sets its own `allow` uses it instead of the setting: `no-statement-comments` lists `ticketedTodo` again to keep it, and `no-trailing-comments` passes `[]` so it keeps nothing. Rules that don't set `allow` use the setting, so you only need `[]` to stop one rule using it:
+
+```js
+const ticketedTodo = "^TODO\\([A-Z]+-\\d+\\)";
+
+{
+  files: ["src/**/*.ts"],
+  extends: [agentComments.configs.recommended],
+  settings: { "agent-comments": { allow: [ticketedTodo] } },
+  rules: {
+    "agent-comments/no-statement-comments": ["error", { allow: [ticketedTodo, "^[A-Z]+-\\d+:"] }],
+    "agent-comments/no-trailing-comments": ["error", { allow: [] }],
+  },
+}
+```
+
+This keeps both comments in:
+
+```ts
+function toMinorUnits(order: Order): number {
+  // TODO(PAY-123) Remove once every client sends the currency.
+  const currency = order.currency ?? "GBP";
+  // PAY-412: the gateway rounds amounts down, so add a penny
+  // before converting to minor units.
+  return convert(order.total + 0.01, currency);
+}
+```
+
+A bare `// TODO` is still reported, and so is a TODO at the end of a line. Tell agents the form you accept in the rule's `message`, so they rewrite a comment rather than only delete it.
+
 ### Custom messages
 
 Give the feedback your codebase needs: an agent fixing a reported comment follows the message, so say where the information should go instead.
@@ -378,11 +410,33 @@ Every comment has exactly one target, so no two target rules report the same com
 
 `no-comments` is the exception: it reports by selector, so it can overlap the other rules.
 
-Directives are never reported: ESLint, TypeScript, Prettier, Biome, oxlint and Deno comments, coverage pragmas, bundler annotations, JSX pragmas, triple-slash references, licence comments (`/*!`, `@license`, `@preserve`), source map comments (`//# sourceMappingURL=`), region markers (`#region`, `#endregion`), the comments ESLint's `no-fallthrough` and `default-case` read (`// falls through`, `// no default`), `NOSONAR`, `nosemgrep`, `cspell:`, `noinspection`, `@refresh`, Jest and Vitest environment pragmas (`@jest-environment`, `@vitest-environment`) and shebangs.
+### Built-in directives
+
+Directives are never reported. These are built in, so there is no need to add them to the `directives` setting. Each matches at the start of a comment's text, after any leading `*` and whitespace, and is case-sensitive, except the `no-fallthrough` and `default-case` comments, which ignore case and, for `falls through`, may be anywhere in the comment. Shebangs (`#!/usr/bin/env node`) are directives too.
+
+| For                                       | Comments                                                                                                                                                                                                  |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ESLint                                    | `/* eslint-disable */`, `// eslint-disable-next-line`, `/* eslint-enable */`, `/* eslint-env node */`, `/* eslint semi: "error" */`, `/* global window */`, `/* globals window */`, `/* exported main */` |
+| ESLint's `no-fallthrough`, `default-case` | `// falls through`, `// fallthrough`, `// no default`                                                                                                                                                     |
+| TypeScript                                | `// @ts-expect-error`, `// @ts-ignore`, `// @ts-nocheck`, `// @ts-check`, `/// <reference types="node" />`, `/// <amd-module name="a" />`, `/// <amd-dependency path="a" />`                              |
+| Prettier, dprint, Biome                   | `// prettier-ignore`, `// dprint-ignore`, `// biome-ignore lint: reason`                                                                                                                                  |
+| oxlint                                    | `// oxlint-disable`, `// oxlint-disable-next-line`, `// oxlint-enable`                                                                                                                                    |
+| Deno                                      | `// deno-lint-ignore`                                                                                                                                                                                     |
+| Coverage                                  | `/* istanbul ignore next */`, `/* c8 ignore next 3 */`, `/* v8 ignore start */`                                                                                                                           |
+| Bundlers                                  | `/* webpackChunkName: "a" */`, `/* @vite-ignore */`, `/* #__PURE__ */`, `/* @__PURE__ */`, `/* #__NO_SIDE_EFFECTS__ */`                                                                                   |
+| JSX pragmas                               | `/** @jsx h */`, `/** @jsxImportSource preact */`, `/** @jsxRuntime classic */`, `/** @jsxFrag Fragment */`                                                                                               |
+| Licences                                  | `/*! MIT */`, `/** @license MIT */`, `/** @preserve */`                                                                                                                                                   |
+| Source maps                               | `//# sourceMappingURL=a.js.map`, `//@ sourceURL=a.js`                                                                                                                                                     |
+| Editors                                   | `// #region`, `// #endregion`, `// noinspection JSUnusedGlobalSymbols`                                                                                                                                    |
+| SonarQube, Semgrep, CSpell                | `// NOSONAR`, `// nosemgrep`, `// cspell:disable`                                                                                                                                                         |
+| React Refresh                             | `// @refresh reset`                                                                                                                                                                                       |
+| Jest, Vitest                              | `/** @jest-environment jsdom */`, `/** @vitest-environment jsdom */`                                                                                                                                      |
 
 ## Options
 
 Every rule takes `commentTypes`: any of `"line"` (`//`), `"block"` (`/* */`) and `"jsdoc"` (`/** */`), defaulting to all three.
+
+Every rule takes `allow`: regular expressions for comments to keep, such as ones that cite a ticket. A rule without `allow` uses the `allow` setting, and with neither, nothing is allowed. A rule's `allow` replaces the setting for that rule. See [Settings](#settings).
 
 The declaration rules and `no-comments` take `ignores`: a list of traits. A comment on a declaration with any of them is ignored, and the rest are reported. Prefix a trait with `!` to match declarations without it: `"!implements"` is a class with no `implements` clause, and `"!static"` an instance member. Leave `ignores` out to report every declaration the rule covers.
 
@@ -418,12 +472,29 @@ Every rule takes `message`, a custom message that replaces its own. Each rule's 
 ```js
 {
   settings: {
-    "agent-comments": { directives: ["generated by"] },
+    "agent-comments": {
+      directives: ["generated by"],
+      allow: ["^TODO\\([A-Z]+-\\d+\\)"],
+    },
   },
 }
 ```
 
-`directives` adds regular expressions for further comments that tools read. Each is matched against the start of a comment's text, after any leading `*` and whitespace.
+Both take regular expressions, matched against a comment's text after any leading `*` and whitespace. A comment that matches either is never reported. A pattern that does not compile throws an error naming the setting or option it is in. They are for different comments:
+
+|                                                                | `directives`                                    | `allow`                                                   |
+| -------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------- |
+| For                                                            | markers your tools read, such as `generated by` | your team's conventions, such as TODOs that cite a ticket |
+| Where a pattern matches                                        | at the start of the text                        | anywhere in the text: start it with `^` for the start     |
+| Compiled with the `u` flag                                     | no                                              | yes                                                       |
+| Set on a rule                                                  | no: every rule keeps directives                 | yes: a rule's `allow` replaces the setting for that rule  |
+| A matching `//` comment keeps the `//` lines directly below it | no                                              | yes, when they start in the same column                   |
+| The comment below it gets no fix or suggestion                 | yes                                             | no                                                        |
+| Built in                                                       | the [built-in list](#built-in-directives)       | nothing: with no `allow`, nothing is allowed              |
+
+A tool may read a marker as applying to the next line, so the comment below a directive is never fixed: removing it could change what the marker covers. An `allow` pattern only keeps the comment it matches.
+
+An `allow` pattern matches anywhere in a comment, so `"\\b[A-Z]+-\\d+\\b"` keeps any comment that mentions a ticket, and `"^[A-Z]+-\\d+:"` keeps only comments that start with one.
 
 ## Fixing existing comments
 
@@ -446,7 +517,7 @@ Other comments are only suggested, because removing them can change the code:
 
 Directives are never reported, so they are never removed. Some directives apply to the next line or node: `eslint-disable-next-line`, `oxlint-disable-next-line`, `@ts-expect-error`, `@ts-ignore`, `prettier-ignore`, `dprint-ignore`, `biome-ignore`, `deno-lint-ignore`, the coverage tools' `ignore next`, and every directive added with the `directives` setting. A comment below one of them, with only blank lines or other comments in between, gets no fix and no suggestion. In JSX, comment-only containers such as `{/* @ts-expect-error */}` count as comments. TypeScript looks back from an error past blank lines and `//` lines only, so removing a `//` comment there changes nothing for TypeScript. Removing a `/* */` or `{/* */}` line can make the directive start applying to code it did not cover before. The plugin applies one rule to every next-line directive and every kind of comment.
 
-Other markers your tools read go in the `directives` setting before you run `--fix`. If a project sets the `commentPattern` option of `no-fallthrough` or `default-case`, it must add that pattern to `settings["agent-comments"].directives`, because the plugin knows only the rules' default patterns. Each `directives` entry is matched at the start of a comment's text and is case-sensitive.
+Other markers your tools read, if they are not [built in](#built-in-directives), go in the `directives` setting before you run `--fix`, and comments your team keeps by convention go in `allow`. If a project sets the `commentPattern` option of `no-fallthrough` or `default-case`, it must add that pattern to `settings["agent-comments"].directives`, because the plugin knows only the rules' default patterns. Each `directives` entry is matched at the start of a comment's text and is case-sensitive.
 
 To keep comments when you run `--fix`:
 

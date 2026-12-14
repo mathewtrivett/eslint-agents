@@ -71,8 +71,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.11",
-    "@typescript-eslint/parser": "^8.74.0",
+    "@types/node": "^26.6.12",
+    "@typescript-eslint/parser": "^8.75.0",
     "eslint": "^10.16.0",
     "eslint-agents-kit": "workspace:*",
     "eslint-doc-generator": "^3.7.1",
